@@ -175,7 +175,7 @@ $('aplicar').onclick = async () => {
   if (qualquer < 0) $('desfazer').focus();
 };
 $('desfazer').onclick = async () => {
-  const a = atual().hist.length ? atual() : feitos.at(-1)?.arq, h = a?.hist.at(-1); if (!h) return;
+  const a = atual()?.hist.length ? atual() : feitos.at(-1)?.arq, h = a?.hist.at(-1); if (!h) return;
   ocupado = true; atualiza();
   try { volta(await chama('desfazer', { entrada: h.entrada })); sel = arqs.indexOf(a); fala(voz().desfeito || '', true); calado = Date.now() + 5000; }
   catch (e) { a.falha = e.texto; if (e.codigo === 'ja') { a.hist.pop(); a.arquivo = h.antes; } }

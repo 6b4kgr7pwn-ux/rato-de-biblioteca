@@ -26,6 +26,8 @@ struct Lista {
     itens: BTreeMap<u32, Item>,
     /// PDFs achados em subpastas, à espera da resposta da pessoa.
     em_subpastas: Vec<PathBuf>,
+    /// Os arquivos pedidos na abertura do app só entram uma vez.
+    aberta: bool,
 }
 
 pub struct Estado {
@@ -177,6 +179,19 @@ impl Estado {
         r
     }
 
+    /// A abertura da tela. Se a tela for recarregada, devolve a lista que já existia, em vez de recusar tudo como repetido.
+    fn comecar(&self, pedidos: Vec<PathBuf>) -> Recebidos {
+        let primeira = !std::mem::replace(&mut tranca(&self.lista).aberta, true);
+        let mut r = self.receber(if primeira { pedidos } else { vec![] });
+        let l = tranca(&self.lista);
+        r.novos = l
+            .itens
+            .iter()
+            .map(|(id, i)| descrever(*id, &i.caminho))
+            .collect();
+        r
+    }
+
     fn caminho(&self, id: u32) -> Resultado<(PathBuf, Option<String>)> {
         match tranca(&self.lista).itens.get(&id) {
             Some(i) => Ok((i.caminho.clone(), i.senha.clone())),
@@ -264,7 +279,7 @@ pub fn inicio(estado: State<Estado>) -> Inicio {
     Inicio {
         ajustes,
         tem_historico: !tranca(&estado.historico).recentes(1).is_empty(),
-        recebidos: estado.receber(pedidos),
+        recebidos: estado.comecar(pedidos),
     }
 }
 
@@ -437,6 +452,23 @@ mod testes {
             (nomes(&r), r.repetidos, r.outros),
             (vec!["c.pdf".into()], 1, 1)
         );
+    }
+
+    #[test]
+    fn recarregar_a_tela_nao_perde_a_lista() {
+        let p = Pasta::nova("recarrega");
+        for n in ["a.pdf", "b.pdf", "c.pdf"] {
+            p.arquivo(n, "x");
+        }
+        let e = Estado::novo(&p.0.join("pessoal"));
+        let pedidos = vec![p.0.join("a.pdf"), p.0.join("b.pdf")];
+        let id = e.comecar(pedidos.clone()).novos[0].id;
+        e.receber(vec![p.0.join("c.pdf")]);
+        e.renomear(id, "z.pdf").unwrap();
+        let r = e.comecar(pedidos);
+        let nomes: Vec<_> = r.novos.iter().map(|a| a.arquivo.as_str()).collect();
+        assert_eq!((nomes, r.repetidos), (vec!["z.pdf", "b.pdf", "c.pdf"], 0));
+        assert_eq!(r.novos[0].id, id);
     }
 
     #[test]

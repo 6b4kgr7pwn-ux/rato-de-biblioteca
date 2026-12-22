@@ -7,6 +7,11 @@ import * as renomear from './renomear.js';
 /* ---------- Janela ---------- */
 if (janela) { $('minimizar').onclick = () => janela.minimize(); $('maximizar').onclick = () => janela.toggleMaximize(); $('fechar').onclick = () => janela.close(); }
 
+/* No Windows a janela herda atalhos de navegador. Recarregar apagaria as fichas já preenchidas, e imprimir não serve aqui.
+   O menu do botão direito fica só nos campos, para copiar e colar. */
+addEventListener('keydown', e => { if (e.key === 'F5' || ((e.ctrlKey || e.metaKey) && /^[rp]$/i.test(e.key))) e.preventDefault(); });
+addEventListener('contextmenu', e => { if (!e.target.closest('input,textarea')) e.preventDefault(); });
+
 /* ---------- Abas ---------- */
 const ABAS = ['renomear', 'ocr', 'compactar', 'info', 'ajustes'];
 const DICAS = { ocr: 'Página fotografada vai virar texto que se pode buscar e copiar.', compactar: 'Você dirá o teto em MB, e eu procuro a melhor qualidade que cabe nele.', info: 'Aqui está tudo o que eu guardo, e como apagar.', ajustes: 'Escolha quem fica aqui com você. Eu não me ofendo.' };
