@@ -1,6 +1,6 @@
 // Conferência automática no Windows: abre o app instalado, procura erros no console, passa pelas abas e tira fotos.
 // Uso: node scripts/conferir-windows.mjs "C:\\caminho\\rato-de-biblioteca.exe" pasta-das-fotos
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { setTimeout as espera } from 'node:timers/promises';
 
@@ -10,14 +10,16 @@ mkdirSync(pasta, { recursive: true });
 const app = spawn(exe, { env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORTA}` } });
 let saiu = null; app.on('exit', c => { saiu = c ?? 'sinal'; });
 const falhas = [], confere = (ok, t) => { console.log((ok ? 'ok     ' : 'FALHOU ') + t); if (!ok) falhas.push(t); };
-const prazo = setTimeout(() => { console.error('FALHOU: passou de 60 segundos'); app.kill(); process.exit(1); }, 60_000);
+const prazo = setTimeout(() => { console.error('FALHOU: passou de 90 segundos'); app.kill(); process.exit(1); }, 90_000);
 
-let alvo;
+const provas = nome => console.log(spawnSync('pwsh', ['-NoProfile', '-File', 'scripts/provas-windows.ps1', '-Pasta', pasta, '-Nome', nome], { encoding: 'utf8' }).stdout);
+
+let alvo, visto = '';
 for (let i = 0; i < 60 && !alvo && saiu === null; i++) {
   await espera(500);
-  alvo = await fetch(`http://127.0.0.1:${PORTA}/json`).then(r => r.json()).then(l => l.find(p => p.type === 'page' && p.url.includes('tauri.localhost')), () => null);
+  alvo = await fetch(`http://127.0.0.1:${PORTA}/json`).then(r => r.json()).then(l => { visto = JSON.stringify(l); return l.find(p => p.type === 'page' && p.url.includes('tauri.localhost')); }).catch(e => { visto = `${e} ${e.cause ?? ''}`; });
 }
-if (!alvo) { console.error(`FALHOU: a janela não abriu (saída ${saiu})`); app.kill(); process.exit(1); }
+if (!alvo) { console.error(`FALHOU: a conferência não achou a janela (saída ${saiu}). Última resposta: ${visto}`); provas('falha'); app.kill(); process.exit(1); }
 
 const ws = new WebSocket(alvo.webSocketDebuggerUrl), pend = new Map(), erros = []; let n = 0;
 await new Promise((ok, ruim) => { ws.onopen = ok; ws.onerror = ruim; });
@@ -40,6 +42,7 @@ confere(await js(`document.querySelectorAll('#filas tbody tr').length`) === 7, '
 confere(await js(`document.documentElement.dataset.sistema`) === 'win', 'reconheceu o Windows');
 confere(await js(`document.fonts.ready.then(() => [...new Set([...document.fonts].filter(f => f.status === 'loaded').map(f => f.family.replace(/"/g, '')))].sort().join())`) === 'Archivo,Pixelify Sans', 'as duas fontes vêm de dentro do app');
 confere(await js(`[...document.querySelectorAll('.controles button')].filter(b => b.offsetWidth > 0).length`) === 3, 'minimizar, maximizar e fechar aparecem');
+provas('tela-inteira');
 for (const a of ['renomear', 'ocr', 'compactar', 'info', 'ajustes']) {
   await js(`document.getElementById('t-${a}').click()`); await espera(700);
   confere(await js(`!document.getElementById('${a}').hidden && document.getElementById('${a}').offsetHeight > 100`), 'aba ' + a);
