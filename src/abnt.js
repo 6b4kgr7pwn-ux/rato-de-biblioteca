@@ -18,49 +18,56 @@
     extensao: '.pdf'
   };
 
+  /* `principais` são os dados que mais identificam o documento. O app avisa quando faltam, mas nenhum é obrigatório:
+     o que a pessoa não sabe fica fora do nome. */
   const TIPOS = {
     livro: {
       nome: 'Livro inteiro',
       campos: [['autores', 'Autores'], ['titulo', 'Título'], ['subtitulo', 'Subtítulo'], ['edicao', 'Edição'],
         ['cidade', 'Cidade'], ['editora', 'Editora'], ['ano', 'Ano']],
-      obrigatorios: ['autores', 'titulo', 'ano']
+      principais: ['autores', 'titulo', 'ano']
     },
     capitulo: {
       nome: 'Capítulo de livro',
       campos: [['autores', 'Autores do capítulo'], ['titulo', 'Título do capítulo'], ['subtitulo', 'Subtítulo'],
         ['orgs', 'Organizadores'], ['livro', 'Título do livro'], ['livroSubtitulo', 'Subtítulo do livro'],
         ['edicao', 'Edição'], ['cidade', 'Cidade'], ['editora', 'Editora'], ['ano', 'Ano'], ['paginas', 'Páginas']],
-      obrigatorios: ['autores', 'titulo', 'livro', 'ano']
+      principais: ['autores', 'titulo', 'livro', 'ano']
     },
     artigo: {
       nome: 'Artigo de periódico',
       campos: [['autores', 'Autores'], ['titulo', 'Título'], ['subtitulo', 'Subtítulo'], ['revista', 'Periódico'],
         ['cidade', 'Cidade'], ['volume', 'Volume'], ['numero', 'Número'], ['paginas', 'Páginas'],
         ['periodo', 'Meses'], ['ano', 'Ano']],
-      obrigatorios: ['autores', 'titulo', 'ano']
+      principais: ['autores', 'titulo', 'ano']
     },
     tese: {
       nome: 'Tese, dissertação ou TCC',
       campos: [['autores', 'Autor'], ['titulo', 'Título'], ['subtitulo', 'Subtítulo'], ['trabalho', 'Trabalho'],
         ['programa', 'Curso'], ['faculdade', 'Faculdade'], ['instituicao', 'Universidade'], ['cidade', 'Cidade'], ['ano', 'Ano']],
-      obrigatorios: ['autores', 'titulo', 'ano']
+      principais: ['autores', 'titulo', 'ano']
     },
     legislacao: {
       nome: 'Legislação',
       campos: [['jurisdicao', 'Jurisdição'], ['norma', 'Norma e número'], ['data', 'Data'],
         ['apelido', 'Ementa ou nome usual'], ['publicacao', 'Publicação']],
-      obrigatorios: ['jurisdicao', 'norma', 'data']
+      principais: ['jurisdicao', 'norma', 'data']
     },
     jurisprudencia: {
       nome: 'Jurisprudência',
       campos: [['jurisdicao', 'Jurisdição'], ['tribunal', 'Tribunal'], ['orgao', 'Órgão julgador'],
         ['caso', 'Classe e número'], ['tema', 'Tema'], ['relator', 'Relator'], ['data', 'Data do julgamento']],
-      obrigatorios: ['tribunal', 'caso', 'data']
+      principais: ['tribunal', 'caso', 'data']
     },
     peca: {
       nome: 'Peça ou contrato',
       campos: [['especie', 'Espécie'], ['partes', 'Partes'], ['processo', 'Número do processo'], ['data', 'Data']],
-      obrigatorios: ['especie', 'partes', 'data']
+      principais: ['especie', 'partes', 'data']
+    },
+    outro: {
+      nome: 'Outro documento',
+      campos: [['descricao', 'O que é'], ['pessoa', 'De quem ou sobre quem'], ['detalhe', 'Detalhe'], ['data', 'Data ou ano']],
+      principais: ['descricao']
     }
   };
 
@@ -124,28 +131,30 @@
     const m = String(texto || '').match(/(?<!\d)(1[4-9]\d\d|20\d\d)(?!\d)/g);
     return m ? m[m.length - 1] : '';
   }
+  /* Ano incerto, como a NBR 6023 prevê: [ca. 1995], [199-]. O "?" de [1995?] é proibido em nome de arquivo e vira "ca.". */
+  const anoCampo = t => { const m = String(t || '').match(/^\s*\[?\s*(\d{4})\s*\?\s*\]?\s*$/); return m ? '[ca. ' + m[1] + ']' : limpar(t); };
   const paginas = t => { const s = limpar(String(t || '').replace(/\s*[\u2010-\u2015]\s*/g, '-').replace(/(\d)\s*-\s*(\d)/g, '$1-$2')); return s ? (/^p\./i.test(s) ? s : 'p. ' + s) : ''; };
   const edicao = t => { const s = limpar(t); return /^\d+[.ªa]?$/.test(s) ? parseInt(s, 10) + '. ed.' : (s && /ed$/.test(s) ? s + '.' : s); };
   const rotulo = (r, t) => { const s = limpar(t); return s ? (new RegExp('^' + r.replace('.', '\\.'), 'i').test(s) ? s : r + ' ' + s) : ''; };
 
   function corpo(tipo, modelo, f, op) {
     const o = Object.assign({}, PADRAO, op);
-    const v = k => limpar(f[k]);
+    const v = k => (k === 'ano' ? anoCampo(f.ano) : limpar(f[k]));
     const med = modelo !== 'enxuto', com = modelo === 'completo';
     const A = autores(f.autores, o);
-    const T = v('titulo') + (med && v('subtitulo') ? ' - ' + v('subtitulo') : '');
+    const T = cheio([v('titulo'), med && v('subtitulo')]).join(' - ');
     switch (tipo) {
       case 'livro':
         return virg(seq(A, T, com && edicao(f.edicao), med && v('cidade'), com && v('editora')), v('ano'));
       case 'capitulo': {
         const orgs = autores(f.orgs, o);
-        const L = v('livro') + (com && v('livroSubtitulo') ? ' - ' + v('livroSubtitulo') : '');
-        const dentro = orgs ? seq('In ' + orgs + (med ? ' (org.)' : ''), L) : 'In ' + L;
+        const L = cheio([v('livro'), com && v('livroSubtitulo')]).join(' - ');
+        const dentro = orgs ? seq('In ' + orgs + (med ? ' (org.)' : ''), L) : L && 'In ' + L;
         return virg(seq(A, T, dentro, com && edicao(f.edicao), med && v('cidade'), com && v('editora')), v('ano'), med && paginas(f.paginas));
       }
       case 'artigo': {
         if (!med) return virg(seq(A, T), v('ano'));
-        const quando = com && v('periodo') ? String(limpar(f.periodo + '#')).replace(/#$/, '') + ' ' + v('ano') : v('ano');
+        const quando = com && v('periodo') ? (String(limpar(f.periodo + '#')).replace(/#$/, '') + ' ' + v('ano')).trim() : v('ano');
         return seq(A, T, virg(v('revista'), com && v('cidade'), rotulo('v.', f.volume), rotulo('n.', f.numero), paginas(f.paginas), quando));
       }
       case 'tese': {
@@ -157,16 +166,19 @@
       }
       case 'legislacao':
         if (!med) return virg(seq(maiusc(v('jurisdicao')), v('norma')), ano(f.data));
-        return seq(maiusc(v('jurisdicao')), virg(v('norma'), v('data') && 'de ' + v('data').replace(/^de /, '')), v('apelido'), com && v('publicacao'));
+        return seq(maiusc(v('jurisdicao')), virg(v('norma'), v('data') && (v('norma') ? 'de ' : '') + v('data').replace(/^de /, '')), v('apelido'), com && v('publicacao'));
       case 'jurisprudencia': {
         if (!med) return virg(seq(v('tribunal'), v('caso')), ano(f.data));
-        const trib = v('tribunal') + (com && v('orgao') ? ' (' + v('orgao') + ')' : '');
+        const turma = com && v('orgao'), trib = v('tribunal') && turma ? v('tribunal') + ' (' + turma + ')' : v('tribunal') || turma;
         return seq(maiusc(v('jurisdicao')), trib, v('caso'), com && v('tema'),
           virg(v('relator') && (/^rel\./i.test(v('relator')) ? '' : 'Rel. ') + v('relator'), (com && v('data') ? 'j. ' : '') + v('data')));
       }
       case 'peca':
         if (!med) return virg(seq(v('especie'), v('partes')), ano(f.data));
         return seq(v('especie'), v('partes'), com && v('processo') && 'Processo ' + v('processo'), v('data'));
+      case 'outro':
+        if (!med) return virg(seq(v('descricao'), v('pessoa')), ano(f.data) || v('data'));
+        return seq(v('descricao'), v('pessoa'), v('detalhe'), v('data'));
       default: return '';
     }
   }
@@ -222,15 +234,15 @@
       const antes = nome; oo = Object.assign({}, o, { maxAutores: 1 }); nome = faz();
       if (nome !== antes) { cortes.push('coautores (et al.)'); m = medir(nome, pasta, o); }
     }
-    for (const k of ['livro', 'titulo', 'apelido', 'partes']) {
+    for (const k of ['livro', 'titulo', 'apelido', 'partes', 'detalhe', 'descricao']) {
       if (m.cabe) break;
       if (!limpar(f[k])) continue;
       const falta = Math.max(m.nome - o.limiteNome, m.nuvem - o.limiteNuvem, m.windows - o.limiteWindows, m.bytes - 255);
       const novo = encurtarTitulo(f[k], falta);
       if (novo !== limpar(f[k])) { f[k] = novo; nome = faz(); cortes.push('fim do campo ' + campoNome(tipo, k)); m = medir(nome, pasta, o); }
     }
-    const faltam = TIPOS[tipo].obrigatorios.filter(k => !limpar(ficha[k])).map(k => campoNome(tipo, k));
-    return { nome, medida: m, cortes, faltam, pronto: m.cabe && !faltam.length };
+    const faltam = TIPOS[tipo].principais.filter(k => !limpar(ficha[k])).map(k => campoNome(tipo, k));
+    return { nome, medida: m, cortes, faltam, pronto: m.cabe && nome !== o.extensao };
   }
   const campoNome = (tipo, k) => { const c = TIPOS[tipo].campos.find(x => x[0] === k); return c ? c[1].toLowerCase() : k; };
 

@@ -21,7 +21,7 @@ Fora da primeira versão, por decisão do dono do projeto: exportar para Word ou
 | Público | Aberto, de graça |
 | Modelo do nome | Enxuto, Médio ou Completo, escolhido a cada lote. Médio é o padrão |
 | Sugestões | Do nome atual e dos metadados, sempre para conferir. O texto do PDF não é interpretado |
-| Tipos | Livro, capítulo, artigo, tese/dissertação/TCC, legislação, jurisprudência, peça ou contrato |
+| Tipos | Livro, capítulo, artigo, tese/dissertação/TCC, legislação, jurisprudência, peça ou contrato, outro documento |
 | Idiomas do OCR | Português, francês, inglês, espanhol, italiano, latim, alemão, francês antigo, grego antigo, grego moderno |
 | Original após OCR ou compactação | Mantido, com o novo ao lado |
 | Assistente | Ratinho de biblioteca (padrão), traça de biblioteca, Maître Gallus (da Legálica), disquete falante ou nenhum. Desenhos originais. Cada um tem as próprias frases |
@@ -73,7 +73,8 @@ Se o nome não couber, o app corta nesta ordem e informa cada corte: subtítulo 
 - Entrada por arrastar arquivos ou pasta, ou pelo botão. Só PDFs. Subpastas apenas se a pessoa confirmar.
 - Lista com arquivo, tipo e situação. A prévia mostra a página de verdade, com avanço e recuo. Selecionar um trecho oferece levá-lo a um campo; exige que o PDF tenha camada de texto. Sem texto, a tela sugere passar pelo OCR antes.
 - Autores, cidade, ano, organizadores e livro podem ser copiados para outras fichas do lote, útil para capítulos da mesma obra.
-- Campos obrigatórios em falta aparecem destacados, e o botão de renomear fica inativo.
+- Nenhum campo é obrigatório. Dado que falta fica fora do nome, sem deixar sobra, e a tela diz qual falta ("Sem ano. Se você não souber, pode renomear assim mesmo."). O botão só fica inativo com a ficha vazia ou quando o nome não cabe. Decisão do dono depois do teste da etapa 2.
+- Ano incerto segue a NBR 6023: `[ca. 1995]`, `[199-]`. Como `?` é proibido em nome de arquivo, `[1995?]` vira `[ca. 1995]`.
 - Nome repetido na pasta recebe `(2)`, `(3)`. A comparação ignora maiúsculas.
 - Cada renomeação é gravada em `historico.json` antes de acontecer. Desfazer funciona mesmo depois de fechar o app. Se o arquivo mudou de lugar, o app avisa e não tenta adivinhar.
 - Renomear usa a operação atômica do sistema e nunca substitui um arquivo existente.

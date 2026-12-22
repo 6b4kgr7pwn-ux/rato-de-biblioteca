@@ -17,7 +17,7 @@ window.roteiro = (() => {
       confere($('totalPag').textContent === 'de 3', 'mostra a página e o total');
       confere($('c-autores').value === '' && $('c-autores').placeholder === 'Ulpiano Roedor', 'a sugestão aparece e não se aplica sozinha');
       $('usarTodas').click(); poe('c-subtitulo', 'ensaio sobre o adimplemento'); poe('c-cidade', 'Rio de Janeiro');
-      confere($('aplicar').disabled && $('porque').textContent === 'Falta preencher: ano.', 'sem o ano, não deixa renomear');
+      confere(!$('aplicar').disabled && /^Sem ano\./.test($('porque').textContent), 'sem o ano, avisa e deixa renomear');
       poe('c-ano', '1995');
       confere($('nome').textContent === 'ROEDOR, Ulpiano. Queijo e obrigação natural - ensaio sobre o adimplemento. Rio de Janeiro, 1995.pdf', 'nome esperado: ' + $('nome').textContent);
       await escolhe('pagina_deitada.pdf'); await ate('deitada', () => $('tela').width > $('tela').height); confere(true, 'página girada aparece deitada');
@@ -30,8 +30,9 @@ window.roteiro = (() => {
       const nomes = itens().map(nome);
       for (const [i, n] of nomes.entries()) {
         await escolhe(n);
-        // As duas últimas fichas são iguais de propósito, para ver o "(2)". A terceira é uma peça, com outros campos.
+        // As duas últimas fichas são iguais de propósito, para ver o "(2)". Uma é peça, com outros campos, e outra só diz o que é.
         if (i === 3) { poe('tipo', 'peca'); await ate('tipo', () => $('c-especie')); poe('c-especie', 'Contestação'); poe('c-partes', 'Roedor x Celeiro'); poe('c-data', '15/3/2026'); }
+        else if (i === 4) { poe('tipo', 'outro'); await ate('tipo', () => $('c-descricao')); poe('c-descricao', 'Carteira de identidade'); }
         else if (n !== 'scan_0041.pdf') { poe('c-autores', 'Clara Bigodes; Miguel Toca'); poe('c-titulo', i > 17 ? 'A posse: do "queijo"?' : `Título ${i}: um/dois`); poe('c-ano', '2003'); }
         await ate('botão pronto em ' + n, () => !$('aplicar').disabled); const antes = itens().filter(l => l.querySelector('small').textContent === 'Renomeado').length;
         $('aplicar').click(); await ate('renomear ' + n, () => itens().filter(l => l.querySelector('small').textContent === 'Renomeado').length === antes + 1);

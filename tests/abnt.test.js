@@ -91,7 +91,34 @@ test('caminho relativo ao OneDrive', () => {
 test('conflito ignora maiúsculas', () => {
   eq(A.semConflito('a.pdf', ['A.pdf', 'a (2).pdf']), 'a (3).pdf'); eq(A.semConflito('b.pdf', ['a.pdf']), 'b.pdf');
 });
-test('campos obrigatórios em falta', () => deep(A.nomear('livro', 'medio', { titulo: 'X' }).faltam, ['autores', 'ano']));
+test('nada é obrigatório: avisa o que falta e deixa seguir', () => {
+  const r = A.nomear('livro', 'medio', { titulo: 'X' }); deep(r.faltam, ['autores', 'ano']); ok(r.pronto); eq(r.nome, 'X.pdf');
+  for (const t of Object.keys(A.TIPOS)) for (const m of Object.keys(A.MODELOS)) ok(!A.nomear(t, m, {}).pronto, t + ' vazio não vira nome');
+});
+test('dado que falta não deixa sobra no nome', () => {
+  const sem = (f, ...ks) => Object.fromEntries(Object.entries(f).filter(([k]) => !ks.includes(k)));
+  eq(n('livro', 'medio', sem(livro, 'ano')), 'ROEDOR, Ulpiano. Queijo e obrigação natural - ensaio sobre o adimplemento. Rio de Janeiro.pdf');
+  eq(n('livro', 'medio', sem(livro, 'autores', 'cidade')), 'Queijo e obrigação natural - ensaio sobre o adimplemento, 1995.pdf');
+  eq(n('capitulo', 'medio', { autores: 'Clara Bigodes', titulo: 'A posse do queijo' }), 'BIGODES, Clara. A posse do queijo.pdf');
+  eq(n('capitulo', 'medio', sem(cap, 'livro', 'cidade', 'ano', 'paginas')), 'BIGODES, Clara; TOCA, Miguel. A posse do queijo. In CELEIRO, Marta (org.).pdf');
+  eq(n('artigo', 'completo', { titulo: 'Nexo', periodo: 'jul./set.' }), 'Nexo. jul.-set.pdf');
+  eq(n('legislacao', 'medio', { jurisdicao: 'Brasil', data: '10 de janeiro de 2002' }), 'BRASIL. 10 de janeiro de 2002.pdf');
+  // Qualquer combinação de campos vazios continua dando nome limpo.
+  const cheia = { livro, capitulo: { ...cap, subtitulo: 's', livroSubtitulo: 'ls' }, artigo: { ...art, subtitulo: 's' }, tese: { autores: 'Miguel Toca', titulo: 'O fato', subtitulo: 's', trabalho: 'Tese', programa: 'Direito', faculdade: 'F', instituicao: 'U', cidade: 'Niterói', ano: '2021' },
+    legislacao: { jurisdicao: 'Brasil', norma: 'Lei n. 1', data: '1 jan. 2002', apelido: 'CC', publicacao: 'DOU' }, jurisprudencia: { jurisdicao: 'Brasil', tribunal: 'STJ', orgao: '3. Turma', caso: 'REsp 1', tema: 'T', relator: 'Fulano', data: '1 jan. 2002' },
+    peca: { especie: 'Contestação', partes: 'A x B', processo: '1', data: '2026' }, outro: { descricao: 'Carteira', pessoa: 'Clara Bigodes', detalhe: 'verso', data: '2019' } };
+  for (const [t, f] of Object.entries(cheia)) { const ks = A.TIPOS[t].campos.map(c => c[0]); eq(Object.keys(f).length, ks.length, t);
+    for (const m of Object.keys(A.MODELOS)) for (let b = 1; b < 1 << ks.length; b++) { const r = n(t, m, Object.fromEntries(ks.filter((_, i) => b >> i & 1).map(k => [k, f[k]]))); if (r === '.pdf') continue; ok(!/^[\s.,;-]|[,;\s-]\.pdf$|\s{2}|\.\.|,\s*,|\. ,|\(\)|(^|[.,] )(In|de|Rel\.|j\.|Processo)\.?pdf$/.test(r), `${t} ${m}: ${r}`); } }
+});
+test('ano incerto, como a ABNT prevê', () => {
+  for (const [a, quer] of [['[199-]', '[199-]'], ['[ca. 1960]', '[ca. 1960]'], ['1995?', '[ca. 1995]'], ['[1995?]', '[ca. 1995]'], ['1995', '1995']]) eq(n('livro', 'enxuto', { titulo: 'X', ano: a }), `X, ${quer}.pdf`);
+});
+test('outro documento', () => {
+  const f = { descricao: 'Carteira de identidade', pessoa: 'Clara Bigodes', detalhe: 'frente e verso', data: '3 maio 2019' };
+  eq(n('outro', 'enxuto', f), 'Carteira de identidade. Clara Bigodes, 2019.pdf');
+  eq(n('outro', 'medio', f), 'Carteira de identidade. Clara Bigodes. frente e verso. 3 maio 2019.pdf');
+  eq(n('outro', 'medio', { descricao: 'Conta de luz' }), 'Conta de luz.pdf');
+});
 test('sugestões por regra', () => {
   deep(A.sugerir('ROEDOR, Ulpiano. Queijo e obrigação, 1995.pdf').map(s => [s.campo, s.valor]), [['autores', 'ROEDOR, Ulpiano'], ['titulo', 'Queijo e obrigação'], ['ano', '1995']]);
   deep(A.sugerir('scan_0041.pdf', { titulo: 'Microsoft Word - versao3.doc', autor: 'user' }), []);

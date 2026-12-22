@@ -127,8 +127,7 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--azul);flex:none}
 .campo{grid-column:span 3;position:relative}
 .campo[data-c="1"]{grid-column:span 1}.campo[data-c="2"]{grid-column:span 2}.campo[data-c="4"]{grid-column:span 4}.campo[data-c="6"]{grid-column:span 6}
 .campo label{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.falta label::after{content:" · obrigatório";font-weight:400;color:var(--cinza)}
-.falta input,.falta select{background-color:#fff3c9}
+.campo.sugere input{background-color:#fff3c9}
 .campo.sugere input{padding-right:58px}
 .campo.sugere input::placeholder{color:#5c4300;font-style:italic}
 .campo .usar{position:absolute;right:3px;bottom:3px;min-height:26px;padding:0 9px;font-size:12px;background:var(--queijo);box-shadow:inset 1px 1px 0 #ffe9a8,inset -1px -1px 0 var(--casca)}

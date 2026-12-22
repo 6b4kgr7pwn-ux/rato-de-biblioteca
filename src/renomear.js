@@ -36,8 +36,8 @@ $('escolherPasta').onclick = () => escolher(true);
 function situacao(a, r = calc(a)) {
   if (a.hist.length && r.livre === a.arquivo) return ['Renomeado', true];
   if (r.vazio) return ['A preencher'];
-  if (r.faltam.length) return ['Falta ' + lista(r.faltam)];
-  return r.pronto ? [r.cortes.length ? 'Pronto, com cortes' : 'Pronto', true] : ['Não cabe'];
+  if (!r.pronto) return ['Não cabe'];
+  return [r.cortes.length ? 'Pronto, com cortes' : r.faltam.length === 1 ? `Pronto, sem ${r.faltam[0]}` : 'Pronto', true];
 }
 function linha(a, i) {
   const [t, bom] = situacao(a), li = document.createElement('li');
@@ -71,7 +71,7 @@ function desenhaFicha() {
   $('grade').innerHTML = TIPOS[a.tipo].campos.map(([k, n]) => {
     const campo = k === 'trabalho'
       ? `<select id="c-${k}" data-k="${k}">${['', 'Tese', 'Dissertação', 'TCC'].map(o => `<option${o === (a.f[k] || '') ? ' selected' : ''}>${o}</option>`).join('')}</select>`
-      : `<input type="text" id="c-${k}" data-k="${k}" spellcheck="false" autocomplete="off" ${TIPOS[a.tipo].obrigatorios.includes(k) ? 'aria-required="true"' : ''} value="${esc(a.f[k])}"><button type="button" class="usar" data-u="${k}" hidden>Usar</button><button type="button" class="liga outra" data-o="${k}" hidden></button>`;
+      : `<input type="text" id="c-${k}" data-k="${k}" spellcheck="false" autocomplete="off" value="${esc(a.f[k])}"><button type="button" class="usar" data-u="${k}" hidden>Usar</button><button type="button" class="liga outra" data-o="${k}" hidden></button>`;
     return `<div class="campo" data-l="${k}" data-c="${LARGURA[a.tipo][k] || 3}"><label for="c-${k}">${n}</label>${campo}</div>`;
   }).join('');
   atualiza(); dica();
@@ -79,14 +79,15 @@ function desenhaFicha() {
 /** Só sugere para campo vazio, e só preenche quando a pessoa clica. */
 function sugestoes(a) {
   const m = {};
-  for (const s of ABNT.sugerir(a.original, a.det ? { titulo: a.det.titulo, autor: a.det.autor } : {})) if (TIPOS[a.tipo].campos.some(c => c[0] === s.campo) && !(a.f[s.campo] || '').trim()) (m[s.campo] ??= []).push(s);
+  const troca = a.tipo === 'outro' ? { titulo: 'descricao', autores: 'pessoa', ano: 'data' } : {};
+  for (const s of ABNT.sugerir(a.original, a.det ? { titulo: a.det.titulo, autor: a.det.autor } : {}).map(s => ({ ...s, campo: troca[s.campo] || s.campo }))) if (TIPOS[a.tipo].campos.some(c => c[0] === s.campo) && !(a.f[s.campo] || '').trim()) (m[s.campo] ??= []).push(s);
   return m;
 }
 function atualiza() {
   const a = atual(), r = calc(a), m = r.medida, sug = sugestoes(a), n = Object.keys(sug).length, igual = r.livre === a.arquivo;
   for (const d of $('grade').children) {
     const k = d.dataset.l, [s, outra] = sug[k] || [], c = d.children[1];
-    d.classList.toggle('falta', TIPOS[a.tipo].obrigatorios.includes(k) && !(a.f[k] || '').trim()); d.classList.toggle('sugere', !!s);
+    d.classList.toggle('sugere', !!s);
     if (c.tagName !== 'INPUT') continue;
     c.placeholder = s ? s.valor : EXEMPLO[k] || '';
     const [usar, mais] = d.querySelectorAll('button');
@@ -105,11 +106,11 @@ function atualiza() {
   if (a.falha) { t = a.falha; alerta = true; }
   else if (ultimo && igual) t = 'Renomeado. Antes: ' + ultimo.antes;
   else if (r.vazio) t = '';
-  else if (r.faltam.length) t = `Falta preencher: ${lista(r.faltam)}.`;
   else if (passou) { t = `Ainda não cabe: ${passou[2]} tem ${passou[0]} caracteres, e o limite é ${passou[1]}. Encurte o título ou mova o arquivo para uma pasta mais próxima da raiz.`; alerta = true; }
   else if (igual) t = 'O arquivo já tem esse nome.';
   else if (r.cortes.length) { t = `Para caber no limite, tirei: ${lista(r.cortes)}.`; alerta = true; }
   else if (r.livre !== r.nome) t = 'Já existe um arquivo com esse nome na pasta, por isso o número no fim.';
+  else if (r.faltam.length) t = `Sem ${lista(r.faltam)}. Se você não souber, pode renomear assim mesmo.`;
   else t = `${m.nome} caracteres. Cabe no OneDrive e no Windows.`;
   $('porque').textContent = t; $('porque').classList.toggle('alerta', alerta);
   $('aplicar').disabled = ocupado || !r.pronto || igual; $('copiar').disabled = r.vazio;
@@ -219,6 +220,6 @@ export function dica(outra) {
   const a = atual(); if (!a) return fala(voz().ola || '', outra);
   const d = [];
   if (Object.keys(sugestoes(a)).length) d.push('Achei sugestões no próprio arquivo. Clique em “Usar” e confira.');
-  d.push('Clique numa linha da página, e eu levo o texto para a ficha.', 'Para pegar só um pedaço da página, arraste o mouse por cima dele.', 'Campo amarelo é obrigatório. Os outros você preenche se quiser.', 'Enxuto, Médio ou Completo: escolha quanto entra no nome.');
+  d.push('Clique numa linha da página, e eu levo o texto para a ficha.', 'Para pegar só um pedaço da página, arraste o mouse por cima dele.', 'Nada é obrigatório. O que você não souber fica fora do nome.', 'Ano incerto? A ABNT aceita [ca. 1995] ou, só com a década, [199-].', 'Não é livro nem peça? Escolha “Outro documento” no tipo.', 'Enxuto, Médio ou Completo: escolha quanto entra no nome.');
   ponto = outra ? (ponto + 1) % d.length : 0; fala(d[ponto], outra);
 }

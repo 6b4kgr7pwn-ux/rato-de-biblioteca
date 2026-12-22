@@ -8,19 +8,21 @@ export const LARGURA = {
   tese: { autores: 6, titulo: 6, subtitulo: 6 },
   legislacao: { norma: 6, apelido: 6, publicacao: 6 },
   jurisprudencia: { tema: 6 },
-  peca: { partes: 6, processo: 6 }
+  peca: { partes: 6, processo: 6 },
+  outro: { descricao: 6, pessoa: 6, detalhe: 6 }
 };
 
 /** Exemplo que aparece, em cinza, no campo vazio. */
 export const EXEMPLO = {
   autores: 'Separe por ponto e vírgula', orgs: 'Separe por ponto e vírgula', edicao: 'ex.: 2', ano: 'ex.: 1995', paginas: 'ex.: 45-71', periodo: 'ex.: jul./set.', volume: 'ex.: 12', numero: 'ex.: 3',
-  data: 'ex.: 15 mar. 2026', norma: 'ex.: Lei n. 10.406', jurisdicao: 'ex.: Brasil', especie: 'ex.: Contestação', caso: 'ex.: REsp n. 1.234.567/RJ', tribunal: 'ex.: Superior Tribunal de Justiça'
+  data: 'ex.: 15 mar. 2026', norma: 'ex.: Lei n. 10.406', jurisdicao: 'ex.: Brasil', especie: 'ex.: Contestação', caso: 'ex.: REsp n. 1.234.567/RJ', tribunal: 'ex.: Superior Tribunal de Justiça',
+  descricao: 'ex.: Carteira de identidade', pessoa: 'ex.: Clara Bigodes', detalhe: 'ex.: frente e verso'
 };
 
 /** Dados que costumam ser iguais em vários arquivos, como capítulos do mesmo livro. */
-export const COMUNS = ['autores', 'orgs', 'livro', 'livroSubtitulo', 'edicao', 'cidade', 'editora', 'ano', 'revista', 'volume', 'numero', 'instituicao', 'faculdade', 'programa', 'jurisdicao', 'tribunal', 'processo', 'partes'];
+export const COMUNS = ['autores', 'orgs', 'livro', 'livroSubtitulo', 'edicao', 'cidade', 'editora', 'ano', 'revista', 'volume', 'numero', 'instituicao', 'faculdade', 'programa', 'jurisdicao', 'tribunal', 'processo', 'partes', 'pessoa'];
 
-const PESSOAS = new Set(['autores', 'orgs', 'relator']), LIGA = /^(da|das|de|del|della|der|di|do|dos|du|e|la|le|van|von|y)$/i;
+const PESSOAS = new Set(['autores', 'orgs', 'relator', 'pessoa']), LIGA = /^(da|das|de|del|della|der|di|do|dos|du|e|la|le|van|von|y)$/i;
 const maiusc = s => s.toLocaleUpperCase('pt-BR'), minusc = s => s.toLocaleLowerCase('pt-BR');
 
 /** Junta as linhas de um trecho selecionado e desfaz a palavra cortada no fim da linha. */
@@ -33,7 +35,7 @@ export const limparTrecho = t => String(t).normalize('NFC')
 export function arrumarCaixa(campo, t) {
   if (t !== maiusc(t) || t === minusc(t) || !/\s/.test(t)) return t;
   if (PESSOAS.has(campo)) return t.split(' ').map((p, i) => i && LIGA.test(p) ? minusc(p) : minusc(p).replace(/(^|[-'’.])(\p{L})/gu, (_, a, b) => a + maiusc(b))).join(' ');
-  if (/titulo|livro|tema|apelido/i.test(campo)) return minusc(t).replace(/\p{L}/u, maiusc);
+  if (/titulo|livro|tema|apelido|descricao|detalhe/i.test(campo)) return minusc(t).replace(/\p{L}/u, maiusc);
   return t;
 }
 

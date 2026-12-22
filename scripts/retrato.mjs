@@ -10,6 +10,7 @@ export function conferirNovos(antes, depois, tela, confere) {
   confere(depois.size === 20 && conteudos(antes) === conteudos(depois), 'os 20 arquivos continuam na pasta, com o conteúdo intacto');
   confere(nomes.every(n => !antes.has(n)) && JSON.stringify(nomes) === JSON.stringify(tela.map(n => n.normalize('NFC')).sort()), 'os 20 têm o nome novo que a tela mostra');
   confere(nomes.includes('BIGODES, Clara; TOCA, Miguel. A posse - do “queijo”, 2003 (2).pdf'), 'nome repetido recebeu “(2)”');
+  confere(nomes.includes('Carteira de identidade.pdf'), 'tipo “Outro” com um campo só');
   confere(nomes.every(n => !/["*:<>?\/\\|]/.test(n)), 'nenhum caractere proibido');
 }
 export function conferirVolta(antes, depois, confere) { confere(JSON.stringify([...antes]) === JSON.stringify([...depois]), 'os 20 nomes antigos voltaram, com o conteúdo intacto'); }
