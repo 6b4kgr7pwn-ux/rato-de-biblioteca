@@ -6,13 +6,16 @@ import { setTimeout as espera } from 'node:timers/promises';
 
 const [exe, pasta] = process.argv.slice(2), PORTA = 9222;
 mkdirSync(pasta, { recursive: true });
-// A porta de inspeção existe só aqui, por esta variável de ambiente. O app não a abre sozinho.
-const app = spawn(exe, { env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORTA}` } });
+// A porta de inspeção é aberta pelo passo anterior, no registro da máquina de teste. O app não a abre sozinho.
+const app = spawn(exe);
 let saiu = null; app.on('exit', c => { saiu = c ?? 'sinal'; });
 const falhas = [], confere = (ok, t) => { console.log((ok ? 'ok     ' : 'FALHOU ') + t); if (!ok) falhas.push(t); };
 const prazo = setTimeout(() => { console.error('FALHOU: passou de 90 segundos'); app.kill(); process.exit(1); }, 90_000);
 
 const provas = nome => console.log(spawnSync('pwsh', ['-NoProfile', '-File', 'scripts/provas-windows.ps1', '-Pasta', pasta, '-Nome', nome], { encoding: 'utf8' }).stdout);
+
+/* Pergunta ao próprio Windows, e não à página, em que estado a janela está: normal, maximizada ou minimizada. */
+const estado = () => spawnSync('pwsh', ['-NoProfile', '-Command', `$j = Add-Type -PassThru -Name J -Namespace W -MemberDefinition '[DllImport("user32.dll")] public static extern bool IsZoomed(IntPtr h); [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);'; $h = (Get-Process -Id ${app.pid}).MainWindowHandle; if ($j::IsIconic($h)) { 'minimizada' } elseif ($j::IsZoomed($h)) { 'maximizada' } else { 'normal' }`], { encoding: 'utf8' }).stdout.trim();
 
 let alvo, visto = '';
 for (let i = 0; i < 60 && !alvo && saiu === null; i++) {
@@ -42,6 +45,8 @@ confere(await js(`document.querySelectorAll('#filas tbody tr').length`) === 7, '
 confere(await js(`document.documentElement.dataset.sistema`) === 'win', 'reconheceu o Windows');
 confere(await js(`document.fonts.ready.then(() => [...new Set([...document.fonts].filter(f => f.status === 'loaded').map(f => f.family.replace(/"/g, '')))].sort().join())`) === 'Archivo,Pixelify Sans', 'as duas fontes vêm de dentro do app');
 confere(await js(`[...document.querySelectorAll('.controles button')].filter(b => b.offsetWidth > 0).length`) === 3, 'minimizar, maximizar e fechar aparecem');
+const cabe = await js(`JSON.stringify({ topo: screenY, base: screenY + innerHeight, esquerda: screenX, direita: screenX + innerWidth, alto: screen.availHeight, largo: screen.availWidth })`), c = JSON.parse(cabe);
+confere(c.topo >= 0 && c.esquerda >= 0 && c.base <= c.alto && c.direita <= c.largo, 'a janela cabe na tela ' + cabe);
 provas('tela-inteira');
 for (const a of ['renomear', 'ocr', 'compactar', 'info', 'ajustes']) {
   await js(`document.getElementById('t-${a}').click()`); await espera(700);
@@ -51,8 +56,10 @@ for (const a of ['renomear', 'ocr', 'compactar', 'info', 'ajustes']) {
 await js(`document.getElementById('t-renomear').click(); { const c = document.getElementById('c-ano'); c.value = '1995'; c.dispatchEvent(new Event('input', { bubbles: true })); }`);
 const nome = await js(`document.getElementById('nome').textContent`);
 confere(nome === 'ROEDOR, Ulpiano. Queijo e obrigação natural - ensaio sobre o adimplemento. Rio de Janeiro, 1995.pdf', 'nome igual ao do Mac: ' + nome);
-const largura = await js('innerWidth'); await js(`document.getElementById('maximizar').click()`); await espera(1000);
-confere(await js('innerWidth') !== largura, 'maximizar muda o tamanho da janela'); await foto('maximizada');
+for (const [botao, quer] of [['maximizar', 'maximizada'], ['maximizar', 'normal'], ['minimizar', 'minimizada']]) {
+  await js(`document.getElementById('${botao}').click()`); await espera(800);
+  const e = estado(); confere(e === quer, `botão ${botao}: janela ${e}`);
+}
 confere(erros.length === 0, 'console sem erros' + erros.map(e => '\n         ' + e).join(''));
 cdp('Runtime.evaluate', { expression: `document.getElementById('fechar').click()` });
 for (let i = 0; i < 20 && saiu === null; i++) await espera(250);

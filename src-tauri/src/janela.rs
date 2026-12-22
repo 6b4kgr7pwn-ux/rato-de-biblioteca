@@ -18,6 +18,8 @@ pub fn criar(app: &App) -> tauri::Result<()> {
         .title("Rato de Biblioteca")
         .inner_size(1180.0, 860.0)
         .min_inner_size(720.0, 560.0)
+        // Em tela pequena, a janela já nasce do tamanho que cabe, sem passar por trás da barra de tarefas.
+        .prevent_overflow()
         .center()
         // Nada do que a página guarda fica no disco depois de fechar.
         .incognito(true)

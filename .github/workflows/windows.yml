@@ -52,6 +52,11 @@ jobs:
           Start-Process $instalador.FullName -ArgumentList '/S' -Wait
           $exe = Join-Path $env:LOCALAPPDATA 'Rato de Biblioteca\rato-de-biblioteca.exe'
           if (-not (Test-Path $exe)) { throw "O instalador não criou $exe" }
+          # Só nesta máquina de teste: abre a porta de inspeção que a conferência usa. Sendo conta de
+          # administrador, o Windows ignora variáveis de ambiente e só aceita este caminho.
+          $chave = 'HKLM:\SOFTWARE\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments'
+          New-Item $chave -Force | Out-Null
+          Set-ItemProperty $chave -Name 'rato-de-biblioteca.exe' -Value '--remote-debugging-port=9222'
           node scripts/conferir-windows.mjs $exe fotos-windows
           exit $LASTEXITCODE
 
