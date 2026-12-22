@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Rato de Biblioteca</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="estilo.css">
+<script src="sistema.js"></script>
+</head>
+<body>
+<header class="barra" data-tauri-drag-region>
+  <span id="icone" aria-hidden="true"></span>
+  <h1 data-tauri-drag-region>Rato de Biblioteca</h1>
+  <div class="controles">
+    <button type="button" id="minimizar" aria-label="Minimizar"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 9h8v2H1z"/></svg></button>
+    <button type="button" id="maximizar" aria-label="Maximizar ou restaurar"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M0 0h12v12H0zM1 3v8h10V3z" fill-rule="evenodd"/></svg></button>
+    <button type="button" id="fechar" aria-label="Fechar"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1h2l3 3 3-3h2v1L8 6l3 4v1H9L6 8l-3 3H1v-1l3-4-3-4z"/></svg></button>
+  </div>
+</header>
+
+<main class="mesa">
+  <div class="cena" id="cena">
+    <p class="balao" id="fala" aria-live="polite">Escolha um arquivo na lista e complete a ficha. O nome vai se formando lá embaixo.</p>
+    <button id="boneco" type="button" aria-label="Pedir uma dica ao assistente"></button>
+  </div>
+
+  <div class="painel alto" id="painel">
+    <div class="abas" role="tablist" aria-label="Seções do app" id="abas">
+      <button role="tab" id="t-renomear" aria-controls="renomear">Renomear</button>
+      <button role="tab" id="t-ocr" aria-controls="ocr">OCR</button>
+      <button role="tab" id="t-compactar" aria-controls="compactar">Compactar</button>
+      <button role="tab" id="t-info" aria-controls="info">Info</button>
+      <button role="tab" id="t-ajustes" aria-controls="ajustes">Ajustes</button>
+    </div>
+
+    <section class="folha alto" role="tabpanel" id="renomear" aria-labelledby="t-renomear">
+      <div class="linha">
+        <label for="modelo"><b>Modelo do lote</b></label>
+        <div class="seg" id="modelos"></div>
+        <span class="mola"></span>
+        <button type="button" id="juntarArq">Adicionar arquivos</button>
+      </div>
+      <div class="lista fundo"><table id="filas"><thead><tr><th>Arquivo</th><th class="some">Tipo</th><th>Situação</th></tr></thead><tbody></tbody></table></div>
+      <div class="ficha">
+        <div>
+          <div class="pag" id="pag" tabindex="0" aria-label="Página do PDF. Selecione um trecho para levá-lo a um campo"></div>
+          <div class="levar" id="levar"></div>
+        </div>
+        <div>
+          <div class="sug alto" id="sug" hidden></div>
+          <table class="grade"><tbody id="grade"></tbody></table>
+        </div>
+      </div>
+      <div class="saida fundo">
+        <output id="nome" for="grade"></output>
+        <div class="metros" id="metros"></div>
+        <div class="linha">
+          <p id="porque" class="menor larga"></p>
+          <button type="button" id="copiar">Copiar nome</button>
+          <button type="button" id="desfazer">Desfazer</button>
+          <button type="button" class="agir" id="aplicar">Renomear arquivo</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="folha alto" role="tabpanel" id="ocr" aria-labelledby="t-ocr" hidden>
+      <div class="duas">
+        <div>
+          <div class="lista solta fundo"><table><thead><tr><th>Arquivo</th><th>Páginas</th><th>Situação</th></tr></thead><tbody id="ocrFila"></tbody></table></div>
+          <button type="button" class="agir" id="ocrIr">Fazer OCR em 3 arquivos</button>
+          <div class="prog fundo" role="progressbar" aria-label="Andamento do OCR" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="ocrProg"><i></i></div>
+          <p class="menor" id="ocrTxt">O original fica intacto. O arquivo novo aparece ao lado, com “(OCR)” no nome.</p>
+          <ul class="feitos" id="ocrFeitos"></ul>
+        </div>
+        <div>
+          <fieldset><legend>Idiomas do documento</legend><div class="idiomas" id="idiomas"></div>
+            <p class="menor acima">Marque só os que aparecem no texto. Cada idioma a mais deixa a leitura mais lenta.</p></fieldset>
+          <fieldset><legend>Páginas</legend>
+            <label class="op"><input type="checkbox" id="pular" checked><span>Pular páginas que já têm texto</span></label>
+            <label class="op"><input type="checkbox" id="direito" checked><span>Endireitar páginas tortas</span></label>
+          </fieldset>
+        </div>
+      </div>
+    </section>
+
+    <section class="folha alto" role="tabpanel" id="compactar" aria-labelledby="t-compactar" hidden>
+      <div class="duas">
+        <div>
+          <div class="antes"><span>Agora<br><b id="mbAntes"></b></span><span class="dir">Depois, estimado<br><b id="mbDepois"></b></span></div>
+          <div class="queijo" id="queijo" role="img" aria-label="Queijo que encolhe conforme a compactação"><div id="peca"></div><div id="roedor"></div></div>
+          <p class="menor abaixo" id="compTxt"></p>
+          <div class="lista solta fundo"><table><thead><tr><th>Arquivo</th><th>Agora</th><th>Depois</th></tr></thead><tbody id="compFila"></tbody></table></div>
+          <button type="button" class="agir" id="compIr">Compactar 3 arquivos</button>
+          <ul class="feitos" id="compFeitos"></ul>
+        </div>
+        <div>
+          <fieldset><legend>Quanto compactar</legend><div id="niveis"></div>
+            <label class="op"><input type="radio" name="nivel" value="teto"><span>Caber em até</span><input type="number" id="teto" class="curto" min="0.5" max="200" step="0.5" value="5" aria-label="Limite em MB"><span>MB por arquivo</span></label>
+          </fieldset>
+          <fieldset><legend>Resolução das imagens</legend>
+            <label class="op"><input type="checkbox" id="uniforme" checked><span>Deixar todas as páginas no mesmo DPI</span></label>
+            <div class="par"><label>DPI<select id="dpi"><option>150</option><option>200</option><option selected>300</option><option>400</option></select></label>
+            <label>Cor<select id="cor"><option value="cor">Colorido</option><option value="cinza" selected>Tons de cinza</option><option value="pb">Preto e branco</option></select></label></div>
+          </fieldset>
+          <fieldset><legend>Perfis de protocolo</legend>
+            <div class="linha"><select id="perfil" class="mola" aria-label="Perfil salvo"></select><button type="button" id="salvarPerfil">Salvar atual</button></div>
+            <p class="menor acima">Cada tribunal tem o seu limite, e ele muda. Guarde aqui os que você conferiu.</p>
+          </fieldset>
+        </div>
+      </div>
+    </section>
+
+    <section class="folha alto info" role="tabpanel" id="info" aria-labelledby="t-info" hidden>
+      <h2>Arquivos temporários</h2>
+      <div class="temp fundo linha"><div class="larga"><b id="tempN"></b><code id="tempP" class="quebra"></code></div>
+        <button type="button" id="abrirPasta">Abrir a pasta</button><button type="button" class="agir" id="esvaziar">Esvaziar agora</button></div>
+      <p>O app esvazia essa pasta ao fim de cada tarefa e de novo quando abre. Se algo sobrar, por falta de energia ou porque outro programa prendeu o arquivo, ele aparece aqui.</p>
+      <h2>Tudo o que o app guarda no computador</h2>
+      <div class="seg abaixo" id="sistemas"></div>
+      <div class="fundo"><table class="pastas"><thead><tr><th>Lugar</th><th>O que é</th><th>Posso apagar?</th></tr></thead><tbody id="lugares"></tbody></table></div>
+      <h2>Para apagar à mão</h2>
+      <ol id="passos"></ol>
+      <h2>Rede e licenças</h2>
+      <p class="coluna">O app não tem permissão de rede: não envia, não baixa e não procura atualização. A leitura das letras usa um modelo pequeno do Tesseract, gravado no próprio app. Usa Tesseract e Leptonica (OCR), PDFium (páginas) e qpdf (montagem do PDF), todos de código aberto. Os textos das licenças acompanham o app.</p>
+    </section>
+
+    <section class="folha alto" role="tabpanel" id="ajustes" aria-labelledby="t-ajustes" hidden>
+      <div class="duas">
+        <div>
+          <fieldset><legend>Assistente</legend><div id="mascotes" class="linha"></div></fieldset>
+          <fieldset><legend>Pasta dos seus arquivos</legend>
+            <label for="pasta" class="menor">O caminho conta para o limite do OneDrive</label><input type="text" id="pasta" spellcheck="false"></fieldset>
+        </div>
+        <div>
+          <fieldset><legend>Regras do nome</legend>
+            <label class="op"><span class="mola">Tamanho máximo do nome</span><input type="number" id="limiteNome" class="curto" min="60" max="250"></label>
+            <label class="op"><span class="mola">Citar todos os autores até</span><input type="number" id="maxAutores" class="curto" min="1" max="10"></label>
+            <p class="menor">Acima disso, entra o primeiro com “et al.”. A ABNT NBR 6023 cita todos até três.</p>
+          </fieldset>
+          <fieldset><legend>Sobrenomes compostos</legend><label for="compostos" class="menor">Um por linha. O app os mantém inteiros em maiúsculas.</label><textarea id="compostos" rows="4" spellcheck="false"></textarea></fieldset>
+        </div>
+      </div>
+    </section>
+
+  </div>
+  <p class="aviso">Etapa 1, versão de teste com arquivos fictícios. O nome é calculado de verdade, mas nenhum arquivo do seu computador é lido ou alterado. OCR, compactação e pastas ainda estão encenados.</p>
+</main>
+
+<footer class="status"><span id="stMsg" role="status">Pronto</span><span>Sem rede</span><span id="stTemp"></span></footer>
+
+<script src="abnt.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

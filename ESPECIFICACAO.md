@@ -1,0 +1,162 @@
+# Especificação do Rato de Biblioteca
+
+Versão 1, 22 de dezembro de 2026. "Rato de Biblioteca" é nome provisório.
+
+## 1. O que o app faz
+
+| Aba | Função |
+|---|---|
+| Renomear | Forma o nome do arquivo segundo a lógica da ABNT NBR 6023, a partir de uma ficha preenchida pela pessoa, com a página do PDF ao lado |
+| OCR | Transforma PDF escaneado em PDF pesquisável, em dez idiomas |
+| Compactar | Reduz o tamanho em três níveis ou até um teto em MB, e deixa todas as páginas no mesmo DPI |
+| Info | Mostra o que o app guarda no computador, onde está e como apagar |
+| Ajustes | Assistente, regras do nome, sobrenomes compostos e pasta de trabalho |
+
+Fora da primeira versão, por decisão do dono do projeto: exportar para Word ou TXT, fazer OCR de fotos, dividir e juntar PDFs, importar do Zotero.
+
+## 2. Decisões já tomadas
+
+| Assunto | Decisão |
+|---|---|
+| Público | Aberto, de graça |
+| Modelo do nome | Enxuto, Médio ou Completo, escolhido a cada lote. Médio é o padrão |
+| Sugestões | Do nome atual e dos metadados, sempre para conferir. O texto do PDF não é interpretado |
+| Tipos | Livro, capítulo, artigo, tese/dissertação/TCC, legislação, jurisprudência, peça ou contrato |
+| Idiomas do OCR | Português, francês, inglês, espanhol, italiano, latim, alemão, francês antigo, grego antigo, grego moderno |
+| Original após OCR ou compactação | Mantido, com o novo ao lado |
+| Assistente | Ratinho de biblioteca (padrão), disquete falante ou nenhum. Desenhos originais |
+
+## 3. Arquitetura
+
+- **Casca:** Tauri 2, versão estável (não usar a 3, ainda em alfa em dezembro de 2026). Interface em HTML/CSS/JS sem framework, a partir de `src/`.
+- **Páginas:** PDFium, pela crate `pdfium-render`, com a biblioteca dinâmica do PDFium dentro do pacote. Desenha páginas, lê texto existente e metadados.
+- **OCR:** Tesseract 5 e Leptonica. Preferir ligação estática à API C. Se isso atrasar, usar o executável como *sidecar*, com todas as bibliotecas dentro do pacote. O app não pode depender de Homebrew na máquina de quem usa.
+- **Modelos de idioma:** `tessdata_fast`, dentro do pacote. Tamanhos medidos: por 2,0 MB; fra 1,1; eng 4,1; spa 2,3; ita 2,7; lat 3,2; deu 1,5; frm 2,0; grc 2,2; ell 1,4. Total de cerca de 23 MB. Não incluir `osd` (10,6 MB) sem necessidade comprovada.
+- **Montagem do PDF:** qpdf ou `lopdf`. Escolher o que preservar melhor marcadores, links e metadados.
+- **Fontes:** Pixelify Sans e Archivo, ambas sob licença OFL, em `.woff2` dentro do app. Retirar do `index.html` o link do Google Fonts.
+- **Permissões:** nenhuma permissão de rede no `capabilities`. CSP `default-src 'self'`, sem origem externa. Acesso a arquivos só pelo que a pessoa escolheu ou arrastou.
+
+O Tesseract atual reconhece letras com uma pequena rede neural (LSTM) que roda no processador. Ela não gera texto nem acessa a internet. O dono do projeto foi informado.
+
+## 4. Renomear
+
+### 4.1 Regras do nome
+
+Estão em `src/abnt.js` e nos testes. Em resumo:
+
+- Sobrenome em maiúsculas. Compostos da lista em Ajustes ficam inteiros ("BODIN DE MORAES, Maria Celina"). "Filho", "Neto" e "Júnior" acompanham o sobrenome.
+- Autores separados por ponto e vírgula. Até três, todos. Acima disso, o primeiro e "et al.". O número é ajustável.
+- "Título: subtítulo" vira "Título - subtítulo", e "In:" vira "In".
+- Caracteres recusados pelo OneDrive (`" * : < > ? / \ |`) nunca chegam ao nome. Também são barrados os nomes reservados (`CON`, `NUL`, `desktop.ini`, `.lock`, `_vti_`, início com `~$`), os espaços nas pontas e o ponto final.
+- Acentos sempre em NFC, porque o macOS às vezes entrega a forma decomposta.
+
+Modelos para livro:
+
+| Modelo | Resultado |
+|---|---|
+| Enxuto | `ROEDOR, Ulpiano. Queijo e obrigação natural, 1995.pdf` |
+| Médio | `ROEDOR, Ulpiano. Queijo e obrigação natural - ensaio sobre o adimplemento. Rio de Janeiro, 1995.pdf` |
+| Completo | `ROEDOR, Ulpiano. Queijo e obrigação natural - ensaio sobre o adimplemento. 2. ed. Rio de Janeiro. Sótão, 1995.pdf` |
+
+### 4.2 Limites
+
+O OneDrive aceita 400 caracteres no caminho inteiro e 255 por nome. No Windows, o Explorador costuma parar em 260 no caminho completo. O app mede três coisas ao mesmo tempo: nome (padrão 180, ajustável), caminho no Windows e caminho no OneDrive. Também limita o nome a 255 bytes em UTF-8, o que importa para o grego.
+
+O prefixo do caminho na nuvem e no Windows não é conhecido a partir do Mac. O motor usa reservas estimadas de 60 e 40 caracteres. São estimativas, não valores oficiais, e devem continuar ajustáveis no código.
+
+Se o nome não couber, o app corta nesta ordem e informa cada corte: subtítulo do livro, publicação, subtítulo, faculdade, editora, tema, curso, coautores, fim do título com reticências. Autor principal, ano e páginas não são cortados.
+
+### 4.3 Comportamento
+
+- Entrada por arrastar arquivos ou pasta, ou pelo botão. Só PDFs. Subpastas apenas se a pessoa confirmar.
+- Lista com arquivo, tipo e situação. A prévia mostra a página de verdade, com avanço e recuo. Selecionar um trecho oferece levá-lo a um campo; exige que o PDF tenha camada de texto. Sem texto, a tela sugere passar pelo OCR antes.
+- Autores, cidade, ano, organizadores e livro podem ser copiados para outras fichas do lote, útil para capítulos da mesma obra.
+- Campos obrigatórios em falta aparecem destacados, e o botão de renomear fica inativo.
+- Nome repetido na pasta recebe `(2)`, `(3)`. A comparação ignora maiúsculas.
+- Cada renomeação é gravada em `historico.json` antes de acontecer. Desfazer funciona mesmo depois de fechar o app. Se o arquivo mudou de lugar, o app avisa e não tenta adivinhar.
+- Renomear usa a operação atômica do sistema e nunca substitui um arquivo existente.
+
+## 5. OCR
+
+1. Verificar assinatura digital. Se houver, pular o arquivo e explicar que alterar invalidaria a assinatura.
+2. Por página: se já houver texto e a opção estiver ligada, copiar a página intacta. Senão, desenhar a 300 dpi, endireitar se pedido e passar ao Tesseract.
+3. O Tesseract gera só a camada de texto invisível (`textonly_pdf=1`), sobreposta à página original. A imagem do original não é recomprimida no OCR.
+4. Gravar em Temporários e, ao final, mover para o lado do original como `nome (OCR).pdf`.
+
+Processar página a página, sem carregar o documento inteiro. Usar no máximo o número de núcleos menos dois. Meta de memória: abaixo de 1 GB num livro de 500 páginas. Mostrar página atual, total e botão de cancelar. O cancelamento deve responder em até dois segundos.
+
+"Francês antigo" é o modelo `frm`, treinado para impressos de cerca de 1400 a 1600. Em edições do século XVIII, com "ſ" longo, combinar `frm+fra` e testar com páginas reais antes de prometer qualidade.
+
+## 6. Compactar
+
+**Níveis.** Leve: imagens até 300 dpi, qualidade JPEG 80. Recomendada: 200 dpi, 60. Extrema: 120 dpi, 40. Ajustar depois de testar com PDFs reais.
+
+**Texto nativo não vira imagem.** Em PDF gerado por editor de texto, reduzir só as imagens internas e reescrever a estrutura. Se o resultado ficar maior que o original, descartar e avisar.
+
+**DPI uniforme.** Dois modos:
+- *Imagens no mesmo DPI* (padrão): as páginas escaneadas saem todas na resolução escolhida. Páginas de texto nativo continuam como texto.
+- *Achatar tudo*: cada página vira imagem na resolução escolhida, com a camada de texto preservada. É o comportamento de uma impressora e o que alguns sistemas de protocolo aceitam melhor.
+
+Aumentar DPI não recupera nitidez. Se a origem tiver resolução menor que a pedida, dizer isso.
+
+**Cor.** Colorido, tons de cinza ou preto e branco (CCITT G4). Avisar que preto e branco prejudica fotografia e carimbo claro.
+
+**Teto em MB.** Tentar uma escada de qualidade e, depois, de DPI, e parar na primeira combinação que couber. Se nenhuma couber, entregar a menor, dizer que não coube e sugerir o próximo passo. Contar 1 MB como 1.000.000 bytes, a leitura mais segura para limite de tribunal.
+
+**Perfis de protocolo.** Salvos pela pessoa, com nome livre. Não embutir limites de tribunais: variam por órgão e por sistema, e mudam. Exemplo da variação: um ato normativo do TJRJ de 2013 falava em 200 dpi, preto e branco e 6 MB; a Portaria TSE 886/2017 fixou 10 MB para PDF. Nenhum dos dois deve ser tratado como vigente sem conferência.
+
+## 7. Arquivos no computador
+
+Tudo em `~/Rato de Biblioteca/` (no Windows, `C:\Users\<usuário>\Rato de Biblioteca\`): `Temporários/`, `ajustes.json` e `historico.json`. Essa pasta fica fora de Documentos e da Mesa de propósito, porque ambos costumam ser sincronizados com iCloud ou OneDrive, e os temporários subiriam para a nuvem.
+
+O sistema pode criar restos próprios da janela do app, em `~/Library/WebKit`, `~/Library/Caches`, `~/Library/Preferences` ou `%LOCALAPPDATA%`. Usar a opção `incognito` da janela para reduzi-los. Na etapa 5, rodar o app, listar o que de fato apareceu e escrever na aba Info os caminhos exatos, com o identificador do app.
+
+A aba Info traz: quantidade e tamanho dos temporários, botões "Abrir a pasta" e "Esvaziar agora", tabela de tudo o que existe no disco, passo a passo para apagar à mão em cada sistema e licenças. Se a exclusão falhar, a aba diz qual arquivo ficou e por quê.
+
+Histórico limitado às últimas 1.000 renomeações.
+
+## 8. Casos difíceis
+
+| Caso | Comportamento |
+|---|---|
+| PDF assinado | Não altera; renomear continua possível |
+| PDF com senha | Pede a senha, usa só na memória, nunca grava. Não remove proteção |
+| Arquivo só na nuvem (OneDrive ou iCloud) | Detecta e avisa que abrir vai baixá-lo; a pessoa decide |
+| PDF corrompido | Informa e segue com os demais |
+| Pouco espaço em disco | Verifica antes de começar e recusa com explicação |
+| Queda no meio da tarefa | Original intacto; sobra em Temporários aparece na próxima abertura |
+| PDF/A | Avisa que o resultado pode deixar de ser PDF/A |
+
+## 9. Visual
+
+Seguir `src/index.html`. Fundo verde-azulado reticulado, plástico prateado, barra azul, amarelo-queijo só para a ação principal, bordas em relevo sem cantos redondos. Pixelify Sans em títulos e abas; Archivo no resto. Na versão de verdade, a janela do sistema é a própria janela do app: sem barra nativa duplicada, com os controles de fechar, minimizar e ampliar funcionando segundo o costume de cada sistema.
+
+O assistente fala uma frase por vez, não interrompe e não abre janela. Respeitar "reduzir movimento". Tudo deve funcionar pelo teclado, com foco visível, e ter texto para leitor de tela.
+
+Não usar logotipo, ícones, sons nem personagens da Microsoft.
+
+## 10. Distribuição
+
+**macOS.** Desde o Sequoia, um app sem notarização não abre mais com Control-clique: a pessoa precisa ir a Ajustes do Sistema, Privacidade e Segurança, e autorizar. Para o público, o certo é assinar com Developer ID e notarizar, o que exige inscrição no Apple Developer Program (paga, anual). Para uso próprio e testes, basta assinatura local (*ad hoc*). Deixar o projeto pronto para os dois caminhos; a inscrição é decisão do dono.
+
+**Windows.** Gerar em GitHub Actions com máquina Windows. A documentação do Tauri trata a compilação cruzada a partir do Mac como último recurso. Instalador NSIS com WebView2 *offline*, que acrescenta cerca de 127 MB, para que nem a instalação precise de internet. Oferecer também a versão sem esse componente, para quem já o tem. Sem certificado de assinatura, o SmartScreen pode exibir aviso.
+
+**Código.** Licença MIT, com `LICENCAS.md` reunindo os textos de todas as dependências. Confirmar cada licença na versão usada.
+
+## 11. Etapas
+
+Ao fim de cada etapa, abrir o app no Mac, mostrar ao dono e só então seguir.
+
+1. **Base.** Projeto Tauri com a interface atual, fontes locais, CSP fechada, sem rede. *Aceite:* abre no M4 com o Wi-Fi desligado, sem erro no console.
+2. **Renomear.** Lista real, prévia real, sugestões, renomear, desfazer. *Aceite:* 20 PDFs de teste renomeados e desfeitos; `npm test` passa; nenhum arquivo sobrescrito.
+3. **OCR.** *Aceite:* `referencia/ocr_compactar.py` e o app dão texto equivalente nos mesmos arquivos; livro de 500 páginas termina dentro da meta de memória; cancelar limpa os temporários.
+4. **Compactar.** Níveis, teto, DPI uniforme, perfis. *Aceite:* arquivo de origem mista sai com todas as imagens no DPI pedido; teto respeitado ou recusado com aviso; PDF assinado intacto, byte a byte.
+5. **Info e limpeza.** *Aceite:* depois de usar, fechar e seguir o passo a passo da aba, uma busca no disco pelo nome e pelo identificador do app não encontra nada.
+6. **Pacote macOS.** `.dmg` assinado. *Aceite:* instala e abre numa conta de usuário nova do Mac, sem Homebrew.
+7. **Windows.** `.exe` pelo GitHub Actions. *Aceite:* instala sem internet; nomes gerados são idênticos aos do Mac para as mesmas fichas.
+
+## 12. O que foi e o que não foi testado
+
+Testado em 22/12/2026, em Linux: o motor de nomes (17 testes) e o fluxo de referência, com um PDF sintético de três páginas em 150, 300 e 600 dpi. A saída ficou toda em 300 dpi, pesquisável em português, francês, latim e grego politônico, e respeitou um teto de 0,8 MB.
+
+Não testado: qualquer parte em macOS ou Windows, escaneamentos reais, páginas tortas, impressos antigos, livros longos e a ligação do Tesseract e do PDFium com o Rust.

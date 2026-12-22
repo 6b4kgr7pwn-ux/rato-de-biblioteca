@@ -1,0 +1,137 @@
+/* Fontes gravadas dentro do app (licença OFL, textos em fontes/). Nada vem da internet. */
+@font-face{font-family:"Archivo";font-weight:100 900;font-display:block;src:url(fontes/archivo-latin-ext-wght-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Archivo";font-weight:100 900;font-display:block;src:url(fontes/archivo-latin-wght-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Pixelify Sans";font-weight:400 700;font-display:block;src:url(fontes/pixelify-sans-latin-ext-wght-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Pixelify Sans";font-weight:400 700;font-display:block;src:url(fontes/pixelify-sans-latin-wght-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+/* Retrô-tech: verde-azulado do desktop, plástico prateado, azul de barra de título, amarelo-queijo para agir. */
+:root{color-scheme:light;--mesa:#0a7c7a;--mesa2:#086b69;--plast:#cdd0d5;--claro:#f7f8fa;--sombra:#80858f;--tinta:#14161c;--azul:#13138a;--queijo:#ffc83d;--casca:#d98f0a;--erro:#b3261e;--ok:#0b6b3a;--papel:#fffef8;--balao:#ffffe1}
+*{box-sizing:border-box;min-width:0}
+html{height:100%}
+body{margin:0;height:100%;color:var(--tinta);font:16px/1.45 Archivo,Tahoma,"Segoe UI",sans-serif;background:var(--plast);display:flex;flex-direction:column;overflow:hidden}
+h1,h2,h3,.px{font-family:"Pixelify Sans",Archivo,sans-serif;font-weight:600;line-height:1.1;margin:0}
+p{margin:0}
+.alto{box-shadow:inset 2px 2px 0 var(--claro),inset -2px -2px 0 var(--sombra);border:1px solid var(--tinta);background:var(--plast)}
+.fundo{box-shadow:inset 2px 2px 0 var(--sombra),inset -1px -1px 0 var(--claro);border:1px solid var(--sombra);background:var(--papel)}
+button,select,input,textarea{font:inherit;color:inherit;border-radius:0}
+button{min-height:44px;padding:6px 16px;cursor:pointer;font-weight:600;box-shadow:inset 2px 2px 0 var(--claro),inset -2px -2px 0 var(--sombra);border:1px solid var(--tinta);background:var(--plast)}
+button:active:not(:disabled),button[aria-pressed=true]{box-shadow:inset 2px 2px 0 var(--sombra),inset -1px -1px 0 var(--claro);background:#e6e8eb;padding:7px 15px 5px 17px}
+button:disabled{color:#6b707a;cursor:default}
+button.agir{background:var(--queijo);box-shadow:inset 2px 2px 0 #ffe9a8,inset -2px -2px 0 var(--casca)}
+button.agir:disabled{background:var(--plast);box-shadow:inset 2px 2px 0 var(--claro),inset -2px -2px 0 var(--sombra)}
+:focus-visible{outline:2px dotted var(--tinta);outline-offset:-6px}
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--azul);outline-offset:-1px}
+input[type=text],input[type=number],select,textarea{width:100%;min-height:40px;padding:6px 10px;border:1px solid var(--sombra);background:#fff;box-shadow:inset 2px 2px 0 #aeb3bb}
+/* Seletor reto, com a seta desenhada aqui: o do macOS vem com cantos redondos. */
+select{appearance:none;-webkit-appearance:none;padding-right:42px;background:linear-gradient(45deg,transparent 50%,var(--tinta) 0) right 17px center/6px 6px no-repeat,linear-gradient(-45deg,transparent 50%,var(--tinta) 0) right 11px center/6px 6px no-repeat,linear-gradient(var(--sombra),var(--sombra)) right 32px center/1px calc(100% - 4px) no-repeat,linear-gradient(var(--plast),var(--plast)) right 2px center/30px calc(100% - 4px) no-repeat,#fff}
+select:disabled{color:#6b707a}
+input[type=checkbox],input[type=radio]{width:20px;height:20px;accent-color:var(--azul);flex:none;margin:0}
+label.op{display:flex;gap:10px;align-items:center;min-height:36px;cursor:pointer}
+label.op small{display:block;color:#444a55}
+small,.menor{font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* A janela do sistema é a janela do app: barra em cima, mesa rolando no meio, situação embaixo. */
+.mesa{flex:1;min-height:0;overflow:auto;padding:14px 16px 24px;background-color:var(--mesa);background-image:conic-gradient(var(--mesa2) 25%,transparent 0 50%,var(--mesa2) 0 75%,transparent 0);background-size:4px 4px}
+.mesa>*{max-width:1180px;margin-inline:auto}
+.cena{display:flex;align-items:flex-end;justify-content:flex-end;gap:18px;min-height:118px;padding-right:22px}
+.balao{position:relative;max-width:540px;margin-bottom:26px;padding:12px 16px;background:var(--balao);border:1px solid var(--tinta);box-shadow:4px 4px 0 #0006}
+.balao::after{content:"";position:absolute;right:-13px;bottom:14px;border:7px solid transparent;border-left-color:var(--tinta);border-right:0}
+.balao::before{content:"";position:absolute;right:-11px;bottom:15px;border:6px solid transparent;border-left-color:var(--balao);border-right:0;z-index:1}
+#boneco{width:112px;height:112px;flex:none;display:block;background:none;border:0;box-shadow:none;padding:0;margin-bottom:-3px}
+#boneco:active{padding:0;background:none;box-shadow:none}
+#boneco svg{width:100%;height:100%;display:block;shape-rendering:crispEdges}
+#boneco.pula svg{animation:pula .45s steps(4)}
+@keyframes pula{40%{transform:translateY(-12px)}}
+.olho{transform-origin:0 11.5px;animation:pisca 5s steps(1) infinite}
+@keyframes pisca{0%,94%{transform:none}95%,98%{transform:translateY(1px) scaleY(.01)}}
+
+.painel{padding:4px;box-shadow:inset 2px 2px 0 var(--claro),inset -2px -2px 0 var(--sombra),8px 8px 0 #0005}
+.barra{display:flex;align-items:center;gap:10px;flex:none;height:42px;background:var(--azul);color:#fff;padding:0 6px 0 12px;user-select:none;-webkit-user-select:none;cursor:default}
+/* No Mac, os três botões do próprio sistema ficam sobre a barra, à esquerda. No Windows, os nossos, à direita. */
+.controles{display:flex;gap:3px}
+[data-sistema=mac] .controles{display:none}
+[data-sistema=mac] .barra{padding-left:84px}
+[data-sistema=win] body{border:1px solid var(--tinta)}
+.barra h1{font-size:22px;flex:1}
+.barra svg{width:22px;height:22px;shape-rendering:crispEdges;flex:none}
+.barra button{min-height:30px;width:34px;padding:0;color:var(--tinta);display:grid;place-items:center}
+.barra button svg{width:12px;height:12px}
+.abas{display:flex;gap:2px;padding:12px 8px 0;overflow-x:auto;scrollbar-width:none}
+.abas button{font:600 19px/1 "Pixelify Sans",Archivo,sans-serif;min-height:46px;padding:0 20px;flex:none;border-bottom:0;box-shadow:inset 2px 2px 0 var(--claro),inset -2px 0 0 var(--sombra);background:#bcc0c7;margin-top:5px}
+.abas button[aria-selected=true]{background:var(--plast);margin-top:0;position:relative;z-index:1;margin-bottom:-3px;padding-bottom:3px}
+.folha{padding:20px;border:1px solid var(--tinta);box-shadow:inset 2px 2px 0 var(--claro),inset -2px -2px 0 var(--sombra)}
+.folha[hidden]{display:none}
+.status{display:grid;grid-template-columns:1fr auto auto;gap:4px;padding:4px;flex:none;font-size:14px;background:var(--plast);box-shadow:inset 0 2px 0 var(--claro);border-top:1px solid var(--tinta)}
+.status span{padding:5px 10px;border:1px solid var(--sombra);box-shadow:inset 1px 1px 0 var(--sombra),inset -1px -1px 0 var(--claro)}
+.aviso{color:#fff;font-size:15px;margin-top:22px;text-shadow:0 1px 0 #0006}
+.linha{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
+.seg{display:flex}.seg button+button{margin-left:-1px}
+@media(max-width:640px){.mesa{padding-inline:8px}.folha{padding:14px 12px}.cena{gap:14px;padding-right:8px;min-height:96px}#boneco{width:84px;height:84px}.balao{margin-bottom:16px;font-size:15px}.abas{padding-inline:2px}.abas button{padding:0 13px;font-size:17px}.status{grid-template-columns:1fr auto}.status span:last-child{display:none}.painel{box-shadow:inset 2px 2px 0 var(--claro),inset -2px -2px 0 var(--sombra)}}
+
+.lista{max-height:178px;overflow:auto;margin:14px 0 18px}
+.lista table{border-collapse:collapse;width:100%;font-size:15px}
+.lista th{position:sticky;top:0;text-align:left;font-weight:600;padding:7px 10px;background:var(--plast);box-shadow:inset 1px 1px 0 var(--claro),inset -1px -1px 0 var(--sombra)}
+.lista td{padding:0 10px;height:40px;border-bottom:1px solid #e3e1d8;overflow-wrap:anywhere}
+.lista tr.sel td{background:var(--azul);color:#fff}
+.lista td button{all:unset;cursor:pointer;display:block;padding:8px 0;width:100%}
+.lista td button:focus-visible{outline:2px dotted currentColor;outline-offset:-2px}
+.ficha{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:20px}
+.pag{padding:26px 22px;min-height:380px;display:flex;flex-direction:column;text-align:center;font-family:Georgia,"Times New Roman",serif;user-select:text;cursor:text;box-shadow:3px 3px 0 #0003;border:1px solid var(--sombra);background:var(--papel)}
+.pag p{margin-bottom:12px}.pag .g{font-size:23px;line-height:1.2;margin-top:34px}.pag .m{font-size:16px;font-style:italic}.pag .z{margin-top:auto}.pag .e{text-align:left;font-size:14px}
+::selection{background:var(--queijo);color:var(--tinta)}
+.levar{margin-top:10px;font-size:14px;min-height:44px}
+.levar button{min-height:34px;padding:2px 10px;font-size:14px;margin:6px 4px 0 0}
+.grade{border-collapse:collapse;width:100%}
+.grade th{text-align:left;font-weight:500;padding:3px 12px 3px 0;width:178px;font-size:15px}
+.grade td{padding:3px 0}
+.grade .falta input{background:#fff3c9}
+.sug{margin-bottom:12px;padding:10px 12px;font-size:15px}
+.sug button{min-height:32px;padding:2px 10px;margin:6px 6px 0 0;font-size:14px;font-weight:500;text-align:left}
+.saida{margin-top:20px;padding:12px 18px}
+.saida output{display:block;font-size:19px;font-weight:600;line-height:1.35;overflow-wrap:anywhere;margin-bottom:8px}
+@media(min-width:801px) and (min-height:680px){.saida{position:sticky;bottom:-16px;z-index:2;box-shadow:inset 2px 2px 0 var(--sombra),inset -1px -1px 0 var(--claro),0 -6px 0 var(--plast),0 8px 0 var(--plast)}}
+.metros{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;font-size:14px;margin-bottom:10px}
+.metro b{font-weight:600}.trilho{height:14px;margin-top:4px;padding:2px;overflow:hidden}
+.trilho i{display:block;height:100%;background:repeating-linear-gradient(90deg,var(--azul) 0 7px,transparent 7px 9px)}
+.trilho.cheio i{background:repeating-linear-gradient(90deg,var(--erro) 0 7px,transparent 7px 9px)}
+@media(max-width:800px){.ficha{grid-template-columns:minmax(0,1fr)}.pag{min-height:240px}.pag .g{margin-top:12px}}
+@media(max-width:560px){.metros{grid-template-columns:1fr;gap:8px}.grade th,.grade td{display:block;width:auto;padding:2px 0}.lista .some{display:none}}
+
+.duas{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px}
+fieldset{border:1px solid var(--sombra);box-shadow:1px 1px 0 var(--claro),inset 1px 1px 0 var(--claro);padding:8px 16px 12px;margin:0 0 18px}
+legend{font-weight:600;padding:0 6px}
+.idiomas{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:0 14px}
+.prog{height:34px;padding:4px;margin:14px 0 8px}
+.prog i{display:block;height:100%;width:0;background:repeating-linear-gradient(90deg,var(--azul) 0 16px,transparent 16px 20px);transition:width .15s steps(2)}
+.feitos{list-style:none;padding:0;margin:12px 0 0;font-size:15px}.feitos li{padding:6px 0;border-top:1px solid #b3b7be;overflow-wrap:anywhere}
+.lista.solta{max-height:none;margin-top:0}
+@media(max-width:800px){.duas{grid-template-columns:minmax(0,1fr);gap:0}}
+
+.antes{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:6px}
+.antes b{font:600 34px/1 "Pixelify Sans",Archivo,sans-serif}
+.queijo{position:relative;height:118px;margin:6px 0 10px;background:#b9bdc4;border:1px solid var(--sombra);box-shadow:inset 2px 2px 0 var(--sombra);overflow:hidden}
+#peca{position:absolute;inset:14px auto 14px 14px;width:60%;transition:width .5s steps(8)}
+#peca svg{display:block;width:100%;height:100%;shape-rendering:crispEdges}
+#roedor{position:absolute;bottom:12px;left:60%;width:78px;height:78px;transition:left .5s steps(8)}
+#peca .mordida{position:absolute;right:-1px;top:0;width:14px;height:100%}
+#roedor svg{width:100%;height:100%;shape-rendering:crispEdges}
+.par{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.curto{max-width:110px}
+
+.pastas{width:100%;border-collapse:collapse;font-size:15px}.pastas td,.pastas th{text-align:left;padding:10px;border-bottom:1px solid #dcdacf;vertical-align:top;overflow-wrap:anywhere}
+.pastas code{font:500 14px/1.4 ui-monospace,Menlo,Consolas,monospace}
+.info h2{font-size:24px;margin:22px 0 10px}.info h2:first-child{margin-top:0}
+.info ol{padding-left:22px;margin:0;max-width:70ch}.info li{margin-bottom:6px}
+.temp{padding:14px 18px;margin-bottom:12px}.temp b{font:600 28px/1.1 "Pixelify Sans",Archivo,sans-serif;display:block}
+@media(max-width:600px){.pastas thead{display:none}.pastas tr{display:block;padding:8px 0;border-bottom:1px solid #dcdacf}.pastas td{display:block;border:0;padding:3px 10px}}
+
+/* Ajustes pequenos que no protótipo ficavam dentro do HTML. A CSP do app não aceita estilo embutido. */
+.mola{flex:1}
+.larga{flex:1 1 240px}
+.acima{margin-top:8px}
+.abaixo{margin-bottom:12px}
+.dir{text-align:right}
+.quebra{overflow-wrap:anywhere}
+.coluna{max-width:70ch}
+#mascotes button{display:grid;gap:6px;justify-items:center;align-content:end;min-height:118px;width:112px}
+#mascotes button span{width:64px}

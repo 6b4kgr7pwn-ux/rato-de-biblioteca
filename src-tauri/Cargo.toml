@@ -1,0 +1,16 @@
+[package]
+name = "rato-de-biblioteca"
+version = "0.1.0"
+description = "OCR, compactação e nomes ABNT para PDFs, sem internet"
+license = "MIT"
+edition = "2021"
+publish = false
+
+[build-dependencies]
+tauri-build = { version = "2.8.1", features = [] }
+
+[dependencies]
+tauri = { version = "2.13.1", features = [] }
+
+[profile.release]
+strip = true

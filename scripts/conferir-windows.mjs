@@ -1,0 +1,60 @@
+// Conferência automática no Windows: abre o app instalado, procura erros no console, passa pelas abas e tira fotos.
+// Uso: node scripts/conferir-windows.mjs "C:\\caminho\\rato-de-biblioteca.exe" pasta-das-fotos
+import { spawn } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { setTimeout as espera } from 'node:timers/promises';
+
+const [exe, pasta] = process.argv.slice(2), PORTA = 9222;
+mkdirSync(pasta, { recursive: true });
+// A porta de inspeção existe só aqui, por esta variável de ambiente. O app não a abre sozinho.
+const app = spawn(exe, { env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORTA}` } });
+let saiu = null; app.on('exit', c => { saiu = c ?? 'sinal'; });
+const falhas = [], confere = (ok, t) => { console.log((ok ? 'ok     ' : 'FALHOU ') + t); if (!ok) falhas.push(t); };
+const prazo = setTimeout(() => { console.error('FALHOU: passou de 60 segundos'); app.kill(); process.exit(1); }, 60_000);
+
+let alvo;
+for (let i = 0; i < 60 && !alvo && saiu === null; i++) {
+  await espera(500);
+  alvo = await fetch(`http://127.0.0.1:${PORTA}/json`).then(r => r.json()).then(l => l.find(p => p.type === 'page' && p.url.includes('tauri.localhost')), () => null);
+}
+if (!alvo) { console.error(`FALHOU: a janela não abriu (saída ${saiu})`); app.kill(); process.exit(1); }
+
+const ws = new WebSocket(alvo.webSocketDebuggerUrl), pend = new Map(), erros = []; let n = 0;
+await new Promise((ok, ruim) => { ws.onopen = ok; ws.onerror = ruim; });
+ws.onmessage = ({ data }) => {
+  const m = JSON.parse(data);
+  if (m.id) { pend.get(m.id)?.(m); pend.delete(m.id); return; }
+  if (m.method === 'Runtime.exceptionThrown') erros.push(m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text);
+  if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') erros.push(m.params.args.map(a => a.value ?? a.description).join(' '));
+  if (m.method === 'Log.entryAdded' && m.params.entry.level === 'error') erros.push(`${m.params.entry.text} ${m.params.entry.url ?? ''}`);
+  if (m.method === 'Network.requestWillBeSent' && !/^(https?:\/\/(tauri|ipc)\.localhost|data:|blob:)/.test(m.params.request.url)) erros.push('pedido de rede: ' + m.params.request.url);
+};
+const cdp = (method, params = {}) => new Promise(ok => { pend.set(++n, ok); ws.send(JSON.stringify({ id: n, method, params })); });
+const js = async e => { const r = await cdp('Runtime.evaluate', { expression: e, awaitPromise: true, returnByValue: true }); if (r.result.exceptionDetails) erros.push(r.result.exceptionDetails.exception?.description); return r.result.result?.value; };
+const foto = async nome => { const r = await cdp('Page.captureScreenshot', { format: 'png' }); writeFileSync(`${pasta}/${nome}.png`, Buffer.from(r.result.data, 'base64')); };
+
+for (const d of ['Runtime', 'Log', 'Network', 'Page']) await cdp(d + '.enable');
+await cdp('Page.reload'); await espera(2500);
+
+confere(await js(`document.querySelectorAll('#filas tbody tr').length`) === 7, 'a lista de exemplos aparece');
+confere(await js(`document.documentElement.dataset.sistema`) === 'win', 'reconheceu o Windows');
+confere(await js(`document.fonts.ready.then(() => [...new Set([...document.fonts].filter(f => f.status === 'loaded').map(f => f.family.replace(/"/g, '')))].sort().join())`) === 'Archivo,Pixelify Sans', 'as duas fontes vêm de dentro do app');
+confere(await js(`[...document.querySelectorAll('.controles button')].filter(b => b.offsetWidth > 0).length`) === 3, 'minimizar, maximizar e fechar aparecem');
+for (const a of ['renomear', 'ocr', 'compactar', 'info', 'ajustes']) {
+  await js(`document.getElementById('t-${a}').click()`); await espera(700);
+  confere(await js(`!document.getElementById('${a}').hidden && document.getElementById('${a}').offsetHeight > 100`), 'aba ' + a);
+  await foto(a);
+}
+await js(`document.getElementById('t-renomear').click(); { const c = document.getElementById('c-ano'); c.value = '1995'; c.dispatchEvent(new Event('input', { bubbles: true })); }`);
+const nome = await js(`document.getElementById('nome').textContent`);
+confere(nome === 'ROEDOR, Ulpiano. Queijo e obrigação natural - ensaio sobre o adimplemento. Rio de Janeiro, 1995.pdf', 'nome igual ao do Mac: ' + nome);
+const largura = await js('innerWidth'); await js(`document.getElementById('maximizar').click()`); await espera(1000);
+confere(await js('innerWidth') !== largura, 'maximizar muda o tamanho da janela'); await foto('maximizada');
+confere(erros.length === 0, 'console sem erros' + erros.map(e => '\n         ' + e).join(''));
+cdp('Runtime.evaluate', { expression: `document.getElementById('fechar').click()` });
+for (let i = 0; i < 20 && saiu === null; i++) await espera(250);
+confere(saiu === 0, `fechar encerra o app (saída ${saiu})`);
+
+clearTimeout(prazo); if (saiu === null) app.kill();
+console.log(falhas.length ? `\n${falhas.length} problema(s) no Windows` : '\nTudo certo no Windows');
+process.exit(falhas.length ? 1 : 0);

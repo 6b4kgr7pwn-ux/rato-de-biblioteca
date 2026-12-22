@@ -1,0 +1,70 @@
+//! A janela do app: uma só, sem barra nativa duplicada e sem saída para a internet.
+
+use tauri::webview::NewWindowResponse;
+use tauri::{App, Url, WebviewUrl, WebviewWindowBuilder};
+
+/// Endereços internos do app. No Mac é `tauri://localhost`; no Windows, `http://tauri.localhost`,
+/// que o próprio app responde e nunca chega à rede.
+fn endereco_interno(url: &Url) -> bool {
+    let local = url.scheme() == "tauri" || url.host_str() == Some("tauri.localhost");
+    // `npm run tauri dev` serve a interface por um endereço da própria máquina.
+    let desenvolvimento =
+        cfg!(debug_assertions) && matches!(url.host_str(), Some("127.0.0.1") | Some("localhost"));
+    local || desenvolvimento
+}
+
+pub fn criar(app: &App) -> tauri::Result<()> {
+    let janela = WebviewWindowBuilder::new(app, "principal", WebviewUrl::default())
+        .title("Rato de Biblioteca")
+        .inner_size(1180.0, 860.0)
+        .min_inner_size(720.0, 560.0)
+        .center()
+        // Nada do que a página guarda fica no disco depois de fechar.
+        .incognito(true)
+        .general_autofill_enabled(false)
+        .on_navigation(endereco_interno)
+        .on_new_window(|_, _| NewWindowResponse::Deny);
+
+    // Mac: os três botões do sistema ficam sobre a barra azul do app.
+    #[cfg(target_os = "macos")]
+    let janela = janela
+        .title_bar_style(tauri::TitleBarStyle::Overlay)
+        .hidden_title(true)
+        .traffic_light_position(tauri::LogicalPosition::new(16.0, 21.0));
+
+    // Windows: a barra do sistema sai, e a do app traz minimizar, maximizar e fechar.
+    #[cfg(not(target_os = "macos"))]
+    let janela = janela.decorations(false).shadow(true);
+
+    #[cfg(debug_assertions)]
+    let janela = janela.initialization_script(include_str!("diagnostico.js"));
+
+    janela.build()?;
+    Ok(())
+}
+
+#[cfg(debug_assertions)]
+#[tauri::command]
+pub fn diagnostico(mensagem: String) {
+    eprintln!("[página] {mensagem}");
+}
+
+#[cfg(test)]
+mod testes {
+    use super::*;
+
+    #[test]
+    fn so_enderecos_internos() {
+        let ok = |s: &str| endereco_interno(&Url::parse(s).unwrap());
+        assert!(ok("tauri://localhost/index.html"));
+        assert!(ok("http://tauri.localhost/index.html#info"));
+        for fora in [
+            "https://example.com/",
+            "http://tauri.localhost.example.com/",
+            "file:///etc/hosts",
+            "data:text/html,x",
+        ] {
+            assert!(!ok(fora), "{fora}");
+        }
+    }
+}
