@@ -12,6 +12,8 @@ Instalado em 22/12/2026, com autorização do dono do projeto.
 | GitHub CLI 2.98.0 | Enviar o código e acompanhar a versão Windows | Homebrew e `~/.config/gh` |
 | Bibliotecas de apoio do Node | Dependências do próprio Node | Homebrew: ada-url, brotli, c-ares, fmt, hdrhistogram_c, libffi, libnghttp2, libnghttp3, libngtcp2, libuv, llhttp, merve, nbytes, simdjson, simdutf, uvwasi |
 | PDFium 8179 | Desenha as páginas do PDF. Vai dentro do app | `src-tauri/pdfium`, nesta pasta |
+| CMake 4.5.2 | Compilar o leitor de texto do OCR | Homebrew |
+| Tesseract 5.5.6, Leptonica 1.87.0 e dez idiomas | Leitor de texto. Vai dentro do app | `src-tauri/tesseract`, nesta pasta |
 | Arquivos de compilação | Gerados a cada montagem, alguns GB | `src-tauri/target` e `node_modules`, nesta pasta |
 
 O Homebrew e as ferramentas da Apple (Command Line Tools) já existiam e devem ficar.
@@ -23,9 +25,9 @@ O `rustup` do Homebrew não entra sozinho no caminho do terminal. Para compilar:
 ## Como remover no fim
 
 1. Sair da conta do GitHub neste Mac: `gh auth logout`
-2. Remover os programas: `brew uninstall node rustup gh`
+2. Remover os programas: `brew uninstall node rustup gh cmake`
 3. Remover as bibliotecas que só o Node usava: `brew autoremove --dry-run` mostra a lista; conferir com a tabela acima e só então rodar `brew autoremove`
 4. Apagar `~/.cargo`, `~/.rustup` e `~/.config/gh`
-5. Apagar `src-tauri/target`, `src-tauri/pdfium` e `node_modules` dentro desta pasta
+5. Apagar `src-tauri/target`, `src-tauri/pdfium`, `src-tauri/tesseract` e `node_modules` dentro desta pasta
    e as preferências da cópia de teste: `defaults delete br.ratodebiblioteca.teste`
 6. No GitHub, em Actions, apagar os instaladores de teste e os caches da versão Windows
