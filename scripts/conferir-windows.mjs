@@ -1,16 +1,23 @@
-// Conferência automática no Windows: abre o app instalado, procura erros no console, passa pelas abas e tira fotos.
+// Conferência automática no Windows: abre o app instalado com 20 PDFs inventados, renomeia e desfaz os 20,
+// procura erros no console, passa pelas abas e tira fotos.
 // Uso: node scripts/conferir-windows.mjs "C:\\caminho\\rato-de-biblioteca.exe" pasta-das-fotos
 import { spawn, spawnSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { setTimeout as espera } from 'node:timers/promises';
+import { EXEMPLOS, pdf } from './pdfs-ficticios.mjs';
+import { conferirNovos, conferirVolta, retrato } from './retrato.mjs';
 
 const [exe, pasta] = process.argv.slice(2), PORTA = 9222;
 mkdirSync(pasta, { recursive: true });
 // A porta de inspeção é aberta pelo passo anterior, no registro da máquina de teste. O app não a abre sozinho.
-const app = spawn(exe);
+const pdfs = resolve(mkdtempSync(join(tmpdir(), 'rato-')));
+for (const [n, p, d] of EXEMPLOS) writeFileSync(join(pdfs, n), pdf(p, d));
+const antes = retrato(pdfs), app = spawn(exe, [pdfs]);
 let saiu = null; app.on('exit', c => { saiu = c ?? 'sinal'; });
 const falhas = [], confere = (ok, t) => { console.log((ok ? 'ok     ' : 'FALHOU ') + t); if (!ok) falhas.push(t); };
-const prazo = setTimeout(() => { console.error('FALHOU: passou de 90 segundos'); app.kill(); process.exit(1); }, 90_000);
+const prazo = setTimeout(() => { console.error('FALHOU: passou de 120 segundos'); app.kill(); process.exit(1); }, 120_000);
 
 const provas = nome => console.log(spawnSync('pwsh', ['-NoProfile', '-File', 'scripts/provas-windows.ps1', '-Pasta', pasta, '-Nome', nome], { encoding: 'utf8' }).stdout);
 
@@ -42,7 +49,6 @@ const foto = async nome => { const r = await cdp('Page.captureScreenshot', { for
 for (const d of ['Runtime', 'Log', 'Network', 'Page']) await cdp(d + '.enable');
 await cdp('Page.reload'); await espera(2500);
 
-confere(await js(`document.querySelectorAll('#filas tbody tr').length`) === 7, 'a lista de exemplos aparece');
 confere(await js(`document.documentElement.dataset.sistema`) === 'win', 'reconheceu o Windows');
 confere(await js(`document.fonts.ready.then(() => [...new Set([...document.fonts].filter(f => f.status === 'loaded').map(f => f.family.replace(/"/g, '')))].sort().join())`) === 'Archivo,Pixelify Sans', 'as duas fontes vêm de dentro do app');
 confere(await js(`[...document.querySelectorAll('.controles button')].filter(b => b.offsetWidth > 0).length`) === 3, 'minimizar, maximizar e fechar aparecem');
@@ -54,9 +60,15 @@ for (const a of ['renomear', 'ocr', 'compactar', 'info', 'ajustes']) {
   confere(await js(`!document.getElementById('${a}').hidden && document.getElementById('${a}').offsetHeight > 100`), 'aba ' + a);
   await foto(a);
 }
-await js(`document.getElementById('t-renomear').click(); { const c = document.getElementById('c-ano'); c.value = '1995'; c.dispatchEvent(new Event('input', { bubbles: true })); }`);
-const nome = await js(`document.getElementById('nome').textContent`);
-confere(nome === 'ROEDOR, Ulpiano. Queijo e obrigação natural - ensaio sobre o adimplemento. Rio de Janeiro, 1995.pdf', 'nome igual ao do Mac: ' + nome);
+await js(`document.getElementById('t-renomear').click()`);
+await js(readFileSync(new URL('roteiro.js', import.meta.url), 'utf8'));
+/* Cada parte do roteiro devolve o que viu, ou a frase do problema. */
+const parte = async f => { const r = JSON.parse(await js(`roteiro.${f}().then(v => JSON.stringify({ v }), e => JSON.stringify({ e: e.message }))`)); if (r.e) confere(false, `${f}: ${r.e}`); return r.v; };
+await parte('entrada'); await foto('ficha');
+for (const [ok, t] of JSON.parse(await js(`JSON.stringify(roteiro.r)`))) confere(ok, t);
+const novos = await parte('renomeia'); await foto('renomeados');
+if (novos) { conferirNovos(antes, retrato(pdfs), JSON.parse(novos), confere); await parte('desfaz'); conferirVolta(antes, retrato(pdfs), confere); }
+for (const m of ['traca', 'gallus', 'disco', 'rato']) { await js(`document.querySelector('[data-m=${m}]').click()`); confere(await js(`document.querySelector('[data-m=${m}]').getAttribute('aria-pressed') === 'true' && !!document.querySelector('#boneco svg')`), 'assistente ' + m); }
 for (const [botao, quer] of [['maximizar', 'maximizada'], ['maximizar', 'normal'], ['minimizar', 'minimizada']]) {
   await js(`document.getElementById('${botao}').click()`); await espera(800);
   const e = estado(); confere(e === quer, `botão ${botao}: janela ${e}`);

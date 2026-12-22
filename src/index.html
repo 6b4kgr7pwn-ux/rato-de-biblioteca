@@ -19,136 +19,111 @@
 </header>
 
 <main class="mesa">
-  <div class="cena" id="cena">
-    <p class="balao" id="fala" aria-live="polite">Escolha um arquivo na lista e complete a ficha. O nome vai se formando lá embaixo.</p>
-    <button id="boneco" type="button" aria-label="Pedir uma dica ao assistente"></button>
-  </div>
-
-  <div class="painel alto" id="painel">
-    <div class="abas" role="tablist" aria-label="Seções do app" id="abas">
-      <button role="tab" id="t-renomear" aria-controls="renomear">Renomear</button>
-      <button role="tab" id="t-ocr" aria-controls="ocr">OCR</button>
-      <button role="tab" id="t-compactar" aria-controls="compactar">Compactar</button>
-      <button role="tab" id="t-info" aria-controls="info">Info</button>
-      <button role="tab" id="t-ajustes" aria-controls="ajustes">Ajustes</button>
+  <div class="centro">
+    <div class="topo">
+      <div class="abas" role="tablist" aria-label="Seções do app" id="abas">
+        <button role="tab" id="t-renomear" aria-controls="renomear">Renomear</button>
+        <button role="tab" id="t-ocr" aria-controls="ocr">OCR</button>
+        <button role="tab" id="t-compactar" aria-controls="compactar">Compactar</button>
+        <button role="tab" id="t-info" aria-controls="info">Info</button>
+        <button role="tab" id="t-ajustes" aria-controls="ajustes">Ajustes</button>
+      </div>
+      <p class="balao" id="fala" role="status"></p>
+      <button id="boneco" type="button" aria-label="Pedir uma dica ao assistente"></button>
     </div>
 
-    <section class="folha alto" role="tabpanel" id="renomear" aria-labelledby="t-renomear">
-      <div class="linha">
-        <label for="modelo"><b>Modelo do lote</b></label>
-        <div class="seg" id="modelos"></div>
-        <span class="mola"></span>
-        <button type="button" id="juntarArq">Adicionar arquivos</button>
-      </div>
-      <div class="lista fundo"><table id="filas"><thead><tr><th>Arquivo</th><th class="some">Tipo</th><th>Situação</th></tr></thead><tbody></tbody></table></div>
-      <div class="ficha">
-        <div>
-          <div class="pag" id="pag" tabindex="0" aria-label="Página do PDF. Selecione um trecho para levá-lo a um campo"></div>
-          <div class="levar" id="levar"></div>
+    <div class="painel alto" id="painel">
+      <section class="folha" role="tabpanel" id="renomear" aria-labelledby="t-renomear">
+        <div class="vazio" id="vazio">
+          <div class="soltar">
+            <svg class="folhas" viewBox="0 0 22 18" aria-hidden="true"><path fill="#14161c" d="M1 3h9v1h1v1h1v13H1zM9 0h8v1h1v1h1v13h-6v-1h5V3h-2V1h-6v2H9z"/><path fill="#fffef8" d="M2 4h7v2h2v11H2zM10 1h6v2h2v11h-5V5h-1V4h-1V3h-1z"/><path fill="#80858f" d="M4 8h5v1H4zM4 10h5v1H4zM4 12h5v1H4zM14 6h3v1h-3zM14 8h3v1h-3zM14 10h3v1h-3z"/><path fill="#ffc83d" d="M4 14h3v1H4z"/></svg>
+            <h2>Arraste seus PDFs para cá</h2>
+            <div class="linha meio"><button type="button" class="agir" id="escolher">Escolher PDFs</button><button type="button" id="escolherPasta">Escolher uma pasta</button></div>
+          </div>
+          <ol class="como">
+            <li><b>Escolha</b> os PDFs que quer renomear.</li>
+            <li><b>Preencha</b> a ficha olhando a página ao lado.</li>
+            <li><b>Renomeie.</b> O nome sai no padrão da ABNT, e dá para desfazer.</li>
+          </ol>
+          <button type="button" class="liga" id="verAntigas" hidden>Desfazer renomeações anteriores</button>
         </div>
-        <div>
-          <div class="sug alto" id="sug" hidden></div>
-          <table class="grade"><tbody id="grade"></tbody></table>
-        </div>
-      </div>
-      <div class="saida fundo">
-        <output id="nome" for="grade"></output>
-        <div class="metros" id="metros"></div>
-        <div class="linha">
-          <p id="porque" class="menor larga"></p>
-          <button type="button" id="copiar">Copiar nome</button>
-          <button type="button" id="desfazer">Desfazer</button>
-          <button type="button" class="agir" id="aplicar">Renomear arquivo</button>
-        </div>
-      </div>
-    </section>
 
-    <section class="folha alto" role="tabpanel" id="ocr" aria-labelledby="t-ocr" hidden>
-      <div class="duas">
-        <div>
-          <div class="lista solta fundo"><table><thead><tr><th>Arquivo</th><th>Páginas</th><th>Situação</th></tr></thead><tbody id="ocrFila"></tbody></table></div>
-          <button type="button" class="agir" id="ocrIr">Fazer OCR em 3 arquivos</button>
-          <div class="prog fundo" role="progressbar" aria-label="Andamento do OCR" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="ocrProg"><i></i></div>
-          <p class="menor" id="ocrTxt">O original fica intacto. O arquivo novo aparece ao lado, com “(OCR)” no nome.</p>
-          <ul class="feitos" id="ocrFeitos"></ul>
+        <div class="trabalho" id="trabalho" hidden>
+          <div class="coluna">
+            <ul class="lista fundo" id="filas" aria-label="Arquivos"></ul>
+            <button type="button" class="miudo" id="juntar">Adicionar PDFs</button>
+          </div>
+          <div class="previa" id="previa">
+            <div class="quadro fundo" id="quadro"><div class="pag" id="pag"><canvas id="tela" role="img" aria-label="Página do PDF"></canvas><div class="texto" id="texto"></div></div><div class="recado" id="recado" hidden></div></div>
+            <div class="linha paginas">
+              <button type="button" class="miudo" id="voltaPag" aria-label="Página anterior"><svg viewBox="0 0 8 8" aria-hidden="true"><path d="M5 1h1v6H5V6H4V5H3V3h1V2h1z"/></svg></button>
+              <label class="quantas"><input type="number" id="numPag" min="1" aria-label="Página"> <span id="totalPag"></span></label>
+              <button type="button" class="miudo" id="vaiPag" aria-label="Próxima página"><svg viewBox="0 0 8 8" aria-hidden="true"><path d="M2 1h1v1h1v1h1v2H4v1H3v1H2z"/></svg></button>
+              <span class="mola"></span>
+              <button type="button" class="miudo" id="ampliar" aria-pressed="false">Ampliar</button>
+            </div>
+            <div class="levar alto" id="levar" hidden></div>
+          </div>
+          <form class="ficha" id="ficha" autocomplete="off">
+            <div class="linha entre">
+              <label class="tipo">Tipo de documento<select id="tipo"></select></label>
+              <div class="atalhos"><button type="button" class="miudo" id="usarTodas" hidden></button><button type="button" class="miudo" id="copiarFicha" hidden>Copiar para outras fichas</button></div>
+            </div>
+            <div class="grade" id="grade"></div>
+          </form>
+          <div class="saida fundo">
+            <div class="linha">
+              <b id="rotuloNome">Novo nome</b>
+              <div class="seg" id="modelos" role="group" aria-label="Quanto do documento entra no nome"></div>
+              <span class="mola"></span>
+              <button type="button" class="miudo" id="copiar">Copiar nome</button>
+            </div>
+            <output id="nome" for="grade"></output>
+            <div class="linha">
+              <p id="porque" class="mola"></p>
+              <button type="button" id="desfazer">Desfazer</button>
+              <button type="button" class="agir" id="aplicar">Renomear</button>
+            </div>
+          </div>
         </div>
-        <div>
-          <fieldset><legend>Idiomas do documento</legend><div class="idiomas" id="idiomas"></div>
-            <p class="menor acima">Marque só os que aparecem no texto. Cada idioma a mais deixa a leitura mais lenta.</p></fieldset>
-          <fieldset><legend>Páginas</legend>
-            <label class="op"><input type="checkbox" id="pular" checked><span>Pular páginas que já têm texto</span></label>
-            <label class="op"><input type="checkbox" id="direito" checked><span>Endireitar páginas tortas</span></label>
-          </fieldset>
-        </div>
-      </div>
-    </section>
+      </section>
 
-    <section class="folha alto" role="tabpanel" id="compactar" aria-labelledby="t-compactar" hidden>
-      <div class="duas">
-        <div>
-          <div class="antes"><span>Agora<br><b id="mbAntes"></b></span><span class="dir">Depois, estimado<br><b id="mbDepois"></b></span></div>
-          <div class="queijo" id="queijo" role="img" aria-label="Queijo que encolhe conforme a compactação"><div id="peca"></div><div id="roedor"></div></div>
-          <p class="menor abaixo" id="compTxt"></p>
-          <div class="lista solta fundo"><table><thead><tr><th>Arquivo</th><th>Agora</th><th>Depois</th></tr></thead><tbody id="compFila"></tbody></table></div>
-          <button type="button" class="agir" id="compIr">Compactar 3 arquivos</button>
-          <ul class="feitos" id="compFeitos"></ul>
-        </div>
-        <div>
-          <fieldset><legend>Quanto compactar</legend><div id="niveis"></div>
-            <label class="op"><input type="radio" name="nivel" value="teto"><span>Caber em até</span><input type="number" id="teto" class="curto" min="0.5" max="200" step="0.5" value="5" aria-label="Limite em MB"><span>MB por arquivo</span></label>
-          </fieldset>
-          <fieldset><legend>Resolução das imagens</legend>
-            <label class="op"><input type="checkbox" id="uniforme" checked><span>Deixar todas as páginas no mesmo DPI</span></label>
-            <div class="par"><label>DPI<select id="dpi"><option>150</option><option>200</option><option selected>300</option><option>400</option></select></label>
-            <label>Cor<select id="cor"><option value="cor">Colorido</option><option value="cinza" selected>Tons de cinza</option><option value="pb">Preto e branco</option></select></label></div>
-          </fieldset>
-          <fieldset><legend>Perfis de protocolo</legend>
-            <div class="linha"><select id="perfil" class="mola" aria-label="Perfil salvo"></select><button type="button" id="salvarPerfil">Salvar atual</button></div>
-            <p class="menor acima">Cada tribunal tem o seu limite, e ele muda. Guarde aqui os que você conferiu.</p>
-          </fieldset>
-        </div>
-      </div>
-    </section>
+      <section class="folha" role="tabpanel" id="ocr" aria-labelledby="t-ocr" hidden>
+        <div class="vazio"><h2>OCR</h2><p>Transforma PDF escaneado em PDF pesquisável, em dez idiomas.<br>O original fica intacto, e o novo aparece ao lado.</p><p class="etapa fundo">Chega na etapa 3</p></div>
+      </section>
+      <section class="folha" role="tabpanel" id="compactar" aria-labelledby="t-compactar" hidden>
+        <div class="vazio"><h2>Compactar</h2><p>Deixa o PDF mais leve, em três níveis ou até um teto em MB.<br>O original fica intacto, e o novo aparece ao lado.</p><p class="etapa fundo">Chega na etapa 4</p></div>
+      </section>
 
-    <section class="folha alto info" role="tabpanel" id="info" aria-labelledby="t-info" hidden>
-      <h2>Arquivos temporários</h2>
-      <div class="temp fundo linha"><div class="larga"><b id="tempN"></b><code id="tempP" class="quebra"></code></div>
-        <button type="button" id="abrirPasta">Abrir a pasta</button><button type="button" class="agir" id="esvaziar">Esvaziar agora</button></div>
-      <p>O app esvazia essa pasta ao fim de cada tarefa e de novo quando abre. Se algo sobrar, por falta de energia ou porque outro programa prendeu o arquivo, ele aparece aqui.</p>
-      <h2>Tudo o que o app guarda no computador</h2>
-      <div class="seg abaixo" id="sistemas"></div>
-      <div class="fundo"><table class="pastas"><thead><tr><th>Lugar</th><th>O que é</th><th>Posso apagar?</th></tr></thead><tbody id="lugares"></tbody></table></div>
-      <h2>Para apagar à mão</h2>
-      <ol id="passos"></ol>
-      <h2>Rede e licenças</h2>
-      <p class="coluna">O app não tem permissão de rede: não envia, não baixa e não procura atualização. A leitura das letras usa um modelo pequeno do Tesseract, gravado no próprio app. Usa Tesseract e Leptonica (OCR), PDFium (páginas) e qpdf (montagem do PDF), todos de código aberto. Os textos das licenças acompanham o app.</p>
-    </section>
+      <section class="folha info" role="tabpanel" id="info" aria-labelledby="t-info" hidden>
+        <h2>O que o app guarda no computador</h2>
+        <div class="linha entre"><code id="ondeFica"></code><span class="linha"><button type="button" class="miudo" id="verAntigas2">Renomeações anteriores</button><button type="button" class="miudo" id="abrirPasta">Abrir a pasta</button></span></div>
+        <table class="guardado fundo"><tbody id="guardado"></tbody></table>
+        <h2>Para apagar tudo</h2>
+        <ol id="passos"></ol>
+        <h2>Sem internet</h2>
+        <p>O app não tem permissão de rede: não envia, não baixa e não procura atualização. As páginas são desenhadas pelo PDFium, e as letras da tela são Archivo e Pixelify Sans, todos de código aberto.</p>
+      </section>
 
-    <section class="folha alto" role="tabpanel" id="ajustes" aria-labelledby="t-ajustes" hidden>
-      <div class="duas">
-        <div>
-          <fieldset><legend>Assistente</legend><div id="mascotes" class="linha"></div></fieldset>
-          <fieldset><legend>Pasta dos seus arquivos</legend>
-            <label for="pasta" class="menor">O caminho conta para o limite do OneDrive</label><input type="text" id="pasta" spellcheck="false"></fieldset>
-        </div>
-        <div>
+      <section class="folha" role="tabpanel" id="ajustes" aria-labelledby="t-ajustes" hidden>
+        <fieldset><legend>Assistente</legend><div id="mascotes" class="mascotes"></div></fieldset>
+        <div class="duas">
           <fieldset><legend>Regras do nome</legend>
             <label class="op"><span class="mola">Tamanho máximo do nome</span><input type="number" id="limiteNome" class="curto" min="60" max="250"></label>
             <label class="op"><span class="mola">Citar todos os autores até</span><input type="number" id="maxAutores" class="curto" min="1" max="10"></label>
             <p class="menor">Acima disso, entra o primeiro com “et al.”. A ABNT NBR 6023 cita todos até três.</p>
           </fieldset>
-          <fieldset><legend>Sobrenomes compostos</legend><label for="compostos" class="menor">Um por linha. O app os mantém inteiros em maiúsculas.</label><textarea id="compostos" rows="4" spellcheck="false"></textarea></fieldset>
+          <fieldset><legend>Sobrenomes compostos</legend><label for="compostos" class="menor">Um por linha. Ficam inteiros em maiúsculas, como BODIN DE MORAES.</label><textarea id="compostos" rows="4" spellcheck="false"></textarea></fieldset>
         </div>
-      </div>
-    </section>
-
+      </section>
+    </div>
   </div>
-  <p class="aviso">Etapa 1, versão de teste com arquivos fictícios. O nome é calculado de verdade, mas nenhum arquivo do seu computador é lido ou alterado. OCR, compactação e pastas ainda estão encenados.</p>
 </main>
 
-<footer class="status"><span id="stMsg" role="status">Pronto</span><span>Sem rede</span><span id="stTemp"></span></footer>
+<div class="solte" id="solte" hidden><p class="alto">Solte aqui</p></div>
+<dialog class="alto" id="dialogo" aria-labelledby="dTitulo"><h2 id="dTitulo"></h2><div id="dCorpo"></div><div class="linha fim" id="dBotoes"></div></dialog>
 
 <script src="abnt.js"></script>
-<script src="app.js"></script>
+<script type="module" src="app.js"></script>
 </body>
 </html>

@@ -8,6 +8,6 @@
   addEventListener('load', async () => {
     await document.fonts.ready;
     const fontes = [...document.fonts].filter(f => f.status === 'loaded').map(f => f.family.replace(/"/g, ''));
-    manda(`carregou ${location.href} | sistema ${document.documentElement.dataset.sistema} | fontes ${[...new Set(fontes)].join(', ')} | copiar ${!!navigator.clipboard} | linhas ${document.querySelectorAll('#filas tbody tr').length}`);
+    manda(`carregou ${location.href} | sistema ${document.documentElement.dataset.sistema} | fontes ${[...new Set(fontes)].join(', ')} | copiar ${!!navigator.clipboard} | linhas ${document.querySelectorAll('#filas li').length}`);
   });
 })();

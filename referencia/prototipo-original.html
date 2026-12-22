@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Rato de Biblioteca</title>
+<meta name="claude:search" content="Protótipo clicável de um app de computador para PDFs, com visual retrô inspirado no Windows 95. A pessoa preenche uma ficha, vê o nome do arquivo se formar segundo a ABNT e testa as telas de OCR, compactação, informações e ajustes. Tem um ratinho de biblioteca ou um disquete falante como assistente. Também chamado de renomeador ABNT, OCR offline ou compressor de PDF.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Pixelify+Sans:wght@500;600;700&display=swap">
+<style>
+/* Retrô-tech: verde-azulado do desktop, plástico prateado, azul de barra de título, amarelo-queijo para agir. */
+:root{color-scheme:light;--mesa:#0a7c7a;--mesa2:#086b69;--plast:#cdd0d5;--claro:#f7f8fa;--sombra:#80858f;--tinta:#14161c;--azul:#13138a;--queijo:#ffc83d;--casca:#d98f0a;--erro:#b3261e;--ok:#0b6b3a;--papel:#fffef8;--balao:#ffffe1}
+*{box-sizing:border-box;min-width:0}
+html{height:100%}
+body{margin:0;min-height:100%;color:var(--tinta);font:16px/1.45 Archivo,Tahoma,"Segoe UI",sans-serif;background-color:var(--mesa);background-image:conic-gradient(var(--mesa2) 25%,transparent 0 50%,var(--mesa2) 0 75%,transparent 0);background-size:4px 4px;overflow-x:clip}
+h1,h2,h3,.px{font-family:"Pixelify Sans",Archivo,sans-serif;font-weight:600;line-height:1.1;margin:0}
+p{margin:0}
+.alto{box-shadow:inset 2px 2px 0 var(--claro),inset -2px -2px 0 var(--sombra);border:1px solid var(--tinta);background:var(--plast)}
+.fundo{box-shadow:inset 2px 2px 0 var(--sombra),inset -1px -1px 0 var(--claro);border:1px solid var(--sombra);background:var(--papel)}
+button,select,input,textarea{font:inherit;color:inherit;border-radius:0}
+button{min-height:44px;padding:6px 16px;cursor:pointer;font-weight:600;box-shadow:inset 2px 2px 0 var(--claro),inset -2px -2px 0 var(--sombra);border:1px solid var(--tinta);background:var(--plast)}
+button:active:not(:disabled),button[aria-pressed=true]{box-shadow:inset 2px 2px 0 var(--sombra),inset -1px -1px 0 var(--claro);background:#e6e8eb;padding:7px 15px 5px 17px}
+button:disabled{color:#6b707a;cursor:default}
+button.agir{background:var(--queijo);box-shadow:inset 2px 2px 0 #ffe9a8,inset -2px -2px 0 var(--casca)}
+button.agir:disabled{background:var(--plast);box-shadow:inset 2px 2px 0 var(--claro),inset -2px -2px 0 var(--sombra)}
+:focus-visible{outline:2px dotted var(--tinta);outline-offset:-6px}
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--azul);outline-offset:-1px}
+input[type=text],input[type=number],select,textarea{width:100%;min-height:40px;padding:6px 10px;border:1px solid var(--sombra);background:#fff;box-shadow:inset 2px 2px 0 #aeb3bb}
+input[type=checkbox],input[type=radio]{width:20px;height:20px;accent-color:var(--azul);flex:none;margin:0}
+label.op{display:flex;gap:10px;align-items:center;min-height:36px;cursor:pointer}
+label.op small{display:block;color:#444a55}
+small,.menor{font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.mesa{max-width:1180px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-right,0px)) 28px max(16px,env(safe-area-inset-left,0px))}
+.cena{display:flex;align-items:flex-end;justify-content:flex-end;gap:18px;min-height:118px;padding-right:22px}
+.balao{position:relative;max-width:540px;margin-bottom:26px;padding:12px 16px;background:var(--balao);border:1px solid var(--tinta);box-shadow:4px 4px 0 #0006}
+.balao::after{content:"";position:absolute;right:-13px;bottom:14px;border:7px solid transparent;border-left-color:var(--tinta);border-right:0}
+.balao::before{content:"";position:absolute;right:-11px;bottom:15px;border:6px solid transparent;border-left-color:var(--balao);border-right:0;z-index:1}
+#boneco{width:112px;height:112px;flex:none;display:block;background:none;border:0;box-shadow:none;padding:0;margin-bottom:-3px}
+#boneco:active{padding:0;background:none;box-shadow:none}
+#boneco svg{width:100%;height:100%;display:block;shape-rendering:crispEdges}
+#boneco.pula svg{animation:pula .45s steps(4)}
+@keyframes pula{40%{transform:translateY(-12px)}}
+.olho{animation:pisca 5s steps(1) infinite}
+@keyframes pisca{0%,94%{transform:none}95%,98%{transform:translateY(1px) scaleY(.01)}}
+
+.janela{padding:4px;box-shadow:inset 2px 2px 0 var(--claro),inset -2px -2px 0 var(--sombra),8px 8px 0 #0005}
+.barra{display:flex;align-items:center;gap:10px;background:var(--azul);color:#fff;padding:5px 6px 5px 12px}
+.barra h1{font-size:22px;flex:1}
+.barra svg{width:22px;height:22px;shape-rendering:crispEdges;flex:none}
+.barra button{min-height:30px;width:34px;padding:0;color:var(--tinta);display:grid;place-items:center}
+.barra button svg{width:12px;height:12px}
+.abas{display:flex;gap:2px;padding:12px 8px 0;overflow-x:auto;scrollbar-width:none}
+.abas button{font:600 19px/1 "Pixelify Sans",Archivo,sans-serif;min-height:46px;padding:0 20px;flex:none;border-bottom:0;box-shadow:inset 2px 2px 0 var(--claro),inset -2px 0 0 var(--sombra);background:#bcc0c7;margin-top:5px}
+.abas button[aria-selected=true]{background:var(--plast);margin-top:0;position:relative;z-index:1;margin-bottom:-3px;padding-bottom:3px}
+.folha{padding:20px;border:1px solid var(--tinta);box-shadow:inset 2px 2px 0 var(--claro),inset -2px -2px 0 var(--sombra)}
+.folha[hidden],.minima .abas,.minima .folha,.minima .status{display:none}
+.status{display:grid;grid-template-columns:1fr auto auto;gap:4px;padding-top:4px;font-size:14px}
+.status span{padding:5px 10px;border:1px solid var(--sombra);box-shadow:inset 1px 1px 0 var(--sombra),inset -1px -1px 0 var(--claro)}
+.aviso{color:#fff;font-size:15px;margin-top:22px;max-width:74ch;text-shadow:0 1px 0 #0006}
+.linha{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
+.seg{display:flex}.seg button+button{margin-left:-1px}
+@media(max-width:640px){.mesa{padding-inline:8px}.folha{padding:14px 12px}.cena{gap:14px;padding-right:8px;min-height:96px}#boneco{width:84px;height:84px}.balao{margin-bottom:16px;font-size:15px}.abas{padding-inline:2px}.abas button{padding:0 13px;font-size:17px}.status{grid-template-columns:1fr auto}.status span:last-child{display:none}.janela{box-shadow:inset 2px 2px 0 var(--claro),inset -2px -2px 0 var(--sombra)}}
+</style>
+</head>
+<body>
+<main class="mesa">
+  <div class="cena" id="cena">
+    <p class="balao" id="fala" aria-live="polite">Escolha um arquivo na lista e complete a ficha. O nome vai se formando lá embaixo.</p>
+    <button id="boneco" type="button" aria-label="Pedir uma dica ao assistente"></button>
+  </div>
+
+  <div class="janela alto" id="janela">
+    <div class="barra">
+      <span id="icone" aria-hidden="true"></span>
+      <h1>Rato de Biblioteca</h1>
+      <button type="button" id="minimizar" aria-label="Recolher a janela"><svg viewBox="0 0 12 12"><path d="M1 9h8v2H1z"/></svg></button>
+      <button type="button" id="maximizar" aria-label="Alargar a janela"><svg viewBox="0 0 12 12"><path d="M0 0h12v12H0zM1 3v8h10V3z" fill-rule="evenodd"/></svg></button>
+    </div>
+    <div class="abas" role="tablist" aria-label="Seções do app" id="abas">
+      <button role="tab" id="t-renomear" aria-controls="renomear">Renomear</button>
+      <button role="tab" id="t-ocr" aria-controls="ocr">OCR</button>
+      <button role="tab" id="t-compactar" aria-controls="compactar">Compactar</button>
+      <button role="tab" id="t-info" aria-controls="info">Info</button>
+      <button role="tab" id="t-ajustes" aria-controls="ajustes">Ajustes</button>
+    </div>
+
+    <style>
+    .lista{max-height:178px;overflow:auto;margin:14px 0 18px}
+    .lista table{border-collapse:collapse;width:100%;font-size:15px}
+    .lista th{position:sticky;top:0;text-align:left;font-weight:600;padding:7px 10px;background:var(--plast);box-shadow:inset 1px 1px 0 var(--claro),inset -1px -1px 0 var(--sombra)}
+    .lista td{padding:0 10px;height:40px;border-bottom:1px solid #e3e1d8;overflow-wrap:anywhere}
+    .lista tr.sel td{background:var(--azul);color:#fff}
+    .lista td button{all:unset;cursor:pointer;display:block;padding:8px 0;width:100%}
+    .lista td button:focus-visible{outline:2px dotted currentColor;outline-offset:-2px}
+    .ficha{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:20px}
+    .pag{padding:26px 22px;min-height:380px;display:flex;flex-direction:column;text-align:center;font-family:Georgia,"Times New Roman",serif;user-select:text;cursor:text;box-shadow:3px 3px 0 #0003;border:1px solid var(--sombra);background:var(--papel)}
+    .pag p{margin-bottom:12px}.pag .g{font-size:23px;line-height:1.2;margin-top:34px}.pag .m{font-size:16px;font-style:italic}.pag .z{margin-top:auto}.pag .e{text-align:left;font-size:14px}
+    ::selection{background:var(--queijo);color:var(--tinta)}
+    .levar{margin-top:10px;font-size:14px;min-height:44px}
+    .levar button{min-height:34px;padding:2px 10px;font-size:14px;margin:6px 4px 0 0}
+    .grade{border-collapse:collapse;width:100%}
+    .grade th{text-align:left;font-weight:500;padding:3px 12px 3px 0;width:178px;font-size:15px}
+    .grade td{padding:3px 0}
+    .grade .falta input{background:#fff3c9}
+    .sug{margin-bottom:12px;padding:10px 12px;font-size:15px}
+    .sug button{min-height:32px;padding:2px 10px;margin:6px 6px 0 0;font-size:14px;font-weight:500;text-align:left}
+    .saida{margin-top:20px;padding:12px 18px}
+    .saida output{display:block;font-size:19px;font-weight:600;line-height:1.35;overflow-wrap:anywhere;margin-bottom:8px}
+    @media(min-width:801px) and (min-height:680px){.saida{position:sticky;bottom:8px;z-index:2;box-shadow:inset 2px 2px 0 var(--sombra),inset -1px -1px 0 var(--claro),0 -6px 0 var(--plast),0 8px 0 var(--plast)}}
+    .metros{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;font-size:14px;margin-bottom:10px}
+    .metro b{font-weight:600}.trilho{height:14px;margin-top:4px;padding:2px;overflow:hidden}
+    .trilho i{display:block;height:100%;background:repeating-linear-gradient(90deg,var(--azul) 0 7px,transparent 7px 9px)}
+    .trilho.cheio i{background:repeating-linear-gradient(90deg,var(--erro) 0 7px,transparent 7px 9px)}
+    @media(max-width:800px){.ficha{grid-template-columns:minmax(0,1fr)}.pag{min-height:240px}.pag .g{margin-top:12px}}
+    @media(max-width:560px){.metros{grid-template-columns:1fr;gap:8px}.grade th,.grade td{display:block;width:auto;padding:2px 0}.lista .some{display:none}}
+    </style>
+    <section class="folha alto" role="tabpanel" id="renomear" aria-labelledby="t-renomear">
+      <div class="linha">
+        <label for="modelo"><b>Modelo do lote</b></label>
+        <div class="seg" id="modelos"></div>
+        <span style="flex:1"></span>
+        <button type="button" id="juntarArq">Adicionar arquivos</button>
+      </div>
+      <div class="lista fundo"><table id="filas"><thead><tr><th>Arquivo</th><th class="some">Tipo</th><th>Situação</th></tr></thead><tbody></tbody></table></div>
+      <div class="ficha">
+        <div>
+          <div class="pag" id="pag" tabindex="0" aria-label="Página do PDF. Selecione um trecho para levá-lo a um campo"></div>
+          <div class="levar" id="levar"></div>
+        </div>
+        <div>
+          <div class="sug alto" id="sug" hidden></div>
+          <table class="grade"><tbody id="grade"></tbody></table>
+        </div>
+      </div>
+      <div class="saida fundo">
+        <output id="nome" for="grade"></output>
+        <div class="metros" id="metros"></div>
+        <div class="linha">
+          <p id="porque" class="menor" style="flex:1 1 220px"></p>
+          <button type="button" id="copiar">Copiar nome</button>
+          <button type="button" id="desfazer">Desfazer</button>
+          <button type="button" class="agir" id="aplicar">Renomear arquivo</button>
+        </div>
+      </div>
+    </section>
+
+    <style>
+    .duas{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px}
+    fieldset{border:1px solid var(--sombra);box-shadow:1px 1px 0 var(--claro),inset 1px 1px 0 var(--claro);padding:8px 16px 12px;margin:0 0 18px}
+    legend{font-weight:600;padding:0 6px}
+    .idiomas{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:0 14px}
+    .prog{height:34px;padding:4px;margin:14px 0 8px}
+    .prog i{display:block;height:100%;width:0;background:repeating-linear-gradient(90deg,var(--azul) 0 16px,transparent 16px 20px);transition:width .15s steps(2)}
+    .feitos{list-style:none;padding:0;margin:12px 0 0;font-size:15px}.feitos li{padding:6px 0;border-top:1px solid #b3b7be;overflow-wrap:anywhere}
+    .lista.solta{max-height:none;margin-top:0}
+    @media(max-width:800px){.duas{grid-template-columns:minmax(0,1fr);gap:0}}
+    </style>
+    <section class="folha alto" role="tabpanel" id="ocr" aria-labelledby="t-ocr" hidden>
+      <div class="duas">
+        <div>
+          <div class="lista solta fundo"><table><thead><tr><th>Arquivo</th><th>Páginas</th><th>Situação</th></tr></thead><tbody id="ocrFila"></tbody></table></div>
+          <button type="button" class="agir" id="ocrIr">Fazer OCR em 3 arquivos</button>
+          <div class="prog fundo" role="progressbar" aria-label="Andamento do OCR" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="ocrProg"><i></i></div>
+          <p class="menor" id="ocrTxt">O original fica intacto. O arquivo novo aparece ao lado, com “(OCR)” no nome.</p>
+          <ul class="feitos" id="ocrFeitos"></ul>
+        </div>
+        <div>
+          <fieldset><legend>Idiomas do documento</legend><div class="idiomas" id="idiomas"></div>
+            <p class="menor" style="margin-top:8px">Marque só os que aparecem no texto. Cada idioma a mais deixa a leitura mais lenta.</p></fieldset>
+          <fieldset><legend>Páginas</legend>
+            <label class="op"><input type="checkbox" id="pular" checked><span>Pular páginas que já têm texto</span></label>
+            <label class="op"><input type="checkbox" id="direito" checked><span>Endireitar páginas tortas</span></label>
+          </fieldset>
+        </div>
+      </div>
+    </section>
+
+    <style>
+    .antes{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:6px}
+    .antes b{font:600 34px/1 "Pixelify Sans",Archivo,sans-serif}
+    .queijo{position:relative;height:118px;margin:6px 0 10px;background:#b9bdc4;border:1px solid var(--sombra);box-shadow:inset 2px 2px 0 var(--sombra);overflow:hidden}
+    #peca{position:absolute;inset:14px auto 14px 14px;width:60%;transition:width .5s steps(8)}
+    #peca svg{display:block;width:100%;height:100%;shape-rendering:crispEdges}
+    #roedor{position:absolute;bottom:12px;left:60%;width:78px;height:78px;transition:left .5s steps(8)}
+    #peca .mordida{position:absolute;right:-1px;top:0;width:14px;height:100%}
+    #roedor svg{width:100%;height:100%;shape-rendering:crispEdges}
+    .par{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    .curto{max-width:110px}
+    </style>
+    <section class="folha alto" role="tabpanel" id="compactar" aria-labelledby="t-compactar" hidden>
+      <div class="duas">
+        <div>
+          <div class="antes"><span>Agora<br><b id="mbAntes"></b></span><span style="text-align:right">Depois, estimado<br><b id="mbDepois"></b></span></div>
+          <div class="queijo" id="queijo" role="img" aria-label="Queijo que encolhe conforme a compactação"><div id="peca"></div><div id="roedor"></div></div>
+          <p class="menor" id="compTxt" style="margin-bottom:14px"></p>
+          <div class="lista solta fundo"><table><thead><tr><th>Arquivo</th><th>Agora</th><th>Depois</th></tr></thead><tbody id="compFila"></tbody></table></div>
+          <button type="button" class="agir" id="compIr">Compactar 3 arquivos</button>
+          <ul class="feitos" id="compFeitos"></ul>
+        </div>
+        <div>
+          <fieldset><legend>Quanto compactar</legend><div id="niveis"></div>
+            <label class="op"><input type="radio" name="nivel" value="teto"><span>Caber em até</span><input type="number" id="teto" class="curto" min="0.5" max="200" step="0.5" value="5" aria-label="Limite em MB"><span>MB por arquivo</span></label>
+          </fieldset>
+          <fieldset><legend>Resolução das imagens</legend>
+            <label class="op"><input type="checkbox" id="uniforme" checked><span>Deixar todas as páginas no mesmo DPI</span></label>
+            <div class="par"><label>DPI<select id="dpi"><option>150</option><option>200</option><option selected>300</option><option>400</option></select></label>
+            <label>Cor<select id="cor"><option value="cor">Colorido</option><option value="cinza" selected>Tons de cinza</option><option value="pb">Preto e branco</option></select></label></div>
+          </fieldset>
+          <fieldset><legend>Perfis de protocolo</legend>
+            <div class="linha"><select id="perfil" style="flex:1" aria-label="Perfil salvo"></select><button type="button" id="salvarPerfil">Salvar atual</button></div>
+            <p class="menor" style="margin-top:8px">Cada tribunal tem o seu limite, e ele muda. Guarde aqui os que você conferiu.</p>
+          </fieldset>
+        </div>
+      </div>
+    </section>
+
+    <style>
+    .pastas{width:100%;border-collapse:collapse;font-size:15px}.pastas td,.pastas th{text-align:left;padding:10px;border-bottom:1px solid #dcdacf;vertical-align:top;overflow-wrap:anywhere}
+    .pastas code{font:500 14px/1.4 ui-monospace,Menlo,Consolas,monospace}
+    .info h2{font-size:24px;margin:22px 0 10px}.info h2:first-child{margin-top:0}
+    .info ol{padding-left:22px;margin:0;max-width:70ch}.info li{margin-bottom:6px}
+    .temp{padding:14px 18px;margin-bottom:12px}.temp b{font:600 28px/1.1 "Pixelify Sans",Archivo,sans-serif;display:block}
+    @media(max-width:600px){.pastas thead{display:none}.pastas tr{display:block;padding:8px 0;border-bottom:1px solid #dcdacf}.pastas td{display:block;border:0;padding:3px 10px}}
+    </style>
+    <section class="folha alto info" role="tabpanel" id="info" aria-labelledby="t-info" hidden>
+      <h2>Arquivos temporários</h2>
+      <div class="temp fundo linha"><div style="flex:1 1 260px"><b id="tempN"></b><code id="tempP" style="overflow-wrap:anywhere"></code></div>
+        <button type="button" id="abrirPasta">Abrir a pasta</button><button type="button" class="agir" id="esvaziar">Esvaziar agora</button></div>
+      <p>O app esvazia essa pasta ao fim de cada tarefa e de novo quando abre. Se algo sobrar, por falta de energia ou porque outro programa prendeu o arquivo, ele aparece aqui.</p>
+      <h2>Tudo o que o app guarda no computador</h2>
+      <div class="seg" id="sistemas" style="margin-bottom:10px"></div>
+      <div class="fundo"><table class="pastas"><thead><tr><th>Lugar</th><th>O que é</th><th>Posso apagar?</th></tr></thead><tbody id="lugares"></tbody></table></div>
+      <h2>Para apagar à mão</h2>
+      <ol id="passos"></ol>
+      <h2>Rede e licenças</h2>
+      <p style="max-width:70ch">O app não tem permissão de rede: não envia, não baixa e não procura atualização. A leitura das letras usa um modelo pequeno do Tesseract, gravado no próprio app. Usa Tesseract e Leptonica (OCR), PDFium (páginas) e qpdf (montagem do PDF), todos de código aberto. Os textos das licenças acompanham o app.</p>
+    </section>
+
+    <section class="folha alto" role="tabpanel" id="ajustes" aria-labelledby="t-ajustes" hidden>
+      <div class="duas">
+        <div>
+          <fieldset><legend>Assistente</legend><div id="mascotes" class="linha"></div></fieldset>
+          <fieldset><legend>Pasta dos seus arquivos</legend>
+            <label for="pasta" class="menor">O caminho conta para o limite do OneDrive</label><input type="text" id="pasta" spellcheck="false"></fieldset>
+        </div>
+        <div>
+          <fieldset><legend>Regras do nome</legend>
+            <label class="op"><span style="flex:1">Tamanho máximo do nome</span><input type="number" id="limiteNome" class="curto" min="60" max="250"></label>
+            <label class="op"><span style="flex:1">Citar todos os autores até</span><input type="number" id="maxAutores" class="curto" min="1" max="10"></label>
+            <p class="menor">Acima disso, entra o primeiro com “et al.”. A ABNT NBR 6023 cita todos até três.</p>
+          </fieldset>
+          <fieldset><legend>Sobrenomes compostos</legend><label for="compostos" class="menor">Um por linha. O app os mantém inteiros em maiúsculas.</label><textarea id="compostos" rows="4" spellcheck="false"></textarea></fieldset>
+        </div>
+      </div>
+    </section>
+
+    <div class="status"><span id="stMsg">Pronto</span><span>Sem rede</span><span id="stTemp"></span></div>
+  </div>
+  <p class="aviso">Protótipo com arquivos fictícios. O renomeador calcula de verdade; o OCR, a compactação e as pastas estão só encenados.</p>
+</main>
+
+<script src="abnt.js"></script>
+<script>
+{
+const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const num = n => n.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+/* ---------- Mascotes em pixels, desenhados aqui ---------- */
+const COR = { K: '#1b1c28', G: '#8f95a3', L: '#c9cdd6', P: '#f0a3b1', W: '#fff', E: '#1b1c28', S: '#5a2c12', B: '#b5302b', D: '#86201d', C: '#fff6d8', Y: '#ffc83d', O: '#d98f0a', N: '#13138a', M: '#2a2fc0', T: '#0a7c7a' };
+const RATO = [
+'...KKKKK........KKKKK...','..KGGGGGK......KGGGGGK..','.KGGPPPGGK....KGGPPPGGK.','.KGPPPPPGK....KGPPPPPGK.','.KGPPPPPGKKKKKKGPPPPPGK.','.KGGPPPGGGGGGGGGGPPPGGK.',
+'..KGGGGGGGGGGGGGGGGGGK..','...KKGGGGGGGGGGGGGGKK...','....KSSSSSGGGGSSSSSK....','....KSWWWSSSSSSWWWSK....','....KSWEWSGGGGSWEWSK....','....KSWEWSGGGGSWEWSK....',
+'....KSSSSSGGGGSSSSSK....','.K..KGGLLLLPPLLLLGGK..K.','..KKKGLLLLLPPLLLLLGKKK..','.K..KGLLLLLKKLLLLLGK..K.','.....KGLLLKLLKLLLGK.....','..KKKKKKGGLLLLGGKKKKKK..',
+'.KBBBBBBKKGGGGKKBBBBBBK.','.KBCCCCCCBKGGKBCCCCCCBK.','.KBCCCCCCCBKKBCCCCCCCBK.','.KPPCCCCCCBDDBCCCCCCPPK.','.KBCCCCCCCBDDBCCCCCCCBK.','.KKKKKKKKKKKKKKKKKKKKKK.'];
+const DISCO = [
+'.KKKKKKKKKKKKKKKKKKKKK..','.KMMMKLLLLLLLLLLLKMMMMK.','.KMNNKLLLLLLKKKLLKNNNNK.','.KMNNKLLLLLLKKKLLKNNNNK.','.KMNNKLLLLLLKKKLLKNNNNK.','.KMNNKLLLLLLKKKLLKNNNNK.',
+'.KMNNKKKKKKKKKKKKKNNNNK.','.KMNNNNNNNNNNNNNNNNNNNK.','.KMNKKKKKKKKKKKKKKKKNNK.','.KMNKYYYYYYYYYYYYYYKNNK.','.KMNKWWWWWWWWWWWWWWKNNK.','.KMNKWWEEWWWWWWEEWWKNNK.',
+'KKMNKWWEEWWWWWWEEWWKNNKK','KMMNKWWEEWWWWWWEEWWKNNKM','KKMNKWWWWWWWWWWWWWWKNNKK','.KMNKWPPWEWWWWEWPPWKNNK.','.KMNKWWWWWEEEEWWWWWKNNK.','.KMNKWWWWWWWWWWWWWWKNNK.',
+'.KMNKWWWWWWWWWWWWWWKNNK.','.KNNKKKKKKKKKKKKKKKKNNK.','.KKKKKKKKKKKKKKKKKKKKKK.','......KK........KK......','......KK........KK......','.....KKKK......KKKK.....'];
+const pinta = (m, titulo) => { const h = m.length, w = 24; let r = '', olho = '';
+  m.forEach((l, y) => { for (let x = 0; x < w;) { const c = l[x]; let n = 1; while (x + n < w && l[x + n] === c) n++; if (COR[c]) { const q = `<rect x="${x}" y="${y}" width="${n}" height="1" fill="${COR[c]}"/>`; if (c === 'E' && y > 8 && y < 14) olho += q; else r += q; } x += n; } });
+  return `<svg viewBox="0 0 ${w} ${h}" ${titulo ? `role="img" aria-label="${titulo}"` : 'aria-hidden="true"'}>${m === RATO ? '<path fill="#fff" d="M6 9h3v3H6zM15 9h3v3h-3z"/>' : '<path fill="#fff" d="M7 11h2v3H7zM15 11h2v3h-2z"/>'}${r}<g class="olho" style="transform-origin:0 11.5px">${olho}</g></svg>`; };
+const MASC = { rato: ['Ratinho', RATO], disco: ['Disquete', DISCO], nada: ['Nenhum', null] };
+const QUEIJO = `<svg viewBox="0 0 60 18" preserveAspectRatio="xMinYMid slice"><path fill="#1b1c28" d="M0 4h2V2h4V0h54v3h-2v3h-2v4h2v3h2v5H0z"/><path fill="#ffe08a" d="M1 5h2V3h4V1h52v1h-2v3H1z"/><path fill="#ffc83d" d="M1 6h54v5h2v3h2v3H1z"/><path fill="#d98f0a" d="M6 8h5v4H6zM18 11h7v4h-7zM31 7h4v3h-4zM42 10h7v5h-7zM1 16h58v1H1z"/><path fill="#a86a00" d="M6 8h5v1H6zM18 11h7v1h-7zM31 7h4v1h-4zM42 10h7v1h-7z"/></svg>`;
+
+const MORDIDA = '<svg class="mordida" viewBox="0 0 3 18" preserveAspectRatio="none"><path fill="#1b1c28" d="M1 0h2v18H0v-3h1v-3H0V9h1V7H0V4h1z"/><path fill="#b9bdc4" d="M2 0h1v18H1v-3h1v-3H1V9h1V7H1V4h1z"/></svg>';
+
+/* ---------- Exemplos fictícios ---------- */
+const EX = [
+ { arquivo: 'scan_0041.pdf', tipo: 'livro', meta: { titulo: 'QUEIJO E OBRIGAÇÃO NATURAL', autor: 'Ulpiano Roedor' }, f: { autores: 'Ulpiano Roedor', titulo: 'Queijo e obrigação natural', subtitulo: 'ensaio sobre o adimplemento', edicao: '2', cidade: 'Rio de Janeiro', editora: 'Sótão', ano: '' },
+   pag: [['Ulpiano Roedor'], ['Queijo e obrigação natural', 'g'], ['ensaio sobre o adimplemento', 'm'], ['2ª edição'], ['Sótão', 'z'], ['Rio de Janeiro'], ['1995']] },
+ { arquivo: 'cap 3 (1).pdf', tipo: 'capitulo', meta: { titulo: 'Microsoft Word - cap3.doc', autor: 'user' }, f: { autores: 'Clara Bigodes; Miguel Toca', titulo: 'A posse do queijo', orgs: 'Marta Celeiro', livro: 'Direito das coisas miúdas', cidade: 'São Paulo', editora: 'Migalha', ano: '2003', paginas: '45-71' },
+   pag: [['A posse do queijo', 'g'], ['Clara Bigodes e Miguel Toca'], ['1. O possuidor roedor. Quem encontra o queijo sem dono visível exerce sobre ele poder de fato, ainda que por poucos minutos.', 'e'], ['In: Marta Celeiro (org.), Direito das coisas miúdas. São Paulo: Migalha, 2003', 'z e'], ['45']] },
+ { arquivo: 'FARELO, Inês. Nexo causal e ratoeiras, 1997.pdf', tipo: 'artigo', meta: {}, f: { autores: 'Inês Farelo', titulo: 'Nexo causal e ratoeiras', revista: 'Revista de Direito dos Sótãos', cidade: 'Curitiba', volume: '12', numero: '3', paginas: '88-109', periodo: 'jul./set.', ano: '1997' },
+   pag: [['Revista de Direito dos Sótãos, v. 12, n. 3', 'e'], ['Nexo causal e ratoeiras', 'g'], ['Inês Farelo'], ['Resumo: examina-se a cadeia causal entre o queijo, a mola e o dano.', 'e'], ['Curitiba, jul./set. 1997, p. 88-109', 'z']] },
+ { arquivo: 'tese_deposito_FINAL.pdf', tipo: 'tese', meta: { titulo: 'O fato do gato', autor: 'Miguel Toca' }, f: { autores: 'Miguel Toca', titulo: '', subtitulo: 'responsabilidade pela guarda de animais', trabalho: 'Tese', programa: 'Direito', faculdade: 'Faculdade de Direito', instituicao: 'Universidade do Porão', cidade: 'Niterói', ano: '2021' },
+   pag: [['Universidade do Porão'], ['Faculdade de Direito'], ['Miguel Toca', 'm'], ['O fato do gato', 'g'], ['responsabilidade pela guarda de animais', 'm'], ['Tese de doutorado', 'z'], ['Niterói'], ['2021']] },
+ { arquivo: 'L10406compilada.pdf', tipo: 'legislacao', meta: {}, f: { jurisdicao: 'Brasil', norma: 'Lei n. 10.406', data: '10 de janeiro de 2002', apelido: 'Código Civil', publicacao: 'Diário Oficial da União, 11 jan. 2002' },
+   pag: [['Presidência da República'], ['Lei n. 10.406, de 10 de janeiro de 2002', 'g'], ['Institui o Código Civil.', 'm']] },
+ { arquivo: 'acordao.pdf', tipo: 'jurisprudencia', meta: {}, f: { jurisdicao: 'Brasil', tribunal: 'Superior Tribunal de Justiça', orgao: '3. Turma', caso: 'REsp n. 0.000.000/RJ', tema: 'Ratoeira defeituosa', relator: 'Min. Fulano de Tal', data: '15 mar. 2026' },
+   pag: [['Superior Tribunal de Justiça'], ['Recurso Especial n. 0.000.000/RJ', 'g'], ['Relator: Min. Fulano de Tal'], ['Ratoeira defeituosa. Dever de informar. Acórdão inventado para este protótipo.', 'e']] },
+ { arquivo: 'Contestação final FINAL v3.pdf', tipo: 'peca', meta: {}, f: { especie: 'Contestação', partes: 'Roedor x Celeiro Ltda.', processo: '0000000-00.0000.0.00.0000', data: '15 mar. 2026' },
+   pag: [['Excelentíssimo Juízo da Vara Cível', 'e'], ['Processo 0000000-00.0000.0.00.0000', 'e'], ['Contestação', 'g'], ['Celeiro Ltda., nos autos da ação movida por Ulpiano Roedor, apresenta a sua defesa.', 'e'], ['15 de março de 2026', 'z']] }
+];
+const novo = () => ({ aba: 'renomear', modelo: 'medio', sel: 0, hist: [], temp: 2, sis: 'mac', perfis: [], dica: 0,
+  arqs: EX.map(e => ({ arquivo: e.arquivo, tipo: e.tipo, meta: e.meta, f: { ...e.f }, pag: e.pag, feito: '' })),
+  aj: { mascote: 'rato', limiteNome: 180, maxAutores: 3, compostos: ABNT.PADRAO.compostos.join('\n'), pasta: '~/Library/CloudStorage/OneDrive-Pessoal/Biblioteca/Direito Civil' },
+  ocr: { l: ['por'], pct: 0, feitos: [] }, comp: { nivel: 'media', teto: 5, uni: true, dpi: 300, cor: 'cinza', feitos: [] } });
+let S = novo(), relogio = 0;
+const op = () => ({ limiteNome: S.aj.limiteNome, maxAutores: S.aj.maxAutores, compostos: S.aj.compostos.split('\n').map(s => s.trim()).filter(Boolean) });
+const calc = a => ABNT.nomear(a.tipo, S.modelo, a.f, op(), S.aj.pasta);
+
+/* ---------- Assistente ---------- */
+const DICAS = {
+  renomear: ['Escolha um arquivo na lista e complete a ficha. O nome vai se formando lá embaixo.', 'Selecione um trecho da página com o mouse: eu levo o texto para o campo que você indicar.', 'Dois-pontos o OneDrive recusa. Eu troco por hífen e sigo a vida.'],
+  ocr: ['Transformo página fotografada em texto que se pode buscar e copiar.', 'O PDF assinado digitalmente eu não toco. Mexer nele invalidaria a assinatura.', 'Livro antigo em francês? Marque também “Francês antigo”.'],
+  compactar: ['Quanto mais eu mordo, mais leve fica o arquivo. E menos nítida a imagem.', 'Diga o teto em MB e eu procuro a melhor qualidade que cabe nele.', 'Páginas de scanners diferentes? Deixo todas no mesmo DPI.'],
+  info: ['Rato educado não deixa migalha. Aqui está tudo o que eu guardo, e como apagar.'],
+  ajustes: ['Se eu incomodar, chame o disquete. Ou escolha “Nenhum”, sem ressentimento.']
+};
+const fala = (t, pula) => { $('fala').textContent = t; if (pula) { $('boneco').classList.remove('pula'); void $('boneco').offsetWidth; $('boneco').classList.add('pula'); } };
+$('boneco').onclick = () => { const d = DICAS[S.aba]; S.dica = (S.dica + 1) % d.length; fala(d[S.dica], true); };
+function mascote() {
+  const m = MASC[S.aj.mascote][1]; $('cena').style.display = m ? '' : 'none';
+  if (m) $('boneco').innerHTML = pinta(m); $('icone').innerHTML = pinta(m || DISCO); $('roedor').innerHTML = pinta(m === DISCO ? DISCO : RATO);
+  $('mascotes').innerHTML = Object.entries(MASC).map(([k, [n, d]]) => `<button type="button" data-m="${k}" aria-pressed="${k === S.aj.mascote}" style="display:grid;gap:6px;justify-items:center;align-content:end;min-height:118px;width:112px"><span style="width:64px">${d ? pinta(d) : ''}</span>${n}</button>`).join('');
+}
+$('mascotes').onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; S.aj.mascote = b.dataset.m; mascote(); $('mascotes').querySelector(`[data-m=${b.dataset.m}]`).focus(); fala(S.aj.mascote === 'disco' ? 'Um vírgula quarenta e quatro megabytes de pura disposição. Em que ajudo?' : 'Voltei! Guardaram queijo?', true); };
+
+/* ---------- Abas ---------- */
+const ABAS = ['renomear', 'ocr', 'compactar', 'info', 'ajustes'];
+function abrir(a, foco) {
+  S.aba = ABAS.includes(a) ? a : 'renomear'; S.dica = 0;
+  for (const k of ABAS) { const t = $('t-' + k), on = k === S.aba; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; $(k).hidden = !on; if (on && foco) t.focus(); }
+  fala(DICAS[S.aba][0]); if (S.aba === 'compactar') comp();
+}
+$('abas').onclick = e => { const b = e.target.closest('[role=tab]'); if (b) { abrir(b.id.slice(2)); history.replaceState(null, '', '#' + S.aba); } };
+$('abas').onkeydown = e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); abrir(ABAS[(ABAS.indexOf(S.aba) + d + ABAS.length) % ABAS.length], true); } };
+addEventListener('hashchange', () => abrir(location.hash.slice(1)));
+$('minimizar').onclick = () => { const m = $('janela').classList.toggle('minima'); $('minimizar').setAttribute('aria-label', m ? 'Abrir a janela' : 'Recolher a janela'); };
+$('maximizar').onclick = () => { const m = document.querySelector('.mesa'); m.style.maxWidth = m.style.maxWidth ? '' : 'none'; };
+
+/* ---------- Renomear ---------- */
+const situacao = a => { if (a.feito) return 'Renomeado'; const r = calc(a); return r.faltam.length ? 'Falta ' + r.faltam.join(', ') : r.cortes.length ? 'Pronto, com cortes' : 'Pronto'; };
+function filas() {
+  $('modelos').innerHTML = Object.entries(ABNT.MODELOS).map(([k, n]) => `<button type="button" data-mod="${k}" aria-pressed="${k === S.modelo}">${n}</button>`).join('');
+  $('filas').tBodies[0].innerHTML = S.arqs.map((a, i) => `<tr class="${i === S.sel ? 'sel' : ''}"><td><button type="button" data-i="${i}" ${i === S.sel ? 'aria-current="true"' : ''}>${esc(a.feito || a.arquivo)}</button></td><td class="some">${ABNT.TIPOS[a.tipo].nome}</td><td>${esc(situacao(a))}</td></tr>`).join('');
+}
+function ficha() {
+  const a = S.arqs[S.sel], t = ABNT.TIPOS[a.tipo];
+  $('pag').innerHTML = a.pag.length ? a.pag.map(([x, c]) => `<p class="${c || ''}">${esc(x)}</p>`).join('') : '<p class="g">Prévia no app</p><p class="m">Aqui aparece a página do seu PDF.</p>';
+  $('levar').textContent = 'Selecione um trecho da página para levá-lo a um campo.';
+  const op1 = Object.entries(ABNT.TIPOS).map(([k, v]) => `<option value="${k}" ${k === a.tipo ? 'selected' : ''}>${v.nome}</option>`).join('');
+  const HINT = { autores: 'Separe por ponto e vírgula', orgs: 'Separe por ponto e vírgula', paginas: '45-71', periodo: 'jul./set.', data: '15 mar. 2026' };
+  $('grade').innerHTML = `<tr><th><label for="tipo">Tipo</label></th><td><select id="tipo">${op1}</select></td></tr>` + t.campos.map(([k, n]) =>
+    `<tr data-l="${k}"><th><label for="c-${k}">${n}</label></th><td>${k === 'trabalho' ? `<select id="c-trabalho" data-k="trabalho">${['', 'Tese', 'Dissertação', 'TCC'].map(o => `<option ${o === (a.f[k] || '') ? 'selected' : ''}>${o}</option>`).join('')}</select>` : `<input type="text" id="c-${k}" data-k="${k}" autocomplete="off" spellcheck="false" placeholder="${HINT[k] || ''}" value="${esc(a.f[k] || '')}">`}</td></tr>`).join('');
+  saida();
+}
+function sugestoes() {
+  const a = S.arqs[S.sel], l = ABNT.sugerir(a.arquivo, a.meta).filter(s => ABNT.TIPOS[a.tipo].campos.some(c => c[0] === s.campo) && (a.f[s.campo] || '') !== s.valor);
+  $('sug').hidden = !l.length || !!a.feito;
+  $('sug').innerHTML = '<b>Sugestões para conferir</b><br>' + l.map((s, i) => `<button type="button" data-s="${i}">${esc(ABNT.TIPOS[a.tipo].campos.find(c => c[0] === s.campo)[1])}: ${esc(s.valor)} <small>(${s.origem})</small></button>`).join('');
+  $('sug').onclick = e => { const b = e.target.closest('[data-s]'); if (b) { const s = l[b.dataset.s]; a.f[s.campo] = s.valor; ficha(); filas(); fala('Conferi o campo “' + ABNT.TIPOS[a.tipo].campos.find(c => c[0] === s.campo)[1].toLowerCase() + '”? Quem confere é você.', true); } };
+}
+function saida() {
+  const a = S.arqs[S.sel], r = calc(a), m = r.medida, base = r.nome.slice(0, -4);
+  const outros = S.arqs.filter((x, i) => i !== S.sel).map(x => x.feito || x.arquivo), unico = ABNT.semConflito(r.nome, outros);
+  $('nome').textContent = a.feito || (base ? unico : 'Preencha a ficha para ver o nome');
+  const metro = (n, v, max) => `<div class="metro">${n}: <b>${v}</b> de ${max}<div class="trilho fundo ${v > max ? 'cheio' : ''}"><i style="width:${Math.min(100, v / max * 100)}%"></i></div></div>`;
+  $('metros').innerHTML = metro('Nome', m.nome, S.aj.limiteNome) + metro('Caminho no Windows', m.windows, 260) + metro('Caminho no OneDrive', m.nuvem, 400);
+  $('porque').textContent = a.feito ? 'Antes: ' + a.arquivo : r.faltam.length ? 'Falta preencher: ' + r.faltam.join(', ') + '.' : r.cortes.length ? 'Para caber no limite, o app tirou: ' + r.cortes.join(', ') + '.' : unico !== r.nome ? 'Já existe um arquivo com esse nome, por isso o “(2)”.' : 'Cabe em todos os limites, sem caracteres proibidos.';
+  for (const tr of $('grade').querySelectorAll('[data-l]')) tr.classList.toggle('falta', ABNT.TIPOS[a.tipo].obrigatorios.includes(tr.dataset.l) && !(a.f[tr.dataset.l] || '').trim());
+  $('aplicar').disabled = !r.pronto || !!a.feito; $('desfazer').disabled = !S.hist.length; a.unico = unico; sugestoes();
+}
+$('modelos').onclick = e => { const b = e.target.closest('[data-mod]'); if (b) { S.modelo = b.dataset.mod; filas(); saida(); $('modelos').querySelector(`[data-mod=${S.modelo}]`).focus(); } };
+$('filas').onclick = e => { const b = e.target.closest('[data-i]') || e.target.closest('tr')?.querySelector('[data-i]'); if (b) { S.sel = +b.dataset.i; const y = $('filas').parentNode.scrollTop; filas(); ficha(); $('filas').parentNode.scrollTop = y; $('filas').querySelector(`[data-i="${S.sel}"]`).focus({ preventScroll: true }); } };
+$('grade').addEventListener('input', e => { const k = e.target.dataset.k; if (!k) return; S.arqs[S.sel].f[k] = e.target.value; S.arqs[S.sel].feito && (S.arqs[S.sel].feito = ''); saida(); filas(); });
+$('grade').addEventListener('change', e => { if (e.target.id === 'tipo') { S.arqs[S.sel].tipo = e.target.value; ficha(); filas(); $('tipo').focus(); } });
+$('aplicar').onclick = () => { const a = S.arqs[S.sel]; a.feito = a.unico; S.hist.push(S.sel); $('stMsg').textContent = 'Renomeado: ' + a.arquivo;
+  const prox = S.arqs.findIndex((x, i) => i > S.sel && !x.feito), resta = S.arqs.filter(x => !x.feito).length; if (prox >= 0) S.sel = prox; filas(); ficha();
+  fala(resta ? 'Feito. ' + (resta === 1 ? 'Falta um.' : 'Faltam ' + resta + '.') + ' Se errou, é só desfazer.' : 'Estante arrumada! Nenhum “FINAL v3” à vista.', true); };
+$('desfazer').onclick = () => { const i = S.hist.pop(); if (i == null) return; S.arqs[i].feito = ''; S.sel = i; filas(); ficha(); $('stMsg').textContent = 'Nome anterior de volta: ' + S.arqs[i].arquivo; fala('Nome antigo de volta. Ninguém viu nada.', true); };
+$('copiar').onclick = () => navigator.clipboard?.writeText($('nome').textContent).then(() => $('stMsg').textContent = 'Nome copiado', () => $('stMsg').textContent = 'O navegador não deixou copiar');
+$('juntarArq').onclick = () => { S.arqs.push({ arquivo: `scan_00${42 + S.arqs.length}.pdf`, tipo: 'livro', meta: {}, f: {}, pag: [], feito: '' }); S.sel = S.arqs.length - 1; filas(); ficha(); $('filas').parentNode.scrollTop = 1e5; fala('No app, você arrasta os arquivos ou a pasta inteira. Aqui entrou uma ficha em branco.', true); };
+document.addEventListener('selectionchange', () => {
+  const s = getSelection(), t = s.toString().replace(/\s+/g, ' ').trim(); if (S.aba !== 'renomear' || !t || !$('pag').contains(s.anchorNode)) return;
+  const a = S.arqs[S.sel]; $('levar').innerHTML = `Levar “${esc(t.length > 60 ? t.slice(0, 60) + '…' : t)}” para:<br>` + ABNT.TIPOS[a.tipo].campos.filter(c => c[0] !== 'trabalho').map(([k, n]) => `<button type="button" data-p="${k}">${n}</button>`).join(''); $('levar').dataset.t = t;
+});
+$('levar').onmousedown = e => e.preventDefault();
+$('levar').onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return; const a = S.arqs[S.sel], k = b.dataset.p; a.f[k] = $('levar').dataset.t; a.feito = ''; ficha(); filas(); fala('Levei para “' + b.textContent.toLowerCase() + '”.', true); };
+
+/* ---------- OCR (encenado) ---------- */
+const IDI = [['por', 'Português'], ['fra', 'Francês'], ['eng', 'Inglês'], ['spa', 'Espanhol'], ['ita', 'Italiano'], ['lat', 'Latim'], ['deu', 'Alemão'], ['frm', 'Francês antigo'], ['grc', 'Grego antigo'], ['ell', 'Grego moderno']];
+const FO = [['scan_0041.pdf', 212, 'Só imagem'], ['cap 3 (1).pdf', 27, 'Só imagem'], ['acordao.pdf', 18, 'Texto em 4 páginas'], ['procuracao_assinada.pdf', 2, 'Assinado: fica de fora']];
+function ocr() {
+  $('ocrFila').innerHTML = FO.map(l => `<tr>${l.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('');
+  $('idiomas').innerHTML = IDI.map(([k, n]) => `<label class="op"><input type="checkbox" id="l-${k}" ${S.ocr.l.includes(k) ? 'checked' : ''}><span>${n}</span></label>`).join('');
+  $('ocrFeitos').innerHTML = S.ocr.feitos.map(f => `<li>${esc(f)}</li>`).join('');
+}
+$('idiomas').onchange = () => { S.ocr.l = IDI.map(i => i[0]).filter(k => $('l-' + k).checked); $('ocrIr').disabled = !S.ocr.l.length; };
+const temp = n => { S.temp = n; $('stTemp').textContent = n ? n + ' temporários' : 'Sem temporários'; $('tempN').textContent = n ? `${n} arquivos, ${num(n * 3.2)} MB` : 'Pasta vazia'; $('esvaziar').disabled = !n; };
+$('ocrIr').onclick = () => {
+  const lista = FO.slice(0, 3), tot = lista.reduce((s, l) => s + l[1], 0); let p = 0; S.ocr.feitos = []; ocr(); $('ocrIr').disabled = true; clearInterval(relogio); fala('Lendo… óculos postos, silêncio na sala.', true);
+  relogio = setInterval(() => { p = Math.min(tot, p + 7); let r = p, i = 0; while (i < lista.length && r >= lista[i][1]) { r -= lista[i][1]; i++; }
+    if (i > S.ocr.feitos.length) { S.ocr.feitos = lista.slice(0, i).map(l => 'Pronto: ' + l[0].replace('.pdf', ' (OCR).pdf')); ocr(); $('ocrIr').disabled = true; }
+    $('ocrProg').firstChild.style.width = p / tot * 100 + '%'; $('ocrProg').setAttribute('aria-valuenow', Math.round(p / tot * 100)); temp(p < tot ? 3 : 0);
+    $('ocrTxt').textContent = p < tot ? `Página ${r + 1} de ${lista[i][1]} em ${lista[i][0]}` : 'Terminado. Os originais continuam no lugar e a pasta temporária está vazia.';
+    if (p >= tot) { clearInterval(relogio); $('ocrIr').disabled = false; fala('Li tudo. Agora dá para buscar palavras dentro do PDF.', true); } }, 70);
+};
+
+/* ---------- Compactar (estimativa encenada) ---------- */
+const FC = [['processo_integral.pdf', 38.4], ['scan_0041.pdf', 22.1], ['documentos_autor.pdf', 9.6]];
+const NIV = { leve: ['Leve', 'Quase sem perda', .72], media: ['Recomendada', 'Boa para ler na tela e protocolar', .4], extrema: ['Extrema', 'Menor arquivo, imagem mais pobre', .2] };
+const fator = c => (({ cor: 1, cinza: .82, pb: .3 })[c.cor]) * (c.uni ? Math.pow(c.dpi / 300, 1.3) : 1);
+const depois = (mb, c) => { const f = fator(c); if (c.nivel !== 'teto') return [Math.min(mb * .97, mb * NIV[c.nivel][2] * f), true]; const min = mb * .1 * Math.min(1, f), livre = mb * .72 * f; return livre <= c.teto ? [livre, true] : min <= c.teto ? [c.teto * .96, true] : [min, false]; };
+function comp() {
+  const c = S.comp; if (!$('niveis').innerHTML) $('niveis').innerHTML = Object.entries(NIV).map(([k, v]) => `<label class="op"><input type="radio" name="nivel" value="${k}"><span>${v[0]}<small>${v[1]}</small></span></label>`).join('');
+  document.querySelector(`[name=nivel][value=${c.nivel}]`).checked = true; $('teto').value = c.teto; $('uniforme').checked = c.uni; $('dpi').value = c.dpi; $('cor').value = c.cor; $('dpi').disabled = !c.uni;
+  const r = FC.map(([n, mb]) => [n, mb, ...depois(mb, c)]), a = r.reduce((s, x) => s + x[1], 0), d = r.reduce((s, x) => s + x[2], 0), ruim = r.filter(x => !x[3]);
+  $('mbAntes').textContent = num(a) + ' MB'; $('mbDepois').textContent = num(d) + ' MB';
+  $('compFila').innerHTML = r.map(x => `<tr><td>${esc(x[0])}</td><td>${num(x[1])} MB</td><td>${num(x[2])} MB${x[3] ? '' : ', não coube'}</td></tr>`).join('');
+  const w = $('queijo').clientWidth || 500, larg = Math.max(26, (w - 110) * d / a); $('peca').innerHTML = QUEIJO + MORDIDA; $('peca').style.width = larg + 'px'; $('roedor').style.left = larg + 14 + 'px';
+  $('compTxt').textContent = ruim.length ? `${ruim[0][0]} não cabe em ${num(c.teto)} MB com essas opções. Tente preto e branco ou um DPI menor.` : `Corta ${Math.round((1 - d / a) * 100)}% do tamanho.` + (c.uni ? ` Todas as páginas saem em ${c.dpi} dpi.` : ' Cada página mantém o DPI de origem.');
+  $('perfil').innerHTML = '<option value="">Escolher perfil</option>' + S.perfis.map((p, i) => `<option value="${i}" ${JSON.stringify(p.c) === JSON.stringify({ nivel: c.nivel, teto: c.teto, uni: c.uni, dpi: c.dpi, cor: c.cor }) ? 'selected' : ''}>${esc(p.n)}</option>`).join('');
+  $('compFeitos').innerHTML = c.feitos.map(f => `<li>${esc(f)}</li>`).join('');
+}
+$('compactar').addEventListener('input', e => { const c = S.comp, t = e.target; if (t.name === 'nivel') c.nivel = t.value; else if (t.id === 'teto') { c.teto = Math.max(.5, +t.value || .5); c.nivel = 'teto'; } else if (t.id === 'uniforme') c.uni = t.checked; else if (t.id === 'dpi') c.dpi = +t.value; else if (t.id === 'cor') c.cor = t.value; else if (t.id === 'perfil') { if (t.value !== '') Object.assign(c, S.perfis[t.value].c); } else return; const v = $('teto').value; comp(); if (t.id === 'teto') $('teto').value = v; });
+$('salvarPerfil').onclick = () => { const c = S.comp, n = (c.nivel === 'teto' ? `Até ${num(c.teto)} MB` : NIV[c.nivel][0]) + (c.uni ? `, ${c.dpi} dpi` : '') + ', ' + $('cor').selectedOptions[0].text.toLowerCase(); if (!S.perfis.some(p => p.n === n)) S.perfis.push({ n, c: { nivel: c.nivel, teto: c.teto, uni: c.uni, dpi: c.dpi, cor: c.cor } }); comp(); $('perfil').value = S.perfis.findIndex(p => p.n === n); $('stMsg').textContent = 'Perfil salvo: ' + n; fala('Guardei: ' + n + '. No app, você dá o nome do tribunal.', true); };
+$('compIr').onclick = () => { const r = FC.map(([n, mb]) => [n.replace('.pdf', ' (compactado).pdf'), ...depois(mb, S.comp)]), k = r.filter(x => x[2]).length; S.comp.feitos = r.map(x => x[2] ? `Pronto: ${x[0]}, ${num(x[1])} MB` : `Não coube: ${x[0]} ficou com ${num(x[1])} MB`); comp(); fala(k === r.length ? 'Nhac! Os originais continuam ao lado, inteiros.' : 'Mordi o que pude. Um deles passou do teto: tente preto e branco ou um DPI menor.', true); $('stMsg').textContent = `${k} de ${r.length} dentro do pedido`; };
+
+/* ---------- Info ---------- */
+const LUG = { mac: ['macOS', '~/Rato de Biblioteca/', [['Temporários', 'Imagens das páginas durante o OCR e a compactação', 'Sim, com o app fechado'], ['ajustes.json', 'Suas preferências e perfis de protocolo', 'Sim. O app volta ao padrão'], ['historico.json', 'Nomes antigos, para o botão Desfazer', 'Sim. Só se perde o desfazer']], '~/Library/WebKit e ~/Library/Caches', ['Feche o app.', 'No Finder, abra a sua pasta pessoal (Shift + Command + H).', 'Arraste “Rato de Biblioteca” para a Lixeira e esvazie a Lixeira.', 'Para remover o app também, arraste-o da pasta Aplicativos para a Lixeira.']],
+  win: ['Windows', 'C:\\Users\\você\\Rato de Biblioteca\\', null, '%LOCALAPPDATA%', ['Feche o app.', 'No Explorador de Arquivos, abra C:\\Users e a pasta com o seu nome.', 'Apague “Rato de Biblioteca” e esvazie a Lixeira.', 'Para remover o app também, use Configurações, Aplicativos.']] };
+function info() {
+  const L = LUG[S.sis], its = LUG.mac[2]; $('tempP').textContent = L[1] + 'Temporários';
+  $('sistemas').innerHTML = Object.entries(LUG).map(([k, v]) => `<button type="button" data-sis="${k}" aria-pressed="${k === S.sis}">${v[0]}</button>`).join('');
+  $('lugares').innerHTML = its.map(i => `<tr><td><code>${esc(L[1] + i[0])}</code></td><td>${i[1]}</td><td>${i[2]}</td></tr>`).join('') + `<tr><td><code>${L[3]}</code></td><td>Restos que o sistema cria para a janela do app, se houver</td><td>Sim, com o app fechado</td></tr>`;
+  $('passos').innerHTML = L[4].map(p => `<li>${p}</li>`).join('');
+}
+$('sistemas').onclick = e => { const b = e.target.closest('[data-sis]'); if (b) { S.sis = b.dataset.sis; info(); } };
+$('esvaziar').onclick = () => { temp(0); fala('Nem uma migalha.', true); $('stMsg').textContent = 'Pasta temporária vazia'; };
+$('abrirPasta').onclick = () => fala('No app, este botão abre a pasta no Finder ou no Explorador.', true);
+
+/* ---------- Ajustes ---------- */
+function ajustes() { for (const k of ['pasta', 'limiteNome', 'maxAutores', 'compostos']) $(k).value = S.aj[k]; }
+$('ajustes').addEventListener('input', e => { const k = e.target.id; if (!(k in S.aj)) return; S.aj[k] = e.target.type === 'number' ? Math.min(+e.target.max, Math.max(+e.target.min, +e.target.value || +e.target.min)) : e.target.value; filas(); saida(); });
+
+function tudo() { mascote(); filas(); ficha(); ocr(); comp(); info(); ajustes(); temp(S.temp); abrir(location.hash.slice(1) || S.aba); }
+new ResizeObserver(() => { if (S.aba === 'compactar') comp(); }).observe($('janela'));
+const inicia = d => { if (d && d.arqs) S = d; tudo(); };
+window.claude?.hot?.snapshot?.(() => S);
+window.claude?.hot?.ready ? window.claude.hot.ready(inicia) : inicia(window.claude?.hot?.data);
+}
+</script>
+</body>
+</html>

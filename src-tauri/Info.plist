@@ -9,5 +9,18 @@
   <array>
     <string>pt_BR</string>
   </array>
+  <!-- O macOS mostra esta frase quando pede licença para o app mexer numa pasta protegida. -->
+  <key>NSDownloadsFolderUsageDescription</key>
+  <string>Para mostrar e renomear os PDFs que você escolher. Nada sai do seu computador.</string>
+  <key>NSDocumentsFolderUsageDescription</key>
+  <string>Para mostrar e renomear os PDFs que você escolher. Nada sai do seu computador.</string>
+  <key>NSDesktopFolderUsageDescription</key>
+  <string>Para mostrar e renomear os PDFs que você escolher. Nada sai do seu computador.</string>
+  <key>NSRemovableVolumesUsageDescription</key>
+  <string>Para mostrar e renomear os PDFs que você escolher. Nada sai do seu computador.</string>
+  <key>NSNetworkVolumesUsageDescription</key>
+  <string>Para mostrar e renomear os PDFs que você escolher. Nada sai do seu computador.</string>
+  <key>NSFileProviderDomainUsageDescription</key>
+  <string>Para mostrar e renomear os PDFs que você escolher. Nada sai do seu computador.</string>
 </dict>
 </plist>

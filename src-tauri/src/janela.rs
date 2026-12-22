@@ -16,8 +16,8 @@ fn endereco_interno(url: &Url) -> bool {
 pub fn criar(app: &App) -> tauri::Result<()> {
     let janela = WebviewWindowBuilder::new(app, "principal", WebviewUrl::default())
         .title("Rato de Biblioteca")
-        .inner_size(1180.0, 860.0)
-        .min_inner_size(720.0, 560.0)
+        .inner_size(1000.0, 700.0)
+        .min_inner_size(840.0, 600.0)
         // Em tela pequena, a janela já nasce do tamanho que cabe, sem passar por trás da barra de tarefas.
         // A folga cobre a borda invisível de 8 pontos que o Windows põe em volta.
         .prevent_overflow_with_margin(tauri::LogicalSize::new(32.0, 32.0))
@@ -33,7 +33,7 @@ pub fn criar(app: &App) -> tauri::Result<()> {
     let janela = janela
         .title_bar_style(tauri::TitleBarStyle::Overlay)
         .hidden_title(true)
-        .traffic_light_position(tauri::LogicalPosition::new(16.0, 21.0));
+        .traffic_light_position(tauri::LogicalPosition::new(14.0, 18.0));
 
     // Windows: a barra do sistema sai, e a do app traz minimizar, maximizar e fechar.
     #[cfg(not(target_os = "macos"))]
@@ -42,7 +42,18 @@ pub fn criar(app: &App) -> tauri::Result<()> {
     #[cfg(debug_assertions)]
     let janela = janela.initialization_script(include_str!("diagnostico.js"));
 
-    janela.build()?;
+    let _janela = janela.build()?;
+
+    // Só na versão de desenvolvimento: `scripts/conferir-mac.mjs` usa isto para conferir o app sozinho.
+    #[cfg(debug_assertions)]
+    if let Some(roteiro) =
+        std::env::var_os("RATO_ROTEIRO").and_then(|r| std::fs::read_to_string(r).ok())
+    {
+        std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_secs(2));
+            let _ = _janela.eval(roteiro);
+        });
+    }
     Ok(())
 }
 

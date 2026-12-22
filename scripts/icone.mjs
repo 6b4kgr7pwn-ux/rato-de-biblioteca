@@ -1,11 +1,9 @@
-// Desenha o ícone do app (1024 x 1024) a partir do ratinho em pixels de src/app.js. Sem dependências.
+// Desenha o ícone do app (1024 x 1024) a partir do ratinho em pixels de src/mascotes.js. Sem dependências.
 // Uso: node scripts/icone.mjs saida.png   e depois   npm run tauri icon saida.png
-import { readFileSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import { deflateSync, crc32 } from 'node:zlib';
+import { COR, RATO } from '../src/mascotes.js';
 
-const fonte = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
-const pega = nome => new Function('return ' + fonte.match(new RegExp(`const ${nome} = ([\\[{][\\s\\S]*?[\\]}]);`))[1])();
-const COR = pega('COR'), RATO = pega('RATO');
 
 const L = 1024, img = Buffer.alloc(L * L * 4);
 const rgb = h => { const s = h.slice(1), x = s.length === 3 ? [...s].map(c => c + c).join('') : s; return [0, 2, 4].map(i => parseInt(x.slice(i, i + 2), 16)); };

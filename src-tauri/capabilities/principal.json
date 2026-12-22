@@ -1,13 +1,16 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "principal",
-  "description": "Só os controles da própria janela. Nenhuma permissão de rede.",
-  "windows": ["principal"],
+  "description": "Os controles da própria janela e os avisos que o app manda para a tela. Nenhuma permissão de rede nem de arquivos.",
+  "windows": [
+    "principal"
+  ],
   "permissions": [
     "core:window:allow-minimize",
     "core:window:allow-toggle-maximize",
     "core:window:allow-internal-toggle-maximize",
     "core:window:allow-close",
-    "core:window:allow-start-dragging"
+    "core:window:allow-start-dragging",
+    "core:event:allow-listen"
   ]
 }

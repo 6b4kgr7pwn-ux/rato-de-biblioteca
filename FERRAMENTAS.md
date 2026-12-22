@@ -11,6 +11,7 @@ Instalado em 22/12/2026, com autorização do dono do projeto.
 | Bibliotecas do Rust | Peças do Tauri | `~/.cargo` |
 | GitHub CLI 2.98.0 | Enviar o código e acompanhar a versão Windows | Homebrew e `~/.config/gh` |
 | Bibliotecas de apoio do Node | Dependências do próprio Node | Homebrew: ada-url, brotli, c-ares, fmt, hdrhistogram_c, libffi, libnghttp2, libnghttp3, libngtcp2, libuv, llhttp, merve, nbytes, simdjson, simdutf, uvwasi |
+| PDFium 8179 | Desenha as páginas do PDF. Vai dentro do app | `src-tauri/pdfium`, nesta pasta |
 | Arquivos de compilação | Gerados a cada montagem, alguns GB | `src-tauri/target` e `node_modules`, nesta pasta |
 
 O Homebrew e as ferramentas da Apple (Command Line Tools) já existiam e devem ficar.
@@ -25,5 +26,6 @@ O `rustup` do Homebrew não entra sozinho no caminho do terminal. Para compilar:
 2. Remover os programas: `brew uninstall node rustup gh`
 3. Remover as bibliotecas que só o Node usava: `brew autoremove --dry-run` mostra a lista; conferir com a tabela acima e só então rodar `brew autoremove`
 4. Apagar `~/.cargo`, `~/.rustup` e `~/.config/gh`
-5. Apagar `src-tauri/target` e `node_modules` dentro desta pasta
+5. Apagar `src-tauri/target`, `src-tauri/pdfium` e `node_modules` dentro desta pasta
+   e as preferências da cópia de teste: `defaults delete br.ratodebiblioteca.teste`
 6. No GitHub, em Actions, apagar os instaladores de teste e os caches da versão Windows

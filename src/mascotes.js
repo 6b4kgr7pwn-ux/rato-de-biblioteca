@@ -1,0 +1,65 @@
+/* Os assistentes, desenhados aqui em pixels: cada letra é uma cor da tabela COR. Também servem ao ícone do app. */
+export const COR = { K: '#1b1c28', G: '#8f95a3', L: '#c9cdd6', P: '#f0a3b1', W: '#fff', E: '#1b1c28', S: '#5a2c12', B: '#b5302b', D: '#86201d', C: '#fff6d8',
+  Y: '#ffc83d', O: '#d98f0a', N: '#13138a', M: '#2a2fc0', T: '#0a7c7a', A: '#b4c0da', H: '#8593b8', V: '#2f6b46', R: '#c8452f', F: '#f4efe6', Z: '#1f2a44', Q: '#e0a526', w: '#fff' };
+export const RATO = [
+  '...KKKKK........KKKKK...', '..KGGGGGK......KGGGGGK..', '.KGGPPPGGK....KGGPPPGGK.', '.KGPPPPPGK....KGPPPPPGK.',
+  '.KGPPPPPGKKKKKKGPPPPPGK.', '.KGGPPPGGGGGGGGGGPPPGGK.', '..KGGGGGGGGGGGGGGGGGGK..', '...KKGGGGGGGGGGGGGGKK...',
+  '....KSSSSSGGGGSSSSSK....', '....KSWWWSSSSSSWWWSK....', '....KSWEWSGGGGSWEWSK....', '....KSWEWSGGGGSWEWSK....',
+  '....KSSSSSGGGGSSSSSK....', '.K..KGGLLLLPPLLLLGGK..K.', '..KKKGLLLLLPPLLLLLGKKK..', '.K..KGLLLLLKKLLLLLGK..K.',
+  '.....KGLLLKLLKLLLGK.....', '..KKKKKKGGLLLLGGKKKKKK..', '.KBBBBBBKKGGGGKKBBBBBBK.', '.KBCCCCCCBKGGKBCCCCCCBK.',
+  '.KBCCCCCCCBKKBCCCCCCCBK.', '.KPPCCCCCCBDDBCCCCCCPPK.', '.KBCCCCCCCBDDBCCCCCCCBK.', '.KKKKKKKKKKKKKKKKKKKKKK.'
+];
+const TRACA = [
+  '.KK..................KK.', 'K..KK..............KK..K', '.....KK..........KK.....', '.......K........K.......',
+  '........KKKKKKKK........', '.......KLAAAAAAAK.......', '......KLAAAAAAAAAK......', '......KAAAAAAAAAAK......',
+  '......KWWWAAAAWWWK......', '......KWEWAAAAWEWK......', '......KWEWAAAAWEWK......', '......KAAAAAAAAAAK......',
+  '......KPPAKAAKAPPK......', '.......KAAAKKAAAK.......', '......KHHHHHHHHHHK......', '...KKKKLAAAAAAAAAKKKK...',
+  '..KAAK.KHHHHHHHHK.KAAK..', '.KKKKKKKKLAAAAAKKKKKKKK.', '.KVCCCCCCKHHHHKCCCCCCVK.', '.KVCHHHHCCKKKKCCHHHHCVK.',
+  '.KVCCCCCCCKVVKCCCCCCCVK.', '.KVCHHHHHCKVVKCHHHK..KK.', '.KVCCCCCCCKVVKCCCCCK....', '.KKKKKKKKKKKKKKKKKKK....'
+];
+const GALLUS = [
+  '.........KK..KKK........', '....KKK.KRRKKRRRK.......', '...KRRRKKRRKRRRRK.......', '...KRRRRRRRRRRRRK.......',
+  '....KRRRRRRRRRRRK.......', '....KFKKRRRRKKKFFK......', '...KFFFFKKKKFFFFFFK.....', '...KFFKKFFFFFFKKFFK.....',
+  '..KFFFFFFFFFFFFFFFFK....', '..KFFFFFFFFFFFFFFFFK....', '..KFFFEwFFFFFFFEwFFK....', '..KFFFEEFFKKKFFEEFFK....',
+  '..KFFFEEFKQQQKFEEFFK....', '..KFFFFFKQQQQQKFFFFK....', '...KFFFFKQQQQQKFFFK.....', '...KFFFFFKKKKKFFFFK.KKK.',
+  '....KFFFFKRKRKFFFK.KFFFK', '.....KKKFKRRRKFKKK.KFFFK', '...KKZZZKKWKWKKZZZKKFFK.', '..KZZZZZKWWKWWKZZZZZKK..',
+  '.KZZZZZZKWWKWWKZZZZZZK..', '.KZZKZZZKWWKWWKZZZZZK...', '.KZZKZZZZKKZKKZZZZKK....', '.KKKKKKKKKKKKKKKKKK.....'
+];
+const DISCO = [
+  '.KKKKKKKKKKKKKKKKKKKKK..', '.KMMMKLLLLLLLLLLLKMMMMK.', '.KMNNKLLLLLLKKKLLKNNNNK.', '.KMNNKLLLLLLKKKLLKNNNNK.',
+  '.KMNNKLLLLLLKKKLLKNNNNK.', '.KMNNKLLLLLLKKKLLKNNNNK.', '.KMNNKKKKKKKKKKKKKNNNNK.', '.KMNNNNNNNNNNNNNNNNNNNK.',
+  '.KMNKKKKKKKKKKKKKKKKNNK.', '.KMNKYYYYYYYYYYYYYYKNNK.', '.KMNKWWWWWWWWWWWWWWKNNK.', '.KMNKWWEEWWWWWWEEWWKNNK.',
+  'KKMNKWWEEWWWWWWEEWWKNNKK', 'KMMNKWWEEWWWWWWEEWWKNNKM', 'KKMNKWWWWWWWWWWWWWWKNNKK', '.KMNKWPPWEWWWWEWPPWKNNK.',
+  '.KMNKWWWWWEEEEWWWWWKNNK.', '.KMNKWWWWWWWWWWWWWWKNNK.', '.KMNKWWWWWWWWWWWWWWKNNK.', '.KNNKKKKKKKKKKKKKKKKNNK.',
+  '.KKKKKKKKKKKKKKKKKKKKKK.', '......KK........KK......', '......KK........KK......', '.....KKKK......KKKK.....'
+];
+
+/* `fundo` é o branco dos olhos, por baixo, para a piscada. Cada um fala do seu jeito, mas diz a mesma coisa. */
+export const MASCOTES = {
+  rato: { nome: 'Ratinho', desenho: RATO, fundo: 'M6 9h3v3H6zM15 9h3v3h-3z', chegou: 'Voltei! Guardaram queijo?', ola: 'Olá! Arraste um PDF para cá e eu ajudo a dar nome a ele.',
+    feito: 'Feito. Se errou, é só desfazer.', fim: 'Estante arrumada! Nenhum “FINAL v3” à vista.', desfeito: 'Nome antigo de volta. Ninguém viu nada.' },
+  traca: { nome: 'Traça', desenho: TRACA, fundo: 'M7 8h3v3H7zM14 8h3v3h-3z', chegou: 'Cheguei pela lombada. Por onde começamos?', ola: 'Olá! Arraste um PDF para cá. Prometo ler sem morder.',
+    feito: 'Feito, e sem furar nenhuma página.', fim: 'Tudo em ordem. Que estante apetitosa!', desfeito: 'Nome antigo de volta, sem uma mordida.' },
+  gallus: { nome: 'Maître Gallus', nota: 'da Legálica', desenho: GALLUS, fundo: 'M6 10h2v3H6zM15 10h2v3h-2z', corFundo: '#f4efe6', chegou: 'Maître Gallus, às ordens. Cocoricó, data venia.', ola: 'Bonjour! Traga os autos: arraste um PDF para cá.',
+    feito: 'Deferido. Se houver recurso, é só desfazer.', fim: 'Nada mais havendo a tratar, encerro a sessão.', desfeito: 'Decisão reformada: o nome antigo voltou.' },
+  disco: { nome: 'Disquete', desenho: DISCO, fundo: 'M7 11h2v3H7zM15 11h2v3h-2z', chegou: '1,44 MB de pura disposição. Em que ajudo?', ola: 'Olá! Arraste um PDF para cá. Eu cuido do resto da ficha com você.',
+    feito: 'Gravado. Dá para desfazer.', fim: 'Lote completo, sem setor defeituoso.', desfeito: 'Nome antigo restaurado.' },
+  nada: { nome: 'Nenhum' }
+};
+
+/** O desenho em SVG. As cores vão em atributos, porque a regra de segurança do app não aceita estilo embutido. */
+export function pinta({ desenho, fundo, corFundo = '#fff' }) {
+  let corpo = '', olhos = '';
+  desenho.forEach((linha, y) => {
+    for (let x = 0; x < linha.length;) {
+      const c = linha[x]; let n = 1;
+      while (linha[x + n] === c) n++;
+      if (COR[c]) {
+        const q = `<rect x="${x}" y="${y}" width="${n}" height="1" fill="${COR[c]}"/>`;
+        if ((c === 'E' || c === 'w') && y > 7 && y < 14) olhos += q; else corpo += q;
+      }
+      x += n;
+    }
+  });
+  return `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="${corFundo}" d="${fundo}"/>${corpo}<g class="olho">${olhos}</g></svg>`;
+}

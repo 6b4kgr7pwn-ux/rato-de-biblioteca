@@ -24,7 +24,9 @@ Fora da primeira versão, por decisão do dono do projeto: exportar para Word ou
 | Tipos | Livro, capítulo, artigo, tese/dissertação/TCC, legislação, jurisprudência, peça ou contrato |
 | Idiomas do OCR | Português, francês, inglês, espanhol, italiano, latim, alemão, francês antigo, grego antigo, grego moderno |
 | Original após OCR ou compactação | Mantido, com o novo ao lado |
-| Assistente | Ratinho de biblioteca (padrão), disquete falante ou nenhum. Desenhos originais |
+| Assistente | Ratinho de biblioteca (padrão), traça de biblioteca, Maître Gallus (da Legálica), disquete falante ou nenhum. Desenhos originais. Cada um tem as próprias frases |
+| Tela | Enxuta: tudo cabe na janela de 1000 x 700, sem rolar a página. Só a lista de arquivos rola. Decisão do dono depois do teste da etapa 1 |
+| Arquivos fictícios | Nunca dentro do app. Servem só para testes e imagens de divulgação (`scripts/pdfs-ficticios.mjs`) |
 
 ## 3. Arquitetura
 
@@ -129,7 +131,7 @@ Histórico limitado às últimas 1.000 renomeações.
 
 ## 9. Visual
 
-Seguir `src/index.html`. Fundo verde-azulado reticulado, plástico prateado, barra azul, amarelo-queijo só para a ação principal, bordas em relevo sem cantos redondos. Pixelify Sans em títulos e abas; Archivo no resto. Na versão de verdade, a janela do sistema é a própria janela do app: sem barra nativa duplicada, com os controles de fechar, minimizar e ampliar funcionando segundo o costume de cada sistema.
+Seguir `src/index.html`. O primeiro protótipo, com as telas encenadas de OCR e compactação, está em `referencia/prototipo-original.html` e serve de guia para as etapas 3 e 4. Fundo verde-azulado reticulado, plástico prateado, barra azul, amarelo-queijo só para a ação principal, bordas em relevo sem cantos redondos. Pixelify Sans em títulos e abas; Archivo no resto. Na versão de verdade, a janela do sistema é a própria janela do app: sem barra nativa duplicada, com os controles de fechar, minimizar e ampliar funcionando segundo o costume de cada sistema.
 
 O assistente fala uma frase por vez, não interrompe e não abre janela. Respeitar "reduzir movimento". Tudo deve funcionar pelo teclado, com foco visível, e ter texto para leitor de tela.
 

@@ -31,6 +31,10 @@ jobs:
       - name: Instalar as ferramentas do projeto
         run: npm ci --no-fund --no-audit
 
+      # Só na montagem: busca o leitor de PDF (PDFium) numa versão fixa e confere a impressão digital. O app não baixa nada.
+      - name: Buscar o PDFium
+        run: node scripts/pdfium.mjs
+
       - name: Testes do motor de nomes e das regras da base
         run: npm test
 
