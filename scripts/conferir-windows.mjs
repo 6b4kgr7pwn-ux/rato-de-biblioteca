@@ -14,8 +14,9 @@ const prazo = setTimeout(() => { console.error('FALHOU: passou de 90 segundos');
 
 const provas = nome => console.log(spawnSync('pwsh', ['-NoProfile', '-File', 'scripts/provas-windows.ps1', '-Pasta', pasta, '-Nome', nome], { encoding: 'utf8' }).stdout);
 
-/* Pergunta ao próprio Windows, e não à página, em que estado a janela está: normal, maximizada ou minimizada. */
-const estado = () => spawnSync('pwsh', ['-NoProfile', '-Command', `$j = Add-Type -PassThru -Name J -Namespace W -MemberDefinition '[DllImport("user32.dll")] public static extern bool IsZoomed(IntPtr h); [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);'; $h = (Get-Process -Id ${app.pid}).MainWindowHandle; if ($j::IsIconic($h)) { 'minimizada' } elseif ($j::IsZoomed($h)) { 'maximizada' } else { 'normal' }`], { encoding: 'utf8' }).stdout.trim();
+/* Pergunta ao próprio Windows, e não à página, em que estado a janela está. Procura pelo título, porque o app
+   tem outra janela, invisível e sem nome, que serve só para receber avisos do sistema. */
+const estado = () => spawnSync('pwsh', ['-NoProfile', '-Command', `$j = Add-Type -PassThru -Name J -Namespace W -MemberDefinition '[DllImport("user32.dll")] public static extern bool IsZoomed(IntPtr h); [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h); [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindowW(string c, string t);'; $h = $j::FindWindowW([NullString]::Value, 'Rato de Biblioteca'); if ($h -eq 0) { 'não achada' } elseif ($j::IsIconic($h)) { 'minimizada' } elseif ($j::IsZoomed($h)) { 'maximizada' } else { 'normal' }`], { encoding: 'utf8' }).stdout.trim();
 
 let alvo, visto = '';
 for (let i = 0; i < 60 && !alvo && saiu === null; i++) {

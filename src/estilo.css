@@ -125,6 +125,9 @@ legend{font-weight:600;padding:0 6px}
 .temp{padding:14px 18px;margin-bottom:12px}.temp b{font:600 28px/1.1 "Pixelify Sans",Archivo,sans-serif;display:block}
 @media(max-width:600px){.pastas thead{display:none}.pastas tr{display:block;padding:8px 0;border-bottom:1px solid #dcdacf}.pastas td{display:block;border:0;padding:3px 10px}}
 
+/* Tela baixa: menos espaço para o ratinho e para a lista, para os campos aparecerem sem rolar. */
+@media(max-height:800px){.mesa{padding-top:8px}.cena{min-height:76px}#boneco{width:72px;height:72px}.balao{margin-bottom:12px;padding:8px 14px;font-size:15px}.lista:not(.solta){max-height:122px;margin:10px 0 12px}#renomear{padding-top:12px}}
+
 /* Ajustes pequenos que no protótipo ficavam dentro do HTML. A CSP do app não aceita estilo embutido. */
 .mola{flex:1}
 .larga{flex:1 1 240px}
