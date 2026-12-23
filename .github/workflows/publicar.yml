@@ -1,0 +1,35 @@
+# Guarda numa "release" do GitHub os instaladores de uma rodada já aprovada da "Versão Windows". Só roda à mão.
+name: Publicar instaladores
+
+on:
+  workflow_dispatch:
+    inputs:
+      rodada:
+        description: Número da rodada aprovada da Versão Windows
+        required: true
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: instaladores-windows
+          path: instaladores
+          run-id: ${{ inputs.rodada }}
+          github-token: ${{ github.token }}
+      - name: Criar ou atualizar a release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RODADA: ${{ inputs.rodada }}
+        run: |
+          gh run view "$RODADA" --json conclusion -q .conclusion | grep -qx success
+          versao=$(sed -n 's/^version = "\(.*\)"/\1/p' src-tauri/Cargo.toml)
+          gh release view "v$versao" >/dev/null 2>&1 || gh release create "v$versao" --title "Rato de Biblioteca $versao" --notes "Instaladores para Windows 10 e 11 (64 bits)." --target "$(gh run view "$RODADA" --json headSha -q .headSha)"
+          gh release upload "v$versao" instaladores/*.exe --clobber
+          ls -l instaladores
