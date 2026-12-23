@@ -63,3 +63,4 @@ Start-Sleep 2
 Confere ((Get-ChildItem $pasta -Force -ErrorAction SilentlyContinue).Name -eq 'meu arquivo.txt') "com a caixa marcada, o desinstalador apaga o que é do app e deixa o que é da pessoa: $((Get-ChildItem $pasta -Force -ErrorAction SilentlyContinue).Name -join ', ')"
 if ($script:falhas) { "`n$script:falhas problema(s) sem internet"; exit 1 }
 "`nInstalou e funcionou sem internet"
+exit 0

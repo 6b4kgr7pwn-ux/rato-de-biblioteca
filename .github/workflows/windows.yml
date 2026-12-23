@@ -132,6 +132,9 @@ jobs:
       - name: Procurar sobras
         shell: pwsh
         run: ./scripts/sobras-windows.ps1 -SemDesinstalar
+      - name: Fotografar o instalador
+        shell: pwsh
+        run: ./scripts/fotos-instalador.ps1 -Instaladores instaladores -Pasta fotos-sem-internet
       - name: Guardar as fotos da tela
         if: always()
         uses: actions/upload-artifact@v7

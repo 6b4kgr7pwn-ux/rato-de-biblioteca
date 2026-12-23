@@ -28,3 +28,4 @@ $chaves = foreach ($raiz in 'HKCU:\Software', 'HKCU:\Software\Microsoft\Windows\
 Confere (-not $chaves) "o registro do Windows ficou sem chave do app $($chaves -join '; ')"
 if ($falhas) { "`n$falhas problema(s) na desinstalação"; exit 1 }
 "`nDesinstalou sem deixar nada"
+exit 0
