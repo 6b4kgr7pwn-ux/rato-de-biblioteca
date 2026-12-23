@@ -32,6 +32,19 @@
     DeleteRegKey /ifempty HKCU "${MANUKEY}"
     SetShellVarContext current
     RmDir /r "$LOCALAPPDATA\${BUNDLEID}"
+    ; A busca do menu Iniciar guarda uma cópia do ícone de cada programa, com o identificador dele no nome, e não a
+    ; apaga depois. Só sai a do Rato, em cada tamanho (100, 125, 150...).
+    FindFirst $R0 $R1 "$LOCALAPPDATA\Packages\Microsoft*"
+    ${DoWhile} $R1 != ""
+      FindFirst $R2 $R3 "$LOCALAPPDATA\Packages\$R1\LocalState\AppIconCache\*"
+      ${DoWhile} $R3 != ""
+        Delete "$LOCALAPPDATA\Packages\$R1\LocalState\AppIconCache\$R3\br_ratodebiblioteca"
+        FindNext $R2 $R3
+      ${Loop}
+      FindClose $R2
+      FindNext $R0 $R1
+    ${Loop}
+    FindClose $R0
     ${If} $DeleteAppDataCheckboxState = 1
       RmDir /r "$PROFILE\Rato de Biblioteca\Temporários"
       Delete "$PROFILE\Rato de Biblioteca\ajustes.json"

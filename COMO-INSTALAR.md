@@ -8,6 +8,7 @@ O app é gratuito e funciona sem internet. Como ainda não tem o registro pago d
 2. Se o navegador disser que o arquivo não é baixado com frequência, escolha **Manter**.
 3. Abra o arquivo. Se aparecer "O Windows protegeu o computador", clique em **Mais informações** e depois em **Executar assim mesmo**.
 4. Clique em **Próximo** até o fim. Não é preciso senha de administrador.
+5. Na primeira vez, o app pode levar uns 10 segundos para aparecer. Depois, abre na hora.
 
 Para desinstalar: Configurações, Aplicativos, Rato de Biblioteca, **Desinstalar**. A caixa "Apagar também os ajustes e o histórico de nomes" remove também o que o app guardou. Seus PDFs nunca são apagados.
 

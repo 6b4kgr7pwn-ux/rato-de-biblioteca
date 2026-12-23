@@ -23,6 +23,9 @@ pub fn criar(app: &App) -> tauri::Result<()> {
         // A folga cobre a borda invisível de 8 pontos que o Windows põe em volta.
         .prevent_overflow_with_margin(tauri::LogicalSize::new(32.0, 32.0))
         .center()
+        // A cor da mesa (`--mesa`), para a janela não nascer branca. Na primeira vez, o Windows leva até uns 10 segundos
+        // para preparar a tela, e uma janela branca parece travada.
+        .background_color(tauri::window::Color(10, 124, 122, 255))
         // Nada do que a página guarda fica no disco depois de fechar.
         .incognito(true)
         .general_autofill_enabled(false)
