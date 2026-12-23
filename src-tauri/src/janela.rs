@@ -84,17 +84,75 @@ pub fn sozinho() -> bool {
 
 #[cfg(windows)]
 pub fn sozinho() -> bool {
-    use windows_sys::Win32::Foundation::{GetLastError, ERROR_ALREADY_EXISTS};
-    use windows_sys::Win32::System::Threading::CreateMutexW;
-    static SO: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *SO.get_or_init(|| {
-        let nome: Vec<u16> = "Local\\br.ratodebiblioteca\0".encode_utf16().collect();
-        // SEGURANÇA: o nome termina em zero. O sinal fica preso ao programa e some quando ele fecha.
-        unsafe {
-            CreateMutexW(std::ptr::null(), 0, nome.as_ptr());
-            GetLastError() != ERROR_ALREADY_EXISTS
+    contador::nosso().janelas() <= 1
+}
+
+/// Um contador que as janelas do app dividem. O Windows o apaga quando a última fecha.
+#[cfg(windows)]
+pub mod contador {
+    use std::ptr::{null, null_mut};
+    use std::sync::{Mutex, OnceLock, PoisonError};
+    use windows_sys::Win32::Foundation::HANDLE;
+    use windows_sys::Win32::System::Threading::{
+        CreateSemaphoreW, ReleaseSemaphore, WaitForSingleObject,
+    };
+
+    /// O número é o que o Windows deu ao contador. A tranca deixa uma pergunta por vez.
+    pub struct Contador(Mutex<usize>);
+
+    /// O contador do app. Na primeira vez, soma esta janela.
+    pub fn nosso() -> &'static Contador {
+        static C: OnceLock<Contador> = OnceLock::new();
+        C.get_or_init(|| Contador::novo("br.ratodebiblioteca"))
+    }
+
+    impl Contador {
+        fn novo(nome: &str) -> Self {
+            let nome: Vec<u16> = format!("Local\\{nome}\0").encode_utf16().collect();
+            // SEGURANÇA: o nome termina em zero. Se o Windows recusar, o contador é nulo, e as chamadas só falham.
+            unsafe {
+                let c = CreateSemaphoreW(null(), 0, 10_000, nome.as_ptr());
+                ReleaseSemaphore(c, 1, null_mut());
+                Contador(Mutex::new(c as usize))
+            }
         }
-    })
+
+        /// Só dá para ler o contador somando um; em seguida, ele volta ao que era.
+        pub fn janelas(&self) -> i32 {
+            let c = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+            let mut antes = 0;
+            // SEGURANÇA: o contador vive até o programa fechar.
+            unsafe {
+                if ReleaseSemaphore(*c as HANDLE, 1, &mut antes) != 0 {
+                    WaitForSingleObject(*c as HANDLE, 0);
+                }
+            }
+            antes
+        }
+
+        /// Ao fechar, desconta esta janela. Se o app cair, a conta fica alta, e a outra janela apenas não esvazia nada.
+        pub fn sair(&self) {
+            let c = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+            // SEGURANÇA: como acima.
+            unsafe { WaitForSingleObject(*c as HANDLE, 0) };
+        }
+    }
+
+    #[cfg(test)]
+    mod testes {
+        use super::*;
+
+        #[test]
+        fn uma_janela_sabe_da_outra() {
+            let nome = format!("rato-teste-{}", std::process::id());
+            let uma = Contador::novo(&nome);
+            assert_eq!((uma.janelas(), uma.janelas()), (1, 1));
+            let outra = Contador::novo(&nome);
+            assert_eq!((uma.janelas(), outra.janelas()), (2, 2));
+            outra.sair();
+            assert_eq!(uma.janelas(), 1);
+        }
+    }
 }
 
 #[cfg(debug_assertions)]

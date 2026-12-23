@@ -89,7 +89,10 @@ fn main() {
                 let estado = app.state::<arquivos::Estado>();
                 estado.encerrar();
                 #[cfg(windows)]
-                janela::apagar_arquivos(&estado.janela());
+                {
+                    janela::apagar_arquivos(&estado.janela());
+                    janela::contador::nosso().sair();
+                }
                 restos::limpar(&app.config().identifier);
             }
         });

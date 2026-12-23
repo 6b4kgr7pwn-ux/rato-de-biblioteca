@@ -57,8 +57,8 @@ window.roteiro = (() => {
       await ate('a tabela de novo', () => /1 item/.test($('guardado').textContent)); return 'feito';
     },
     async infoSolto() {
-      $('t-info').click(); await ate('botão de esvaziar', () => $('esvaziar') && !$('esvaziar').disabled); $('esvaziar').click();
-      await ate('esvaziar', () => /Vazio/.test($('guardado').textContent)); confere($('esvaziar').disabled && !$('dialogo').open, 'solto o arquivo, “Esvaziar agora” limpa tudo'); $('t-renomear').click(); return 'feito';
+      $('guardado').textContent = ''; $('t-info').click(); await ate('botão de esvaziar', () => $('esvaziar') && !$('esvaziar').disabled); $('esvaziar').click();
+      await ate('esvaziar', () => /no fim\s*Vazio/.test($('guardado').textContent)); confere($('esvaziar').disabled && !$('dialogo').open, 'solto o arquivo, “Esvaziar agora” limpa tudo'); $('t-renomear').click(); return 'feito';
     },
     async ocr() {
       const linha = n => [...$('ocrFilas').children].find(li => li.querySelector('b').textContent === n), diz = n => linha(n)?.querySelector('small').textContent ?? '', foto = 'Página fotografada.pdf';
@@ -67,7 +67,7 @@ window.roteiro = (() => {
       confere(!$('ocr').hidden && linha(foto).querySelector('input').checked && $('ocrFilas').querySelectorAll('input:checked').length === 1, 'página só de imagem oferece o OCR, com o arquivo já marcado');
       await ate('exame dos outros', () => [...$('ocrFilas').children].every(li => !/Olhando/.test(li.textContent)), 30000);
       confere(/Já tem texto/.test(diz('scan_0041.pdf')) && /senha|sem texto|Já tem/.test(diz('com_senha.pdf')), 'diz o que cada PDF tem');
-      $('ocrIr').click(); await ate('andamento', () => !$('ocrBarra').hidden); $('t-info').click(); await ate('Info durante a tarefa', () => $('esvaziar')); const livre = $('ocrBarra').hidden; confere($('esvaziar').disabled || livre, 'com uma tarefa em andamento, não deixa esvaziar' + (livre ? ' (não deu para ver: terminou antes)' : '')); $('t-ocr').click(); await ate('OCR', () => $('ocrBarra').hidden, 60000);
+      $('ocrIr').click(); await ate('andamento', () => !$('ocrBarra').hidden); $('guardado').textContent = ''; $('t-info').click(); await ate('Info durante a tarefa', () => $('esvaziar')); const livre = $('ocrBarra').hidden; confere($('esvaziar').disabled || livre, 'com uma tarefa em andamento, não deixa esvaziar' + (livre ? ' (não deu para ver: terminou antes)' : '')); $('t-ocr').click(); await ate('OCR', () => $('ocrBarra').hidden, 60000);
       confere(/^Pronto: 3 páginas viraram texto/.test(diz(foto)), 'OCR: ' + diz(foto)); confere(/^Terminei\. 1 cópia criada/.test($('ocrTexto').textContent), $('ocrTexto').textContent);
       $('ocrNomear').click(); await pagina('a cópia'); await ate('palavras', () => $('texto').children.length > 5);
       confere(!$('renomear').hidden && /Ulpiano Roedor/.test($('texto').textContent) && /Tratado das tocas/.test($('texto').textContent), 'a cópia abre em Renomear, e o texto dela é clicável: ' + $('texto').textContent.slice(0, 60));

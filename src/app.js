@@ -81,8 +81,11 @@ const PASSOS = {
   win: ['<button type="button" class="miudo" id="mostrarPasta">Mostrar no Explorador</button> e feche o app.', 'Apague a pasta “Rato de Biblioteca”, que aparece selecionada. Se o Windows disser que ela está em uso, espere alguns segundos.', 'Em Configurações, Aplicativos, procure Rato de Biblioteca e clique em Desinstalar. Depois, esvazie a Lixeira.']
 };
 const tam = b => !b ? 'Vazio' : b < 1000 ? plural(b, 'byte', 'bytes') : mb(b);
+let pedido = 0;
 async function info() {
-  const g = await chama('guardado'), mac = document.documentElement.dataset.sistema === 'mac', [quantos, bytes] = g.temporarios;
+  const meu = ++pedido, g = await chama('guardado');
+  if (meu !== pedido) return; // já houve outro pedido depois deste, e vale o mais novo
+  const mac = document.documentElement.dataset.sistema === 'mac', [quantos, bytes] = g.temporarios;
   const linha = (nome, oque, valor) => `<tr><td><code>${esc(nome)}</code></td><td>${oque}</td><td>${valor}</td></tr>`;
   $('ondeFica').textContent = g.pasta;
   $('guardado').innerHTML = (g.itens.map(i => linha(i.nome, OQUE[i.nome] || 'Cópia de um arquivo que o app não conseguiu ler', tam(i.bytes))).join('') || '<tr><td colspan="3">Nenhum ajuste nem histórico ainda. Eles nascem quando você renomeia um arquivo ou muda um ajuste.</td></tr>')
