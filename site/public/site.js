@@ -1,54 +1,69 @@
-class Pagina {
-  state = { aba: 0, pronto: false, n: 0, quem: 'rato', aberto: false };
-  setState(n) { Object.assign(this.state, n); desenhar(); }
-  renderVals() {
-    const { aba, pronto, n, quem, aberto } = this.state;
-    const F = {
-      rato: [['Oi! Me dê um PDF bagunçado que eu arrumo.', 'Dois-pontos o OneDrive recusa. Eu troco por hífen.', 'Rato educado não deixa migalha.'], ['De graça! Cobrar como, se rato não tem bolso?', 'Mensalidade? Só se for em queijo. Brincadeira.']],
-      disco: [['Um vírgula quarenta e quatro megabytes de pura disposição.', 'No meu tempo, PDF grande vinha em doze disquetes.', 'Salve. E depois salve de novo.'], ['De graça? Eu já vinha de brinde em revista.', 'Não aceito cheque. Nem sei onde guardaria.']],
-      traca: [['Nham. Lá se vão uns megabytes.', 'Só como o que sobra. O texto fica.', 'Livro bom a gente não morde. Quase nunca.'], ['De graça, sim. Já me pago em megabytes.', 'Cobrar? Trabalho por comida.']],
-      gallus: [['Exactement, Maître. Um nome para cada arquivo.', 'Le mot juste: “pesquisável”.', 'Confira o ano. Bien plaidé só depois.'], ['De graça? Ici, sem honorários.', 'Pro bono, Maître. Le mot juste.']]
-    };
-    const [falas, piadas] = F[quem] || F.rato;
-    const ordem = ['rato', 'disco', 'traca', 'gallus'];
-    const prox = ordem[(ordem.indexOf(quem) + 1) % ordem.length];
-    const nomes = { rato: 'o ratinho', disco: 'a disquete', traca: 'a traça', gallus: 'o Maître' };
-    const balao = aba === 2 ? piadas : falas;
-    const chama = (q) => () => this.setState({ quem: q, n: 0, aba: 0, aberto: false });
-    const ir = (i) => () => this.setState({ aba: i, n: 0, aberto: false });
-    return {
-      menu: ['Início', 'Como funciona', 'Por que é de graça?', 'Assistentes', 'Leia-me'].map((nome, i) => ({ nome, atual: aba === i ? 'page' : 'false', ir: ir(i) })),
-      inicio: aba === 0, como: aba === 1, graca: aba === 2, assist: aba === 3, notas: aba === 4,
-      aberto, abrir: () => this.setState({ aberto: !aberto }),
-      rato: quem === 'rato', disco: quem === 'disco', traca: quem === 'traca', gallus: quem === 'gallus', comAssistente: quem !== 'nenhum',
-      chamaRato: chama('rato'), chamaDisco: chama('disco'), chamaTraca: chama('traca'), chamaGallus: chama('gallus'), chamaNada: chama('nenhum'),
-      chamar: 'Chamar ' + nomes[prox],
-      alternar: chama(prox),
-      fala: balao[n % balao.length], dica: () => this.setState({ n: (n + 1) % balao.length }),
-      home: ir(0), leiame: ir(4),
-      arquivo: pronto ? 'SILVA, Maria. Obrigações - estudo introdutório. 2020.pdf' : 'scan_0047.pdf',
-      detalhe: pronto ? '6 MB · texto pesquisável' : '38 MB · só imagem, sem busca de texto',
-      acao: pronto ? 'Desfazer' : 'Roer este arquivo',
-      roer: () => this.setState({ pronto: !pronto })
-    };
-  }
+// Comportamento do site: seção pela âncora do endereço, assistente com falas e menu Iniciar.
+const FALAS = {
+  rato: ['Oi! Me dê um PDF bagunçado que eu arrumo.', 'Dois-pontos o OneDrive recusa. Eu troco por hífen.', 'Rato educado não deixa migalha.', 'De graça! Cobrar como, se rato não tem bolso?', 'Mensalidade? Só se for em queijo. Brincadeira.'],
+  disco: ['Um vírgula quarenta e quatro megabytes de pura disposição.', 'No meu tempo, PDF grande vinha em doze disquetes.', 'Salve. E depois salve de novo.', 'De graça? Eu já vinha de brinde em revista.', 'Não aceito cheque. Nem sei onde guardaria.'],
+  traca: ['Nham. Lá se vão uns megabytes.', 'Só como o que sobra. O texto fica.', 'Livro bom a gente não morde. Quase nunca.', 'De graça, sim. Já me pago em megabytes.', 'Cobrar? Trabalho por comida.'],
+  gallus: ['Exactement, Maître. Um nome para cada arquivo.', 'Le mot juste: “pesquisável”.', 'Confira o ano. Bien plaidé só depois.', 'De graça? Ici, sem honorários.', 'Pro bono, Maître. Le mot juste.']
+};
+const IMAGEM = { rato: 'icone.svg', disco: 'disquete.svg', traca: 'traca.svg', gallus: 'gallus.svg' };
+const NOMES = { rato: 'o ratinho', disco: 'a disquete', traca: 'a traça', gallus: 'o Maître' };
+const ORDEM = ['rato', 'disco', 'traca', 'gallus'];
+const SECOES = ['inicio', 'assistentes', 'sobre'];
+const estado = { quem: 'rato', n: 0, pronto: false, aberto: false, viuMenu: false };
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => document.querySelectorAll(s);
+
+function secaoAtual() {
+  const h = location.hash.slice(1);
+  return SECOES.includes(h) ? h : 'inicio';
 }
 
-const pagina = new Pagina();
-let vals;
 function desenhar() {
-  vals = pagina.renderVals();
-  for (const e of document.querySelectorAll('[data-se]')) e.hidden = !vals[e.dataset.se];
-  for (const e of document.querySelectorAll('[data-t]')) e.textContent = vals[e.dataset.t];
-  for (const e of document.querySelectorAll('[data-aba]')) e.setAttribute('aria-current', vals.menu[e.dataset.aba].atual);
-  document.querySelector('[data-a="abrir"]').setAttribute('aria-expanded', vals.aberto);
+  const sec = secaoAtual();
+  for (const s of $$('section[data-sec]')) s.hidden = s.dataset.sec !== sec;
+  for (const a of $$('a[data-sec]')) a.setAttribute('aria-current', a.dataset.sec === sec ? 'page' : 'false');
+
+  const { quem, n, pronto, aberto, viuMenu } = estado;
+  const tem = quem !== 'nenhum';
+  $('[data-assistente]').hidden = !tem;
+  if (tem) {
+    $('[data-mascote]').src = IMAGEM[quem];
+    $('[data-fala]').textContent = FALAS[quem][n % FALAS[quem].length];
+  }
+  const prox = tem ? ORDEM[(ORDEM.indexOf(quem) + 1) % ORDEM.length] : 'rato';
+  $('[data-chamar]').textContent = 'Chamar ' + NOMES[prox];
+  $('[data-chamar]').dataset.prox = prox;
+
+  $('[data-arquivo]').textContent = pronto ? 'SILVA, Maria. Obrigações - estudo introdutório. 2020.pdf' : 'scan_0047.pdf';
+  $('[data-detalhe]').textContent = pronto ? '6 MB · texto pesquisável' : '38 MB · só imagem, sem busca de texto';
+  $('[data-a="roer"]').textContent = pronto ? 'Desfazer' : 'Roer este arquivo';
+
+  $('#iniciar').hidden = !aberto;
+  $('[data-a="abrir"]').setAttribute('aria-expanded', aberto);
+  $('[data-dica]').hidden = viuMenu || aberto;
 }
+
+function chamar(q) {
+  Object.assign(estado, { quem: q, n: 0, aberto: false });
+  if (secaoAtual() !== 'inicio') location.hash = ''; else desenhar();
+}
+
 document.addEventListener('click', (ev) => {
-  const b = ev.target.closest('[data-a], [data-ir]');
-  if (b) (b.dataset.a ? vals[b.dataset.a] : vals.menu[b.dataset.ir].ir)();
+  const b = ev.target.closest('[data-a], [data-chama], a[data-sec]');
+  if (!b) { if (estado.aberto && !ev.target.closest('#iniciar')) { estado.aberto = false; desenhar(); } return; }
+  if (b.dataset.chama) return chamar(b.dataset.chama);
+  if (b.dataset.sec) { estado.aberto = false; if (b.dataset.sec === 'inicio') { ev.preventDefault(); history.pushState(null, '', location.pathname + location.search); } return desenhar(); }
+  const a = b.dataset.a;
+  if (a === 'abrir') Object.assign(estado, { aberto: !estado.aberto, viuMenu: true });
+  if (a === 'alternar') return chamar(b.dataset.prox);
+  if (a === 'dica') estado.n++;
+  if (a === 'roer') estado.pronto = !estado.pronto;
+  desenhar();
 });
 document.addEventListener('keydown', (ev) => {
-  if (ev.key === 'Escape' && pagina.state.aberto) pagina.setState({ aberto: false });
+  if (ev.key === 'Escape' && estado.aberto) { estado.aberto = false; desenhar(); $('[data-a="abrir"]').focus(); }
 });
-const hora = () => { document.getElementById('hora').textContent = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); };
+addEventListener('hashchange', desenhar);
+addEventListener('popstate', desenhar);
+const hora = () => { $('#hora').textContent = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); };
 desenhar(); hora(); setInterval(hora, 15000);
