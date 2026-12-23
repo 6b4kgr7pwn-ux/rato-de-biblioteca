@@ -186,6 +186,12 @@ Não usar logotipo, ícones, sons nem personagens da Microsoft.
 
 **Código.** Licença MIT, com `LICENCAS.md` reunindo os textos de todas as dependências. Confirmar cada licença na versão usada.
 
+**Sobre o Rato de Biblioteca.** Pedido do dono em 23/12/2026, para os ajustes finais. Fica na aba Info, com este texto:
+
+> Desenvolvido por **Bernardo Accioli**. A leitura foi ajustada e testada com documentos brasileiros, como diplomas, carteiras de identidade e livros antigos. O Rato de Biblioteca é gratuito, de código aberto (licença MIT) e funciona sem internet. Utiliza componentes de código aberto, incluindo Tesseract OCR, Leptonica, PaddleOCR (PP-OCRv5), PDFium e Tauri, além das letras Archivo e Pixelify Sans, distribuídos sob suas respectivas licenças. **Ver licenças**
+
+O nome abre um e-mail para o dono; confirmar com ele o endereço antes de gravar, porque ficará público. "Ver licenças" abre `LICENCAS.md` completo, com o texto de cada uma, dentro do app. Fechar a lista só no fim, com todas as peças definidas (a etapa 4 acrescenta algumas).
+
 ## 11. Etapas
 
 Ao fim de cada etapa, abrir o app no Mac, mostrar ao dono e só então seguir.
