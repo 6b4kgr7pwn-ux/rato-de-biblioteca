@@ -1,5 +1,14 @@
 ﻿; O que o Rato acrescenta ao instalador do Windows.
 
+; Textos das páginas prontas do instalador, que em português diziam "pra" e falavam em "aplicativos".
+!define MUI_WELCOMEPAGE_TITLE "Instalar o Rato de Biblioteca"
+!define MUI_WELCOMEPAGE_TEXT "Ele faz OCR, compacta e dá nome aos seus PDFs no padrão da ABNT, tudo sem internet.$\r$\n$\r$\nClique em Próximo para continuar."
+!define MUI_DIRECTORYPAGE_TEXT_TOP "O Rato de Biblioteca vai para a pasta abaixo. Se não tiver motivo para mudar, clique em Próximo."
+!define MUI_FINISHPAGE_TITLE "Pronto"
+!define MUI_FINISHPAGE_TEXT "O Rato de Biblioteca foi instalado.$\r$\n$\r$\nClique em Concluir para fechar o instalador."
+!define MUI_FINISHPAGE_RUN_TEXT "Abrir o Rato de Biblioteca"
+!define MUI_UNCONFIRMPAGE_TEXT_TOP "O Rato de Biblioteca será removido da pasta abaixo. Seus PDFs ficam onde estão."
+
 ; O instalador leve não traz o WebView2, a peça do Windows que desenha a tela do app. Se ela faltar, avisa e não
 ; instala nada, em vez de deixar um app que não abre. No completo, a peça já terá sido instalada antes deste ponto.
 !macro NSIS_HOOK_PREINSTALL
