@@ -77,7 +77,7 @@ function aplicaAjustes(g) {
 /* ---------- Info ---------- */
 const OQUE = { 'ajustes.json': 'Suas preferências e perfis de protocolo', 'historico.json': 'Nomes antigos, para poder desfazer' };
 const PASSOS = {
-  mac: ['<button type="button" class="miudo" id="mostrarPasta">Mostrar no Finder</button> e feche o app, com Command + Q.', 'Arraste a pasta “Rato de Biblioteca”, que aparece selecionada, para a Lixeira.', 'Na pasta Aplicativos, arraste o app para a Lixeira. Depois, esvazie a Lixeira.', 'O que o macOS cria, o app apaga ao fechar. Para conferir, no Finder, use Ir, Ir para a Pasta, e cole <code>~/Library/Preferences/ID.plist</code>. Se ainda estiver lá, vai para a Lixeira.'],
+  mac: ['<button type="button" class="miudo" id="mostrarPasta">Mostrar no Finder</button> e feche o app, com Command + Q.', 'Arraste a pasta “Rato de Biblioteca”, que aparece selecionada, para a Lixeira.', 'Na pasta Aplicativos, arraste o app para a Lixeira. Depois, esvazie a Lixeira.', 'O que o macOS cria, o app apaga ao fechar. Para conferir, no Finder, use Ir, Ir para a Pasta, e cole <code>~/Library/Preferences/ID.plist</code>. Se o arquivo ainda estiver lá, arraste-o para a Lixeira.'],
   win: ['<button type="button" class="miudo" id="mostrarPasta">Mostrar no Explorador</button> e feche o app.', 'Apague a pasta “Rato de Biblioteca”, que aparece selecionada. Se o Windows disser que ela está em uso, espere alguns segundos.', 'Em Configurações, Aplicativos, procure Rato de Biblioteca e clique em Desinstalar. Depois, esvazie a Lixeira.']
 };
 const tam = b => !b ? 'Vazio' : b < 1000 ? plural(b, 'byte', 'bytes') : mb(b);

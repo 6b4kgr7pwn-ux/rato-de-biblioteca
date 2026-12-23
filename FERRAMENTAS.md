@@ -30,5 +30,5 @@ O `rustup` do Homebrew não entra sozinho no caminho do terminal. Para compilar:
 3. Remover as bibliotecas que só o Node usava: `brew autoremove --dry-run` mostra a lista; conferir com a tabela acima e só então rodar `brew autoremove`
 4. Apagar `~/.cargo`, `~/.rustup` e `~/.config/gh`
 5. Apagar `src-tauri/target`, `src-tauri/pdfium`, `src-tauri/tesseract`, `src-tauri/lupa` e `node_modules` dentro desta pasta
-   e as preferências da cópia de teste: `defaults delete br.ratodebiblioteca.teste`
+   e, se existir, o arquivo `~/Library/Preferences/br.ratodebiblioteca.teste.plist`, da cópia de teste
 6. No GitHub, em Actions, apagar os instaladores de teste e os caches da versão Windows

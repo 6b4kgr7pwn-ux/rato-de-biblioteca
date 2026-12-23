@@ -172,9 +172,20 @@ Aumentar DPI não recupera nitidez. Se a origem tiver resolução menor que a pe
 
 Tudo em `~/Rato de Biblioteca/` (no Windows, `C:\Users\<usuário>\Rato de Biblioteca\`): `Temporários/`, `ajustes.json` e `historico.json`. Essa pasta fica fora de Documentos e da Mesa de propósito, porque ambos costumam ser sincronizados com iCloud ou OneDrive, e os temporários subiriam para a nuvem.
 
-O sistema pode criar restos próprios da janela do app, em `~/Library/WebKit`, `~/Library/Caches`, `~/Library/Preferences` ou `%LOCALAPPDATA%`. Usar a opção `incognito` da janela para reduzi-los. Na etapa 5, rodar o app, listar o que de fato apareceu e escrever na aba Info os caminhos exatos, com o identificador do app.
+**O que o sistema cria fora dessa pasta.** Medido na etapa 5, com o app em uso e comparando o disco antes e depois:
 
-A aba Info traz: quantidade e tamanho dos temporários, botões "Abrir a pasta" e "Esvaziar agora", tabela de tudo o que existe no disco, passo a passo para apagar à mão em cada sistema e licenças. Se a exclusão falhar, a aba diz qual arquivo ficou e por quê.
+| Sistema | O quê | Destino |
+|---|---|---|
+| Mac | `~/Library/Preferences/br.ratodebiblioteca.plist`, que o macOS grava quando a janela de escolher arquivos é aberta (tamanho dela e última pasta) | O app apaga ao fechar e ao abrir |
+| Mac | `br.ratodebiblioteca`, na pasta de cálculos do sistema (`getconf DARWIN_USER_CACHE_DIR`), criada pela tela e pelo leitor da Apple | O app apaga ao fim de cada tarefa, ao fechar e ao abrir |
+| Windows | Os arquivos da janela (WebView2), que nasceriam escondidos em `%LOCALAPPDATA%\br.ratodebiblioteca` | Trazidos para `Temporários\janela-<número>`; o app apaga ao fechar e, se não der tempo, na abertura seguinte |
+| Windows | Chave do registro com o lugar da instalação | O desinstalador apaga (`desinstalar.nsh`) |
+
+Com a opção `incognito` da janela, nada apareceu em `~/Library/WebKit`, `~/Library/Caches`, `HTTPStorages` nem em `Saved Application State`. A aba Info vigia esses lugares e os relatórios de queda do sistema, e mostra o caminho exato se algo existir.
+
+Uma exceção conhecida, no Mac: se a pessoa fechar o app nos dez segundos seguintes ao uso da janela de escolher arquivos, o macOS pode gravar o arquivo de preferências depois que o app já saiu. A abertura seguinte o apaga, e o passo a passo da aba Info traz o caminho para conferir. O sistema também guarda, em listas próprias, que não levam o nome do app no arquivo, as permissões de pasta e os itens recentes.
+
+A aba Info traz: quantidade e tamanho dos temporários, botões "Abrir a pasta" e "Esvaziar agora", tabela de tudo o que existe no disco, passo a passo para apagar à mão em cada sistema e licenças. Se a exclusão falhar, a aba diz qual arquivo ficou e por quê. "Esvaziar agora" não funciona enquanto uma tarefa usa os temporários, nem no Windows com duas janelas do app abertas, porque os temporários podem ser da outra.
 
 Histórico limitado às últimas 1.000 renomeações.
 
