@@ -233,6 +233,8 @@ Feito na etapa 7: `scripts/instaladores-windows.mjs` monta os dois, e o GitHub A
 
 O passo a passo para o público, dos dois sistemas, está em `COMO-INSTALAR.md`.
 
+Os instaladores para o público ficam em dois repositórios à parte, `rato-de-biblioteca-mac` e `rato-de-biblioteca-windows`, na área Releases. Os nomes dos arquivos não levam a versão, para os links do site (`releases/latest/download/...`) valerem sempre. `node scripts/reunir-licencas.mjs mac|windows saida.md` junta as licenças que os acompanham.
+
 **Código.** Licença MIT, com `LICENCAS.md` reunindo os textos de todas as dependências. Confirmar cada licença na versão usada.
 
 **Sobre o Rato de Biblioteca.** Pedido do dono em 23/12/2026, para os ajustes finais. Fica na aba Info, com este texto:
