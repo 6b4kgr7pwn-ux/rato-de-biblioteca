@@ -110,7 +110,9 @@ $('ocrNomear').onclick = () => { const a = linhas().find(x => x.copia && arqs.in
 function andamento() {
   const f = fila, total = f.total || 1, p = Math.min(1, (f.antes + f.prontas) / total), passou = (Date.now() - f.comeco) / 1000, resta = p > 0 ? passou / p * (1 - p) : 0;
   const tempo = passou < 6 || p < .02 || resta < 5 ? '' : resta < 90 ? `, faltam uns ${Math.max(10, Math.round(resta / 10) * 10)} segundos` : `, faltam uns ${plural(Math.round(resta / 60), 'minuto', 'minutos')}`;
-  if (f.parando || f.agora) $('ocrTexto').textContent = f.parando ? 'Parando…' : `${f.quantos > 1 ? `Arquivo ${f.vez} de ${f.quantos}: ` : ''}${f.daqui ? `página ${Math.min(f.prontas + 1, f.daqui).toLocaleString('pt-BR')} de ${f.daqui.toLocaleString('pt-BR')}` : 'abrindo'}${tempo}`;
+  const num = n => n.toLocaleString('pt-BR'), onde = f.daqui ? `página ${num(Math.min(f.prontas + 1, f.daqui))} de ${num(f.daqui)}` : 'preparando';
+  const frase = (f.quantos > 1 ? `arquivo ${f.vez} de ${f.quantos}, ` : '') + onde + tempo;
+  if (f.parando || f.agora) $('ocrTexto').textContent = f.parando ? 'Parando…' : frase[0].toUpperCase() + frase.slice(1);
   $('ocrBarra').firstElementChild.style.width = p * 100 + '%'; $('ocrBarra').setAttribute('aria-valuenow', Math.round(p * 100));
   $('t-ocr').textContent = `OCR ${Math.round(p * 100)}%`;
 }
