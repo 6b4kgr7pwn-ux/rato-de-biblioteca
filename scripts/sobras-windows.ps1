@@ -17,10 +17,22 @@ if (-not $SemDesinstalar) { Start-Process (Join-Path $instalado 'uninstall.exe')
 for ($i = 0; $i -lt 60 -and (Test-Path $instalado); $i++) { Start-Sleep -Milliseconds 500 }
 Start-Sleep 2
 
-$nomes = '*ratodebiblioteca*', '*rato-de-biblioteca*', '*Rato de Biblioteca*'
-$achados = foreach ($raiz in $env:USERPROFILE, $env:ProgramData, $env:PUBLIC) {
-  Get-ChildItem $raiz -Recurse -Force -Include $nomes -ErrorAction SilentlyContinue | ForEach-Object FullName
+# Não entra em atalhos de pasta: em algumas máquinas eles dão voltas e a busca não termina.
+$modo = [IO.EnumerationOptions]::new()
+$modo.RecurseSubdirectories = $true; $modo.IgnoreInaccessible = $true; $modo.AttributesToSkip = [IO.FileAttributes]::ReparsePoint
+function Busca {
+  foreach ($raiz in $env:USERPROFILE, $env:ProgramData, $env:PUBLIC) {
+    foreach ($nome in '*ratodebiblioteca*', '*rato-de-biblioteca*', '*Rato de Biblioteca*') { [IO.Directory]::EnumerateFileSystemEntries($raiz, $nome, $modo) }
+  }
 }
+# Antes, a prova de que a busca acha: um arquivo escondido, com o nome do app, numa pasta funda.
+$isca = New-Item (Join-Path $env:LOCALAPPDATA 'Temp\isca\a\b\br.ratodebiblioteca.txt') -Force -Value 'x'
+$isca.Attributes = 'Hidden'
+Confere (@(Busca) -contains $isca.FullName) 'a busca acha um arquivo escondido de propósito'
+Remove-Item (Join-Path $env:LOCALAPPDATA 'Temp\isca') -Recurse -Force
+$relogio = [Diagnostics.Stopwatch]::StartNew()
+$achados = @(Busca)
+"       busca em $([int]$relogio.Elapsed.TotalSeconds) s"
 Confere (-not $achados) "a busca no disco não acha nada $($achados -join '; ')"
 $chaves = foreach ($raiz in 'HKCU:\Software', 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall') {
   Get-ChildItem $raiz -ErrorAction SilentlyContinue | Where-Object { $_.PSChildName -match 'rato.?de.?biblioteca|ratodebiblioteca' } | ForEach-Object Name

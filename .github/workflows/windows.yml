@@ -131,15 +131,38 @@ jobs:
         run: ./scripts/sem-internet-windows.ps1 -Instaladores instaladores
       - name: Procurar sobras
         shell: pwsh
+        timeout-minutes: 5
         run: ./scripts/sobras-windows.ps1 -SemDesinstalar
-      - name: Fotografar o instalador
-        shell: pwsh
-        run: ./scripts/fotos-instalador.ps1 -Instaladores instaladores -Pasta fotos-sem-internet
       - name: Guardar as fotos da tela
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: fotos-sem-internet
           path: fotos-sem-internet
+          retention-days: 14
+          if-no-files-found: ignore
+
+  # As janelas do instalador e do desinstalador, para rever os textos e as imagens.
+  fotos-instalador:
+    needs: windows
+    if: ${{ !cancelled() && (inputs.rodada || needs.windows.result == 'success') }}
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: instaladores-windows
+          path: instaladores
+          run-id: ${{ inputs.rodada || github.run_id }}
+          github-token: ${{ github.token }}
+      - name: Fotografar
+        shell: pwsh
+        run: ./scripts/fotos-instalador.ps1 -Instaladores instaladores -Pasta fotos-instalador
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: fotos-instalador
+          path: fotos-instalador
           retention-days: 14
           if-no-files-found: ignore
