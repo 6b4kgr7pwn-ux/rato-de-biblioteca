@@ -29,7 +29,8 @@ Confere (TemRede) 'antes, havia internet'
 $agentes = Get-Process | Where-Object { $_.Path -and $_.ProcessName -match '^Runner\.|hosted-compute|provjobd' } | ForEach-Object { $_.Path -replace '^\\\\\?\\', '' } | Where-Object { Test-Path $_ } | Sort-Object -Unique
 "Ligam esta máquina ao GitHub: $($agentes -join '; ')"
 Get-NetFirewallRule -Direction Outbound -Enabled True -Action Allow | Disable-NetFirewallRule
-foreach ($a in $agentes) { New-NetFirewallRule -DisplayName "teste $a" -Direction Outbound -Program $a -Action Allow | Out-Null }
+# O firewall recusa alguns caminhos (nome curto, arquivo sem .exe). Os dois que importam são os Runner.
+foreach ($a in $agentes) { try { New-NetFirewallRule -DisplayName "teste $a" -Direction Outbound -Program $a -Action Allow | Out-Null } catch { "       sem regra para $a" } }
 New-NetFirewallRule -DisplayName 'teste nomes' -Direction Outbound -Program "$env:SystemRoot\System32\svchost.exe" -Service Dnscache -Action Allow | Out-Null
 Set-NetFirewallProfile -All -Enabled True -DefaultOutboundAction Block
 try {
