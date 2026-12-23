@@ -194,7 +194,7 @@ label.op{display:flex;gap:10px;align-items:center;min-height:32px;cursor:pointer
 .info p,.info ol{max-width:112ch;margin:0}.info ol{padding-left:20px}.info li{margin-bottom:3px}
 code{font:500 13px/1.4 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
 /* Só a tabela rola, e só se crescer além do normal. */
-.info .guarda{flex:0 1 auto;min-height:110px;overflow:auto;margin-top:8px}
+.info .guarda{flex:0 1 auto;min-height:68px;overflow:auto;margin-top:8px}
 @media (max-height:680px){.info .guarda{flex:none}}
 .guardado{width:100%;border-collapse:collapse;font-size:14px}
 .guardado td{padding:4px 10px;border-bottom:1px solid #e6e3d8}.guardado td:last-child{text-align:right;white-space:nowrap}.guardado td:first-child{max-width:380px}.guardado button{margin-left:8px}
