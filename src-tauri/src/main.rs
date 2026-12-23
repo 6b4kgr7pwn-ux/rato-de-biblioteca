@@ -5,9 +5,13 @@ mod acordado;
 mod acrescimo;
 mod arquivos;
 mod camada;
+mod compactar;
+mod copia;
 mod cru;
 mod erro;
+mod exportar;
 mod fusao;
+mod imagem;
 mod janela;
 mod leitor;
 mod lupa;
@@ -15,6 +19,8 @@ mod lupa;
 mod menu;
 mod ocr;
 mod paginas;
+mod passeio;
+mod pdf;
 mod renomear;
 #[cfg(test)]
 mod testes;
@@ -34,7 +40,7 @@ fn main() {
         })
         .on_window_event(|janela, evento| match evento {
             WindowEvent::DragDrop(e) => arquivos::arrastar(janela.app_handle(), e),
-            // No meio de um OCR, a tela pergunta antes de fechar.
+            // No meio de uma tarefa, a tela pergunta antes de fechar.
             WindowEvent::CloseRequested { api, .. }
                 if janela.state::<arquivos::Estado>().ocupado() =>
             {
@@ -61,7 +67,10 @@ fn main() {
             arquivos::mostrar,
             ocr::examinar,
             ocr::fazer_ocr,
-            ocr::parar_ocr,
+            ocr::parar,
+            compactar::prever_compactacao,
+            compactar::compactar,
+            exportar::exportar_md,
             ocr::fechar,
             // Só na versão de desenvolvimento: repete no terminal os erros da página.
             #[cfg(debug_assertions)]

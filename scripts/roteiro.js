@@ -66,6 +66,19 @@ window.roteiro = (() => {
       $('t-renomear').click(); await escolhe('Carteira fotografada (OCR).pdf'); await pagina('a carteira'); await ate('palavras da carteira', () => /ULPIANO/.test($('texto').textContent)); const t = $('texto').textContent;
       confere(/IDENTIFICAÇÃO/.test(t) && /NATURALIDADE/.test(t) && /NITERÓI\/RJ/.test(t), 'a carteira de lado foi lida: ' + t.slice(0, 80));
       return 'feito';
+    },
+    async compactar() {
+      const linha = n => [...$('compFilas').children].find(li => li.querySelector('b').textContent === n), diz = n => linha(n)?.querySelector('small').textContent ?? '', foto = 'Página fotografada.pdf', copia = 'Página fotografada (OCR).pdf';
+      const so = n => { for (const li of $('compFilas').children) { const c = li.querySelector('input'); if (!c.disabled && c.checked !== (li === linha(n))) c.click(); } };
+      const roda = async (botao, o) => { await ate('botão de ' + o, () => !$(botao).disabled); $(botao).click(); await ate('andamento de ' + o, () => !$('compBarra').hidden); await ate(o, () => $('compBarra').hidden, 60000); };
+      $('t-compactar').click(); await ate('lista de compactar', () => linha(foto) && linha(copia));
+      confere(!linha(foto).querySelector('input').checked && linha(copia).querySelector('input').checked, 'com a cópia de OCR na lista, é ela que vem marcada');
+      so(foto); $('modoComp').querySelector('[value=extrema]').click(); $('uniforme').click(); poe('dpi', '150');
+      await ate('previsão', () => /vai para uns/.test(diz(foto)), 30000); confere(/^3 páginas, \d+ DPI/.test(diz(foto)) && /B$/.test($('mbDepois').textContent), 'previsão: ' + diz(foto));
+      await roda('compIr', 'compactar'); confere(/^Pronto: de .+ menor\. Páginas escaneadas em 150 DPI/.test(diz(foto)), 'compactar: ' + diz(foto)); confere(/^Terminei\. 1 cópia criada/.test($('compTexto').textContent), $('compTexto').textContent);
+      so(foto); await roda('expMd', 'exportar'); confere(/^Nenhuma página tem texto/.test(diz(foto)) && /Fazer OCR/.test(linha(foto).textContent), 'sem texto, oferece o OCR: ' + diz(foto));
+      so(copia); await roda('expMd', 'exportar'); confere(/^Texto gravado em “Página fotografada \(OCR\)\.md”/.test(diz(copia)), 'exportar: ' + diz(copia));
+      return 'feito';
     }
   };
 })();

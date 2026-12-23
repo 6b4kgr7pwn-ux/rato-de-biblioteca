@@ -5,10 +5,10 @@ use crate::acordado::Acordado;
 use crate::acrescimo::{Acrescimo, Fichas, Mudanca};
 use crate::arquivos::{tranca, Arquivo, Estado};
 use crate::camada::{Documento, Olhada, Situacao, Tela};
+use crate::copia::{conferir_espaco, entregar, linhas, marcas, recusar_assinado, Provisorio};
 use crate::erro::{erro, Erro, Resultado};
 use crate::leitor::{self, Leitor};
 use crate::lupa::Lupa;
-use crate::renomear::mover_sem_substituir;
 use crate::visao::Visao;
 use serde::{Deserialize, Serialize};
 use std::fs::{self, File};
@@ -57,57 +57,6 @@ pub struct Feito {
     pub nome_encurtado: bool,
 }
 
-/// O que se descobre olhando os bytes do arquivo, sem abri-lo como PDF.
-#[derive(Default)]
-struct Marcas {
-    /// Toda assinatura digital deixa um /ByteRange à vista no arquivo.
-    assinado: bool,
-    pdfa: bool,
-    /// Tem objetos de segunda geração, que o PDFium confunde com os de primeira. São raros e antigos.
-    geracoes: bool,
-}
-
-/// Lê aos poucos, sem carregar o arquivo inteiro na memória.
-fn marcas(caminho: &Path) -> io::Result<Marcas> {
-    const SOBRA: usize = 32;
-    let mut f = File::open(caminho)?;
-    let mut bloco = vec![0u8; 1 << 20];
-    let (mut tem, mut m) = (0, Marcas::default());
-    loop {
-        let n = f.read(&mut bloco[tem..])?;
-        if n == 0 {
-            return Ok(m);
-        }
-        let b = &bloco[..tem + n];
-        for (i, &c) in b.iter().enumerate() {
-            match c {
-                b'/' if b[i..].starts_with(b"/ByteRange") => m.assinado = true,
-                b'p' if b[i..].starts_with(b"pdfaid") => m.pdfa = true,
-                b'j' if b[..=i].ends_with(b" obj") => {
-                    // "12 0 obj": o número do meio é a geração.
-                    let antes = &b[..i - 3];
-                    let g = antes
-                        .iter()
-                        .rev()
-                        .take_while(|d| d.is_ascii_digit())
-                        .count();
-                    let (resto, geracao) = antes.split_at(antes.len() - g);
-                    m.geracoes |= (1..=5).contains(&g)
-                        && resto.len() >= 2
-                        && resto[resto.len() - 1] == b' '
-                        && resto[resto.len() - 2].is_ascii_digit()
-                        && geracao.iter().any(|&d| d != b'0');
-                }
-                _ => {}
-            }
-        }
-        // O fim do bloco volta para o começo, porque a marca pode estar partida entre os dois.
-        let cheio = b.len();
-        tem = cheio.min(SOBRA);
-        bloco.copy_within(cheio - tem..cheio, 0);
-    }
-}
-
 fn exame(caminho: &Path, senha: Option<&str>) -> Resultado<Exame> {
     // Livro grande: olha páginas espalhadas por todo ele, por pouco mais de um segundo, em vez de todas em ordem.
     const AMOSTRA: i32 = 200;
@@ -140,136 +89,6 @@ fn exame(caminho: &Path, senha: Option<&str>) -> Resultado<Exame> {
         e.olhadas += 1;
     }
     Ok(e)
-}
-
-/// "Livro (OCR).pdf" ou, se já existir, "Livro (OCR) (2).pdf". Devolve também se precisou cortar o nome.
-fn nome_do_resultado(original: &Path, vez: u32) -> (String, bool) {
-    let nome = original.file_stem().unwrap_or_default().to_string_lossy();
-    let mut base = nome.as_ref();
-    // OCR de um arquivo que já é resultado de OCR não empilha sufixos.
-    if let Some((antes, n)) = base.rsplit_once(" (OCR)") {
-        let numero = n.is_empty()
-            || n.strip_prefix(" (")
-                .and_then(|n| n.strip_suffix(')'))
-                .is_some_and(|n| n.parse::<u32>().is_ok());
-        if numero && !antes.is_empty() {
-            base = antes;
-        }
-    }
-    let fim = if vez < 2 {
-        " (OCR).pdf".to_owned()
-    } else {
-        format!(" (OCR) ({vez}).pdf")
-    };
-    let mut base = base.trim_end_matches(['.', ' ']).to_owned();
-    let inteiro = base.len();
-    while base.len() + fim.len() > 255 {
-        base.pop();
-    }
-    let cortou = base.len() < inteiro;
-    (
-        format!("{}{fim}", base.trim_end_matches(['.', ' '])),
-        cortou,
-    )
-}
-
-/// Leva o resultado de Temporários para junto do original, sem nunca substituir nada.
-fn entregar(pronto: &Path, original: &Path) -> Resultado<(PathBuf, bool)> {
-    let pasta = original.parent().unwrap_or(original);
-    for vez in 1..1000 {
-        let (nome, cortou) = nome_do_resultado(original, vez);
-        let destino = pasta.join(nome);
-        let r = match mover_sem_substituir(pronto, &destino) {
-            // Pendrive ou outro disco: não dá para só mover, é preciso copiar.
-            Err(e) if e.kind() == io::ErrorKind::CrossesDevices => copiar(pronto, &destino),
-            r => r,
-        };
-        match r {
-            Ok(()) => return Ok((destino, cortou)),
-            Err(e) if e.kind() == io::ErrorKind::AlreadyExists => continue,
-            Err(e) => return Err(e.into()),
-        }
-    }
-    erro("existe", "Há cópias demais com esse nome na pasta.")
-}
-
-fn copiar(de: &Path, para: &Path) -> io::Result<()> {
-    let mut origem = File::open(de)?;
-    let mut f = fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .open(para)?;
-    let r = io::copy(&mut origem, &mut f).and_then(|_| f.sync_all());
-    drop(f);
-    if r.is_err() {
-        let _ = fs::remove_file(para);
-    }
-    r
-}
-
-/// Quanto cabe ainda no disco dessa pasta. `None` se o sistema não souber dizer.
-#[cfg(unix)]
-fn espaco_livre(pasta: &Path) -> Option<u64> {
-    use std::os::unix::ffi::OsStrExt;
-    let c = std::ffi::CString::new(pasta.as_os_str().as_bytes()).ok()?;
-    // SEGURANÇA: `s` é preenchido pela chamada e só é lido se ela der certo.
-    unsafe {
-        let mut s: libc::statvfs = std::mem::zeroed();
-        #[allow(clippy::unnecessary_cast)]
-        (libc::statvfs(c.as_ptr(), &mut s) == 0).then_some(s.f_bavail as u64 * s.f_frsize as u64)
-    }
-}
-
-#[cfg(windows)]
-fn espaco_livre(pasta: &Path) -> Option<u64> {
-    use std::os::windows::ffi::OsStrExt;
-    let w: Vec<u16> = pasta.as_os_str().encode_wide().chain([0]).collect();
-    let mut livre = 0u64;
-    // SEGURANÇA: a cadeia termina em zero, e os ponteiros que não interessam podem ser nulos.
-    let ok = unsafe {
-        windows_sys::Win32::Storage::FileSystem::GetDiskFreeSpaceExW(
-            w.as_ptr(),
-            &mut livre,
-            std::ptr::null_mut(),
-            std::ptr::null_mut(),
-        )
-    };
-    (ok != 0).then_some(livre)
-}
-
-fn conferir_espaco(tamanho: u64, paginas: i32, pastas: [&Path; 2]) -> Resultado<()> {
-    // O original de novo, a camada de texto e uma folga para o sistema respirar.
-    let preciso = tamanho + paginas as u64 * 60_000 + 100_000_000;
-    for p in pastas {
-        if let Some(livre) = espaco_livre(p).filter(|&l| l < preciso) {
-            return erro(
-                "disco",
-                format!(
-                    "Falta espaço no disco. Preciso de {} MB livres e há {} MB. Não comecei.",
-                    preciso.div_ceil(1_000_000),
-                    livre / 1_000_000
-                ),
-            );
-        }
-    }
-    Ok(())
-}
-
-/// Apaga o provisório quando sai de cena, por qualquer caminho.
-struct Provisorio(PathBuf);
-impl Drop for Provisorio {
-    fn drop(&mut self) {
-        let _ = fs::remove_file(&self.0);
-    }
-}
-
-/// Duas linhas de trabalho ficam livres para o resto do computador.
-fn linhas(paginas: i32) -> usize {
-    let nucleos = std::thread::available_parallelism().map_or(4, |n| n.get());
-    nucleos
-        .saturating_sub(2)
-        .clamp(1, 8)
-        .min(paginas.max(1) as usize)
 }
 
 /// Quantas páginas um PDF fica aberto antes de ser fechado e reaberto. O PDFium guarda na memória toda imagem que abre.
@@ -457,27 +276,20 @@ fn fazer(
     let paginas = doc.paginas();
     let marcas = marcas(original)?;
     if marcas.assinado || doc.assinado() {
-        return erro(
-            "assinado",
-            "Este PDF tem assinatura digital. Qualquer alteração a invalidaria, então não mexi nele. Renomear continua possível.",
-        );
+        return recusar_assinado();
     }
     drop(doc);
     fs::create_dir_all(temporarios)?;
     let pasta = original.parent().unwrap_or(original);
-    conferir_espaco(fs::metadata(original)?.len(), paginas, [temporarios, pasta])?;
+    // O original de novo e a camada de texto.
+    let preciso = fs::metadata(original)?.len() + paginas as u64 * 60_000;
+    conferir_espaco(preciso, [temporarios, pasta])?;
     // Erro de idioma aparece antes de qualquer trabalho.
     let primeiro = Mutex::new(Some(Leitor::novo(&op.idiomas)?));
     // Só ocupa memória se aparecer uma página difícil.
     let lupa = Lupa::serve(&op.idiomas).then(|| Lupa::nova(linhas(i32::MAX)));
     let visao = lupa.as_ref().and_then(|_| Visao::nova(&op.idiomas));
 
-    static CONTA: AtomicI32 = AtomicI32::new(0);
-    let nome = format!(
-        "ocr-{}-{}.pdf",
-        std::process::id(),
-        CONTA.fetch_add(1, Ordering::Relaxed)
-    );
     let leitura = Mutex::new(Leitura {
         original,
         senha,
@@ -491,7 +303,7 @@ fn fazer(
         girar: op.endireitar,
         // Trocar um OCR antigo exige mudar o que já estava escrito, e não só acrescentar.
         inteiro: !op.pular || marcas.geracoes,
-        provisorio: Provisorio(temporarios.join(nome)),
+        provisorio: Provisorio::em(temporarios, "ocr"),
         tamanho: 0,
         acrescimo: None,
         lidas: vec![],
@@ -569,7 +381,7 @@ fn fazer(
     if parar.load(Ordering::Relaxed) {
         return cancelado();
     }
-    let (caminho, cortou) = entregar(&provisorio.0, original)?;
+    let (caminho, cortou) = entregar(&provisorio.0, original, " (OCR)", "pdf")?;
     feito.caminho = Some(caminho);
     feito.nome_encurtado = cortou;
     Ok(feito)
@@ -620,7 +432,7 @@ pub fn fazer_ocr(
 }
 
 #[tauri::command(async)]
-pub fn parar_ocr(estado: State<Estado>) {
+pub fn parar(estado: State<Estado>) {
     estado.parar().store(true, Ordering::Relaxed);
 }
 
@@ -836,39 +648,6 @@ mod testes {
             assert!(f.caminho.is_none() && f.puladas == 1, "{f:?}");
         }
         assert_eq!(p.nomes(), ["assinado.pdf", "lixo.pdf", "texto.pdf"]);
-        let falta = conferir_espaco(u64::MAX / 2, 1, [&p.0, &p.0]).unwrap_err();
-        assert_eq!(falta.codigo, "disco");
-        assert!(espaco_livre(&p.0).unwrap() > 0);
-    }
-
-    #[test]
-    fn nome_da_copia() {
-        let n = |o: &str, vez| nome_do_resultado(Path::new(o), vez);
-        assert_eq!(n("/a/Tese.PDF", 1), ("Tese (OCR).pdf".into(), false));
-        assert_eq!(n("Tese (OCR).pdf", 2).0, "Tese (OCR) (2).pdf");
-        assert_eq!(n("Tese (OCR) (2).pdf", 1).0, "Tese (OCR).pdf");
-        assert_eq!(n("Tese (2).pdf", 1).0, "Tese (2) (OCR).pdf");
-        let (longo, cortou) = n(&format!("{}.pdf", "ç".repeat(125)), 1);
-        assert!(cortou && longo.len() <= 255 && longo.ends_with("ç (OCR).pdf"));
-    }
-
-    #[test]
-    fn marcas_no_meio_de_dois_blocos() {
-        let p = Pasta::nova("marcas");
-        let olha = |t: &str| {
-            for folga in [0, (1 << 20) - 5] {
-                p.arquivo("m.pdf", &(" ".repeat(folga) + t));
-                let m = marcas(&p.0.join("m.pdf")).unwrap();
-                let tem = [m.assinado, m.pdfa, m.geracoes];
-                if tem != [t.contains("Byte"), t.contains("pdfa"), t.contains(" 1 obj")] {
-                    return false;
-                }
-            }
-            true
-        };
-        for t in ["/ByteRange [", "xmlns:pdfaid=", "12 1 obj", "12 0 obj", "x"] {
-            assert!(olha(t), "{t}");
-        }
     }
 
     /// Para conferências à mão, com arquivos de verdade:

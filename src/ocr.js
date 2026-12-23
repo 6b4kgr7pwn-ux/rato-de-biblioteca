@@ -1,7 +1,7 @@
 /* A aba OCR: o que cada PDF tem, os idiomas, a fila e o andamento. A leitura em si é feita no Rust, um arquivo por vez. */
-import { $, aj, avisa, esc, fala, pergunta, plural } from './comum.js';
+import { $, aj, avisa, esc, fala, mudaUso, plural, resta, uso } from './comum.js';
 import { chama, ouve } from './ponte.js';
-import { arqs, entraCopia, listar } from './lista.js';
+import { arqs, entraCopia, listar, pedeSenha } from './lista.js';
 import { MASCOTES } from './mascotes.js';
 
 export const IDIOMAS = { por: 'Português', fra: 'Francês', eng: 'Inglês', spa: 'Espanhol', ita: 'Italiano', lat: 'Latim', deu: 'Alemão', frm: 'Francês antigo', grc: 'Grego antigo', ell: 'Grego moderno' };
@@ -69,14 +69,7 @@ $('ocrFilas').addEventListener('click', async e => {
   const a = daLinha(e.target.closest('li').dataset.id);
   if (faz === 'nomear') irPara('renomear', a.copia);
   if (faz === 'mostrar') chama('mostrar', { id: a.copia.id }).catch(x => avisa('Não consegui mostrar', x.texto));
-  if (faz === 'senha') {
-    for (let recusa = ''; ;) {
-      const senha = await pergunta('Este PDF tem senha', `<p>${recusa || `Digite a senha de <b>${esc(a.arquivo)}</b>.`}</p><input type="password" id="senhaOcr" aria-label="Senha do PDF"><p class="menor">Ela não é gravada. A cópia sai com a mesma proteção.</p>`, [['Cancelar', ''], ['Abrir', 'sim', true]], () => $('senhaOcr').value);
-      if (senha === null) return;
-      try { a.det = await chama('detalhes', { id: a.id, senha }); break; } catch (x) { recusa = x.codigo === 'senha' ? 'A senha não confere. Tente de novo.' : esc(x.texto); }
-    }
-    a.ruim = null; pinta(a); examinaTodos();
-  }
+  if (faz === 'senha' && await pedeSenha(a)) { pinta(a); examinaTodos(); }
 });
 
 /* ---------- Idiomas e opções ---------- */
@@ -100,16 +93,15 @@ function rodape() {
   $('ocrParar').hidden = $('ocrBarra').hidden = !fila; $('ocrIr').hidden = !!fila;
   if (fila) return andamento();
   const copias = todos.filter(a => a.copia && arqs.includes(a.copia) && !a.copia.hist.length);
-  $('ocrIr').textContent = l.length ? `Fazer OCR em ${plural(l.length, 'arquivo', 'arquivos')}` : 'Fazer OCR'; $('ocrIr').disabled = !l.length || !aj.idiomas.length;
+  $('ocrIr').textContent = l.length ? `Fazer OCR em ${plural(l.length, 'arquivo', 'arquivos')}` : 'Fazer OCR'; $('ocrIr').disabled = !l.length || !aj.idiomas.length || !!uso.aba;
   $('ocrIr').classList.toggle('agir', !!l.length || !copias.length);
   $('ocrNomear').hidden = !copias.length || !!l.length; $('ocrNomear').textContent = copias.length > 1 ? 'Dar nome às cópias' : 'Dar nome à cópia';
-  $('ocrTexto').textContent = !aj.idiomas.length ? 'Marque ao menos um idioma.' : resumo ? resumo : l.length ? 'O original fica intacto. A cópia aparece na mesma pasta, com “(OCR)” no nome.' : falta ? 'Olhando o que cada arquivo tem…' : 'Marque os arquivos em que quer fazer OCR.';
+  $('ocrTexto').textContent = uso.aba ? 'Espere a compactação terminar para fazer OCR.' : !aj.idiomas.length ? 'Marque ao menos um idioma.' : resumo ? resumo : l.length ? 'O original fica intacto. A cópia aparece na mesma pasta, com “(OCR)” no nome.' : falta ? 'Olhando o que cada arquivo tem…' : 'Marque os arquivos em que quer fazer OCR.';
 }
 $('ocrNomear').onclick = () => { const a = linhas().find(x => x.copia && arqs.includes(x.copia) && !x.copia.hist.length); if (a) irPara('renomear', a.copia); };
 
 function andamento() {
-  const f = fila, total = f.total || 1, p = Math.min(1, (f.antes + f.prontas) / total), passou = (Date.now() - f.comeco) / 1000, resta = p > 0 ? passou / p * (1 - p) : 0;
-  const tempo = passou < 6 || p < .02 || resta < 5 ? '' : resta < 90 ? `, faltam uns ${Math.max(10, Math.round(resta / 10) * 10)} segundos` : `, faltam uns ${plural(Math.round(resta / 60), 'minuto', 'minutos')}`;
+  const f = fila, total = f.total || 1, p = Math.min(1, (f.antes + f.prontas) / total), tempo = resta(p, f.comeco);
   const num = n => n.toLocaleString('pt-BR'), onde = f.daqui ? `página ${num(Math.min(f.prontas + 1, f.daqui))} de ${num(f.daqui)}` : 'preparando';
   const frase = (f.quantos > 1 ? `arquivo ${f.vez} de ${f.quantos}, ` : '') + onde + tempo;
   if (f.parando || f.agora) $('ocrTexto').textContent = f.parando ? 'Parando…' : frase[0].toUpperCase() + frase.slice(1);
@@ -118,7 +110,7 @@ function andamento() {
 }
 ouve('ocr', ([prontas, total]) => {
   if (!fila || prontas < fila.prontas) return;
-  if (fila.parando) chama('parar_ocr'); // o pedido chegou antes de este arquivo começar
+  if (fila.parando) chama('parar'); // o pedido chegou antes de este arquivo começar
   fila.prontas = prontas; fila.daqui = total; andamento();
 });
 
@@ -138,11 +130,11 @@ function conta(r) {
 }
 
 $('ocrIr').onclick = async () => {
-  const l = linhas().filter(marcado); if (!l.length || fila) return;
+  const l = linhas().filter(marcado); if (!l.length || fila || uso.aba) return;
   const peso = a => a.exame?.paginas || 1;
   fila = { espera: [...l], agora: null, vez: 0, quantos: l.length, antes: 0, prontas: 0, daqui: 0, total: l.reduce((s, a) => s + peso(a), 0), comeco: Date.now() };
   const opcoes = { idiomas: [...aj.idiomas], pular: aj.pular, endireitar: aj.endireitar }; let feitas = 0, falhas = 0;
-  resumo = ''; desenha(); fala(voz().lendo || '', true);
+  resumo = ''; mudaUso('ocr'); desenha(); fala(voz().lendo || '', true);
   while (fila.espera.length && !fila.parando) {
     const a = fila.agora = fila.espera.shift(); fila.vez++; fila.prontas = fila.daqui = 0;
     if (!arqs.includes(a)) continue; // saiu da lista enquanto esperava
@@ -159,28 +151,20 @@ $('ocrIr').onclick = async () => {
     }
     fila.antes += peso(a); fila.prontas = 0; fila.agora = null; pinta(a);
   }
-  const parou = fila.parando; fila = null; $('t-ocr').textContent = 'OCR';
+  const parou = fila.parando; fila = null; $('t-ocr').textContent = 'OCR'; mudaUso(null);
   resumo = [parou ? 'Parei.' : 'Terminei.', feitas ? `${plural(feitas, 'cópia criada', 'cópias criadas')}, na mesma pasta do original.` : 'Nenhuma cópia criada.', falhas ? 'Veja na lista o que ficou de fora.' : ''].filter(Boolean).join(' ');
   desenha(); if (aberta || feitas) fala(parou ? 'Parei. Os originais estão como estavam.' : feitas ? voz().lido || '' : 'Nada mudou nos seus arquivos.', true);
 };
-$('ocrParar').onclick = () => { if (!fila) return; fila.parando = true; $('ocrParar').disabled = true; andamento(); chama('parar_ocr').finally(() => { $('ocrParar').disabled = false; }); };
-
-/* Fechar a janela no meio do OCR: o app pergunta antes. */
-ouve('fechar', async () => {
-  if ($('dialogo').open) $('dialogo').close();
-  const v = await pergunta('Parar o OCR e fechar?', '<p>A leitura ainda não terminou. Se fechar agora, ela é cancelada, e os originais ficam como estavam.</p>', [['Parar e fechar', 'sim'], ['Continuar o OCR', '', true]]);
-  if (v === 'sim') chama('fechar');
-});
+$('ocrParar').onclick = () => { if (!fila) return; fila.parando = true; $('ocrParar').disabled = true; andamento(); chama('parar').finally(() => { $('ocrParar').disabled = false; }); };
 
 /* ---------- Ligação com o resto ---------- */
 export function prepara(ir) { irPara = ir; }
 export function mostra(on) { aberta = on; if (on) desenha(); }
 /** Vem do botão da aba Renomear: deixa só esse arquivo marcado. */
 export function so(a) { resumo = ''; if (!fila) for (const x of linhas()) x.quer = x === a; if (!fila) a.lido = null; }
-export const lendo = () => !!fila;
 export const dicas = () => {
   if (fila) return ['Pode usar as outras abas enquanto eu leio.', 'Livro grande demora alguns minutos. O computador não vai dormir no meio.'];
   if (!linhas().length) return ['Página fotografada vira texto que dá para procurar e copiar. Arraste um PDF para cá.'];
   return ['Marquei os que têm página sem texto. Confira os idiomas e clique no botão amarelo.', 'Livro antigo em francês? Marque também “Francês antigo”.', 'O PDF assinado digitalmente eu não toco. Mexer nele invalidaria a assinatura.', 'Quanto menos idiomas marcados, mais rápido e mais certo eu leio.'];
 };
-document.addEventListener('lista', desenha);
+document.addEventListener('lista', desenha); document.addEventListener('uso', () => { if (aberta) rodape(); });

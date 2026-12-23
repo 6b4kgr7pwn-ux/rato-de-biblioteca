@@ -19,11 +19,11 @@ const escondida = join(diz('getconf', 'DARWIN_USER_CACHE_DIR'), diz('plutil', '-
 const roteiro = join(base, 'roteiro.js');
 writeFileSync(roteiro, readFileSync(new URL('roteiro.js', import.meta.url), 'utf8') + `
 ;(async () => { const manda = t => window.__TAURI_INTERNALS__.invoke('diagnostico', { mensagem: t }), R = window.roteiro, espera = R.espera;
-  try { await R.entrada(); const novos = await R.renomeia(); manda('PARTES ' + JSON.stringify(R.r)); manda('NOVOS ' + novos); await espera(1500); manda('VOLTA ' + await R.desfaz()); await espera(500); R.r.length = 0; await R.ocr(); manda('PARTES ' + JSON.stringify(R.r)); manda('OCR feito'); }
+  try { await R.entrada(); const novos = await R.renomeia(); manda('PARTES ' + JSON.stringify(R.r)); manda('NOVOS ' + novos); await espera(1500); manda('VOLTA ' + await R.desfaz()); await espera(500); R.r.length = 0; await R.ocr(); await R.compactar(); manda('PARTES ' + JSON.stringify(R.r)); manda('OCR feito'); }
   catch (e) { manda('PARTES ' + JSON.stringify(R.r)); manda('PAROU ' + e.message); } })();`);
 const app = spawn(join(process.argv[2], 'Contents/MacOS/rato-de-biblioteca'), [pasta, ...fotos], { env: { ...process.env, HOME: pessoal, RATO_ROTEIRO: roteiro } });
 const fim = n => { app.kill(); rmSync(base, { recursive: true, force: true }); console.log(n ? `\n${n} problema(s)` : '\nTudo certo no Mac'); process.exit(n ? 1 : 0); };
-setTimeout(() => { confere(false, 'passou de 90 segundos'); fim(falhas); }, 90_000);
+setTimeout(() => { confere(false, 'passou de 2 minutos'); fim(falhas); }, 120_000);
 let sobra = '';
 app.stderr.on('data', d => {
   const linhas = (sobra + d).split('\n'); sobra = linhas.pop();

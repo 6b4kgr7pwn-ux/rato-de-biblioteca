@@ -34,20 +34,24 @@ const DISCO = [
   '.KKKKKKKKKKKKKKKKKKKKKK.', '......KK........KK......', '......KK........KK......', '.....KKKK......KKKK.....'
 ];
 
+/* O queijo da aba Compactar, que encolhe conforme a compactação, e a mordida na ponta dele. */
+export const QUEIJO = `<svg aria-hidden="true" viewBox="0 0 60 18" preserveAspectRatio="xMinYMid slice"><path fill="#1b1c28" d="M0 4h2V2h4V0h54v3h-2v3h-2v4h2v3h2v5H0z"/><path fill="#ffe08a" d="M1 5h2V3h4V1h52v1h-2v3H1z"/><path fill="#ffc83d" d="M1 6h54v5h2v3h2v3H1z"/><path fill="#d98f0a" d="M6 8h5v4H6zM18 11h7v4h-7zM31 7h4v3h-4zM42 10h7v5h-7zM1 16h58v1H1z"/><path fill="#a86a00" d="M6 8h5v1H6zM18 11h7v1h-7zM31 7h4v1h-4zM42 10h7v1h-7z"/></svg>`;
+export const MORDIDA = '<svg aria-hidden="true" class="mordida" viewBox="0 0 3 18" preserveAspectRatio="none"><path fill="#1b1c28" d="M1 0h2v18H0v-3h1v-3H0V9h1V7H0V4h1z"/><path fill="#b9bdc4" d="M2 0h1v18H1v-3h1v-3H1V9h1V7H1V4h1z"/></svg>';
+
 /* `fundo` é o branco dos olhos, por baixo, para a piscada. Cada um fala do seu jeito, mas diz a mesma coisa. */
 export const MASCOTES = {
   rato: { nome: 'Ratinho', desenho: RATO, fundo: 'M6 9h3v3H6zM15 9h3v3h-3z', chegou: 'Voltei! Guardaram queijo?', ola: 'Olá! Arraste um PDF para cá e eu ajudo a dar nome a ele.',
     feito: 'Feito. Se errou, é só desfazer.', fim: 'Estante arrumada! Nenhum “FINAL v3” à vista.', desfeito: 'Nome antigo de volta. Ninguém viu nada.',
-    lendo: 'Lendo… óculos postos, silêncio na sala.', lido: 'Li tudo. Agora dá para procurar palavras dentro do PDF.' },
+    lendo: 'Lendo… óculos postos, silêncio na sala.', lido: 'Li tudo. Agora dá para procurar palavras dentro do PDF.', mordendo: 'Nhac, nhac… roendo só o que sobra.', mordido: 'Nhac! Os originais continuam ao lado, inteiros.' },
   traca: { nome: 'Traça', desenho: TRACA, fundo: 'M7 8h3v3H7zM14 8h3v3h-3z', chegou: 'Cheguei pela lombada. Por onde começamos?', ola: 'Olá! Arraste um PDF para cá. Prometo ler sem morder.',
     feito: 'Feito, e sem furar nenhuma página.', fim: 'Tudo em ordem. Que estante apetitosa!', desfeito: 'Nome antigo de volta, sem uma mordida.',
-    lendo: 'Lendo… e só lendo, prometo.', lido: 'Devorei cada página, no bom sentido. Já dá para procurar palavras.' },
+    lendo: 'Lendo… e só lendo, prometo.', lido: 'Devorei cada página, no bom sentido. Já dá para procurar palavras.', mordendo: 'Mordiscando as imagens. As letras, eu respeito.', mordido: 'Mais leve, e os originais seguem inteiros ao lado.' },
   gallus: { nome: 'Maître Gallus', nota: 'da Legálica', desenho: GALLUS, fundo: 'M6 10h2v3H6zM15 10h2v3h-2z', corFundo: '#f4efe6', chegou: 'Maître Gallus, às ordens. Cocoricó, data venia.', ola: 'Bonjour! Traga os autos: arraste um PDF para cá.',
     feito: 'Deferido. Se houver recurso, é só desfazer.', fim: 'Nada mais havendo a tratar, encerro a sessão.', desfeito: 'Decisão reformada: o nome antigo voltou.',
-    lendo: 'Autos conclusos para leitura. Silêncio no plenário.', lido: 'Autos lidos e transcritos. Pode procurar qualquer palavra.' },
+    lendo: 'Autos conclusos para leitura. Silêncio no plenário.', lido: 'Autos lidos e transcritos. Pode procurar qualquer palavra.', mordendo: 'Reduzindo os autos ao essencial. Um instante.', mordido: 'Autos mais leves. Os originais permanecem ao lado, íntegros.' },
   disco: { nome: 'Disquete', desenho: DISCO, fundo: 'M7 11h2v3H7zM15 11h2v3h-2z', chegou: '1,44 MB de pura disposição. Em que ajudo?', ola: 'Olá! Arraste um PDF para cá. Eu cuido do resto da ficha com você.',
     feito: 'Gravado. Dá para desfazer.', fim: 'Lote completo, sem setor defeituoso.', desfeito: 'Nome antigo restaurado.',
-    lendo: 'Lendo… um setor de cada vez.', lido: 'Leitura completa. Já dá para procurar palavras no PDF.' },
+    lendo: 'Lendo… um setor de cada vez.', lido: 'Leitura completa. Já dá para procurar palavras no PDF.', mordendo: 'Compactando… no meu tempo, tudo cabia em 1,44 MB.', mordido: 'Espaço liberado. Os originais continuam ao lado.' },
   nada: { nome: 'Nenhum' }
 };
 

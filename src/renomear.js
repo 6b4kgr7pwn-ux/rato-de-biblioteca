@@ -209,7 +209,7 @@ pagina.prepara(
   (k, t) => { poe({ [k]: levar(k, atual().f[k], t) }); fala(`Levei para “${rotulo(atual(), k).toLowerCase()}”. Confira.`, true); },
   a => { if (a === atual()) { atualiza(); dica(); } },
   async (a, tem) => {
-    $('soImagem').hidden = true; if (tem || a.de) return;
+    $('soImagem').hidden = true; if (tem || (a.de && !a.compacto)) return;
     await examina(a); if (a !== atual() || !a.exame?.sem_texto) return;
     const copia = arqs.includes(a.copia);
     $('soImagem').hidden = false; $('soImagemTexto').textContent = copia ? 'A cópia com texto está pronta.' : 'Esta página é só imagem.'; $('irOcr').textContent = copia ? 'Ver a cópia' : 'Fazer OCR';

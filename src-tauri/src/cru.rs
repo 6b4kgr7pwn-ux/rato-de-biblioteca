@@ -55,6 +55,7 @@ funcoes! {
     FPDFPage_GetRotation(Ptr) -> c_int;
     FPDFPage_SetRotation(Ptr, c_int);
     FPDFPage_GetAnnotCount(Ptr) -> c_int;
+    FPDFPage_Flatten(Ptr, c_int) -> c_int;
     FPDFPage_GetArtBox(Ptr, *mut c_float, *mut c_float, *mut c_float, *mut c_float) -> c_int;
     FPDFPage_SetArtBox(Ptr, c_float, c_float, c_float, c_float);
     FPDFPage_CountObjects(Ptr) -> c_int;
@@ -82,6 +83,8 @@ funcoes! {
     FPDFText_IsGenerated(Ptr, c_int) -> c_int;
     FPDFText_GetTextObject(Ptr, c_int) -> Ptr;
     FPDFText_GetLooseCharBox(Ptr, c_int, *mut Caixa) -> c_int;
+    FPDFText_GetCharOrigin(Ptr, c_int, *mut c_double, *mut c_double) -> c_int;
+    FPDFText_GetMatrix(Ptr, c_int, *mut Matriz) -> c_int;
     FPDF_DeviceToPage(Ptr, c_int, c_int, c_int, c_int, c_int, c_int, c_int, *mut c_double, *mut c_double) -> c_int;
     FPDFBitmap_CreateEx(c_int, c_int, c_int, Ptr, c_int) -> Ptr;
     FPDFBitmap_FillRect(Ptr, c_int, c_int, c_int, c_int, c_ulong) -> c_int;

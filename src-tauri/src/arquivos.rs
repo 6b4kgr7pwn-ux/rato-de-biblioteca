@@ -35,7 +35,7 @@ pub struct Estado {
     lista: Mutex<Lista>,
     historico: Mutex<Historico>,
     trabalho: Trabalho,
-    /// O arquivo que está em OCR. Um por vez, e ninguém muda o nome dele no meio.
+    /// O arquivo que está em OCR ou em compactação. Um por vez, e ninguém muda o nome dele no meio.
     em_tarefa: Mutex<Option<PathBuf>>,
     parar: AtomicBool,
 }
@@ -244,7 +244,7 @@ impl Estado {
         if tranca(&self.em_tarefa).as_deref() == Some(caminho) {
             return erro(
                 "ocupado",
-                "Este arquivo está em OCR. Espere terminar para mudar o nome dele.",
+                "Este arquivo está em uso por uma tarefa. Espere terminar para mudar o nome dele.",
             );
         }
         Ok(())

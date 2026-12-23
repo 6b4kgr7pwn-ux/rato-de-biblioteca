@@ -167,8 +167,27 @@ pub fn desenhar(
 }
 
 pub fn texto(caminho: &Path, senha: Option<&str>, pagina: i32) -> Resultado<Vec<Palavra>> {
+    abrir(caminho, senha, |doc| palavras(&doc.pages().get(pagina)?))
+}
+
+/// O texto de várias páginas seguidas, com a proporção entre altura e largura de cada uma.
+pub fn textos(
+    caminho: &Path,
+    senha: Option<&str>,
+    paginas: std::ops::Range<i32>,
+) -> Resultado<Vec<(f32, Vec<Palavra>)>> {
     abrir(caminho, senha, |doc| {
-        let p = doc.pages().get(pagina)?;
+        paginas
+            .map(|n| {
+                let p = doc.pages().get(n)?;
+                Ok((p.height().value / p.width().value.max(1.0), palavras(&p)?))
+            })
+            .collect()
+    })
+}
+
+fn palavras(p: &PdfPage) -> Resultado<Vec<Palavra>> {
+    {
         let texto = p.text()?;
         // A conta é feita numa página imaginária de 10.000 pontos de lado, que já considera giro e margens cortadas.
         const LADO: i32 = 10_000;
@@ -239,7 +258,7 @@ pub fn texto(caminho: &Path, senha: Option<&str>, pagina: i32) -> Resultado<Vec<
             nova = false;
         }
         Ok(palavras)
-    })
+    }
 }
 
 #[cfg(test)]

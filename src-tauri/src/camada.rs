@@ -7,8 +7,10 @@
 use crate::acrescimo::{Colheita, Fichas, Mudanca, MARCA};
 use crate::cru::{Acesso, Caixa, Cru, Matriz, Ptr, GRUPO, IMAGEM, INVISIVEL, TEXTO};
 use crate::erro::{erro, Resultado};
+use crate::imagem::Pontos;
 use crate::leitor::{Cores, Figura, Leitura, Palavra};
 use crate::paginas::com_cru;
+use std::any::Any;
 use std::collections::HashSet;
 use std::ffi::{c_int, c_uchar, c_ulong, c_void, CString};
 use std::fs::File;
@@ -45,7 +47,8 @@ pub struct Documento {
     doc: Ptr,
     fonte: Ptr,
     _acesso: Box<Acesso>,
-    _arquivo: Box<File>,
+    /// O arquivo ou os bytes de onde o PDFium lê.
+    _origem: Box<dyn Any>,
 }
 
 // SEGURANÇA: todo uso dos ponteiros passa por `com_cru`, que só deixa entrar uma linha de trabalho por vez.
@@ -80,6 +83,27 @@ unsafe extern "C" fn ler_bloco(quem: Ptr, de: c_ulong, para: *mut c_uchar, n: c_
     #[allow(clippy::useless_conversion)] // no Windows, c_ulong tem 32 bits
     let onde = SeekFrom::Start(u64::from(de));
     (arquivo.seek(onde).is_ok() && arquivo.read_exact(destino).is_ok()) as c_int
+}
+
+/// Um PDF que só existe na memória.
+struct Memoria(Vec<u8>);
+
+unsafe extern "C" fn ler_memoria(quem: Ptr, de: c_ulong, para: *mut c_uchar, n: c_ulong) -> c_int {
+    // SEGURANÇA: `quem` são os bytes guardados no `Documento`, e o PDFium reservou `n` bytes em `para`.
+    let (bytes, destino) = unsafe {
+        (
+            &(*(quem as *const Memoria)).0,
+            std::slice::from_raw_parts_mut(para, n as usize),
+        )
+    };
+    let de = de as usize;
+    match bytes.get(de..de.saturating_add(destino.len())) {
+        Some(b) => {
+            destino.copy_from_slice(b);
+            1
+        }
+        None => 0,
+    }
 }
 
 type Escritor<'a> = &'a mut dyn FnMut(&[u8]) -> io::Result<()>;
@@ -190,6 +214,77 @@ impl<'a> Pagina<'a> {
         saida
     }
 
+    /// O texto da página, palavra por palavra, em pontos dela. Serve para letras deitadas ou de cabeça para baixo.
+    fn palavras(&self) -> Vec<Palavra> {
+        let c = self.0;
+        let mut saida: Vec<Palavra> = vec![];
+        unsafe {
+            let t = Texto(c, (c.FPDFText_LoadPage)(self.1));
+            if t.1.is_null() {
+                return saida;
+            }
+            let mut nova = true;
+            for i in 0..(c.FPDFText_CountChars)(t.1) {
+                let u = (c.FPDFText_GetUnicode)(t.1, i);
+                let letra = char::from_u32(u).unwrap_or(' ');
+                if letra.is_whitespace() || letra.is_control() {
+                    if let Some(p) = saida.last_mut() {
+                        p.fim_da_linha |= matches!(letra, '\r' | '\n');
+                    }
+                    nova = true;
+                    continue;
+                }
+                let (mut x, mut y, mut caixa) = (0.0, 0.0, Caixa::default());
+                if (c.FPDFText_GetCharOrigin)(t.1, i, &mut x, &mut y) == 0
+                    || (c.FPDFText_GetLooseCharBox)(t.1, i, &mut caixa) == 0
+                {
+                    continue;
+                }
+                // Para onde a linha corre. Letra inclinada (itálico) não muda isso.
+                let mut m = Matriz([1.0, 0.0, 0.0, 1.0, 0.0, 0.0]);
+                (c.FPDFText_GetMatrix)(t.1, i, &mut m);
+                let passo = m.0[0].hypot(m.0[1]);
+                let (k, s) = if passo > 0.0 {
+                    (m.0[0] / passo, m.0[1] / passo)
+                } else {
+                    (1.0, 0.0)
+                };
+                let de = [x as f32, y as f32];
+                let [e, topo, d, b] = caixa.0;
+                let cantos = [[e, topo], [d, topo], [e, b], [d, b]];
+                // Até onde a letra vai na direção da leitura, e quanto sobe.
+                let vai = |px: f32, py: f32| {
+                    let v = cantos.map(|p| (p[0] - de[0]) * px + (p[1] - de[1]) * py);
+                    v.into_iter().fold(0.0, f32::max)
+                };
+                let (largura, alto) = (vai(k, s), vai(-s, k).max(1.0));
+                let ate = [de[0] + k * largura, de[1] + s * largura];
+                let junto = saida.last_mut().filter(|p| {
+                    // Continua de onde a anterior parou, na mesma linha.
+                    let (dx, dy) = (de[0] - p.ate[0], de[1] - p.ate[1]);
+                    !nova && (dx * k + dy * s).abs() < alto && (dy * k - dx * s).abs() < alto * 0.5
+                });
+                match junto {
+                    Some(p) => {
+                        p.texto.push(letra);
+                        p.ate = ate;
+                        p.alto = p.alto.max(alto);
+                    }
+                    None => saida.push(Palavra {
+                        texto: letra.into(),
+                        fim_da_linha: false,
+                        de,
+                        ate,
+                        alto,
+                        certeza: 100.0,
+                    }),
+                }
+                nova = false;
+            }
+        }
+        saida
+    }
+
     /// Parte da página coberta por imagens, de 0 a 1.
     fn imagens(&self) -> f64 {
         let c = self.0;
@@ -249,11 +344,11 @@ impl<'a> Pagina<'a> {
     }
 
     fn desenhar(&self, w: usize, h: usize) -> Resultado<Vec<u8>> {
-        self.desenhar_em(w, h, 1)
+        self.desenhar_em(w, h, 1, false)
     }
 
-    /// `canais`: 1 para tons de cinza, 4 para azul, verde, vermelho e um byte sem uso.
-    fn desenhar_em(&self, w: usize, h: usize, canais: usize) -> Resultado<Vec<u8>> {
+    /// `canais`: 1 para tons de cinza, 4 para azul, verde, vermelho e um byte sem uso. `notas`: também grifos e carimbos.
+    fn desenhar_em(&self, w: usize, h: usize, canais: usize, notas: bool) -> Resultado<Vec<u8>> {
         let c = self.0;
         let mut pontos = vec![255u8; w * h * canais];
         // SEGURANÇA: a figura tem w x h x canais bytes (formatos 1 e 3 do PDFium) e vive até o fim do desenho.
@@ -269,7 +364,8 @@ impl<'a> Pagina<'a> {
                 return erro("memoria", "Faltou memória para desenhar a página.");
             }
             (c.FPDFBitmap_FillRect)(b, 0, 0, w as c_int, h as c_int, 0xFFFF_FFFF);
-            (c.FPDF_RenderPageBitmap)(b, self.1, 0, 0, w as c_int, h as c_int, 0, 0);
+            let jeito = c_int::from(notas); // FPDF_ANNOT
+            (c.FPDF_RenderPageBitmap)(b, self.1, 0, 0, w as c_int, h as c_int, 0, jeito);
             (c.FPDFBitmap_Destroy)(b);
         }
         Ok(pontos)
@@ -376,14 +472,29 @@ impl Documento {
             return erro("grande", "Este arquivo é grande demais para o app abrir.");
         }
         let mut arquivo = Box::new(arquivo);
-        let mut acesso = Box::new(Acesso {
+        let acesso = Acesso {
             tamanho: tamanho as c_ulong,
             ler: ler_bloco,
             quem: &mut *arquivo as *mut File as Ptr,
-        });
+        };
+        Self::carregar(acesso, arquivo, senha)
+    }
+
+    pub fn da_memoria(bytes: Vec<u8>) -> Resultado<Self> {
+        let mut bytes = Box::new(Memoria(bytes));
+        let acesso = Acesso {
+            tamanho: bytes.0.len() as c_ulong,
+            ler: ler_memoria,
+            quem: &mut *bytes as *mut Memoria as Ptr,
+        };
+        Self::carregar(acesso, bytes, None)
+    }
+
+    fn carregar(acesso: Acesso, origem: Box<dyn Any>, senha: Option<&str>) -> Resultado<Self> {
+        let mut acesso = Box::new(acesso);
         let senha = senha.and_then(|s| CString::new(s).ok());
         com_cru(|c| {
-            // SEGURANÇA: `acesso` e `arquivo` ficam no `Documento` e só são soltos depois de fechá-lo.
+            // SEGURANÇA: `acesso` e `origem` ficam no `Documento` e só são soltos depois de fechá-lo.
             let doc = unsafe {
                 (c.FPDF_LoadCustomDocument)(
                     &mut *acesso,
@@ -407,7 +518,7 @@ impl Documento {
                 doc,
                 fonte: null_mut(),
                 _acesso: acesso,
-                _arquivo: arquivo,
+                _origem: origem,
             })
         })
     }
@@ -432,6 +543,10 @@ impl Documento {
             let p = Pagina::abrir(c, self.doc, n)?;
             Ok(p.situacao(&p.letras()))
         })
+    }
+
+    pub fn quantas_letras(&self, n: i32) -> Resultado<usize> {
+        com_cru(|c| Ok(Pagina::abrir(c, self.doc, n)?.letras().len()))
     }
 
     /// Decide se a página precisa de OCR e, se precisar, desenha-a. Sem `pular`, a camada de um OCR antigo é tirada antes.
@@ -495,9 +610,70 @@ impl Documento {
         })
     }
 
+    /// A página como se vê, com grifos e carimbos. Um byte por ponto em cinza ou três em cores.
+    pub fn retrato(&self, n: i32, w: usize, h: usize, cinza: bool) -> Resultado<Pontos> {
+        let canais = if cinza { 1 } else { 4 };
+        let mut dados =
+            com_cru(|c| Pagina::abrir(c, self.doc, n)?.desenhar_em(w, h, canais, true))?;
+        if !cinza {
+            dados = dados
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .flat_map(|p| [p[2], p[1], p[0]])
+                .collect();
+        }
+        Ok(Pontos {
+            w,
+            h,
+            canais: canais.min(3),
+            dados,
+        })
+    }
+
+    /// Largura e altura da página, em pontos, como se vê: já com o giro e as margens cortadas.
+    pub fn tamanho(&self, n: i32) -> Resultado<(f64, f64)> {
+        com_cru(|c| Ok(Pagina::abrir(c, self.doc, n)?.tamanho()))
+    }
+
+    /// Para achatar uma página: a conta que põe a imagem no lugar e as instruções que escrevem, invisível, o texto dela.
+    pub fn achatada(&self, n: i32) -> Resultado<([f32; 6], Vec<u8>)> {
+        com_cru(|c| {
+            let mut p = Pagina::abrir(c, self.doc, n)?;
+            // O que foi preenchido num formulário também é texto da página. Isto só muda o documento aberto na memória.
+            // SEGURANÇA: a página está aberta, e abre-se de novo para ver o que mudou.
+            if unsafe { (c.FPDFPage_GetAnnotCount)(p.1) > 0 && (c.FPDFPage_Flatten)(p.1, 0) == 1 } {
+                drop(p);
+                p = Pagina::abrir(c, self.doc, n)?;
+            }
+            // De uma figura de 1000 x 1000 para o quadrado de lado 1 em que o PDF desenha as imagens, com a base embaixo.
+            let Matriz([a, b, cc, d, e, f]) = p.para_pagina(1000, 1000);
+            let k = 1000.0;
+            let lugar = [a * k, b * k, -cc * k, -d * k, e + cc * k, f + d * k];
+            let tela = Tela {
+                figura: Figura {
+                    w: 0,
+                    h: 0,
+                    dpi: 72,
+                    cinza: vec![],
+                },
+                para_pagina: Matriz([1.0, 0.0, 0.0, 1.0, 0.0, 0.0]),
+                giro: 0,
+                anotada: false,
+                ocupado: vec![],
+            };
+            let lido = Leitura {
+                palavras: p.palavras(),
+                ..Leitura::default()
+            };
+            let texto = tela.mudanca(n, &lido, false).map_or(vec![], |m| m.texto);
+            Ok((lugar, texto))
+        })
+    }
+
     /// A página de novo, em cores, para a leitura das difíceis.
     pub fn cores(&self, n: i32, w: usize, h: usize) -> Resultado<Cores> {
-        let pontos = com_cru(|c| Pagina::abrir(c, self.doc, n)?.desenhar_em(w, h, 4))?;
+        let pontos = com_cru(|c| Pagina::abrir(c, self.doc, n)?.desenhar_em(w, h, 4, false))?;
         let pontos = pontos.as_chunks::<4>().0;
         Ok(Cores {
             vermelho: pontos.iter().map(|p| p[2]).collect(),

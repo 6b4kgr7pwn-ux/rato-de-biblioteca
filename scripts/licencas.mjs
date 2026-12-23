@@ -1,7 +1,7 @@
 // Regra 7: só licenças permissivas entre as bibliotecas que entram no app. Falha se aparecer outra.
 import { execFileSync } from 'node:child_process';
 
-const ACEITAS = new Set(['MIT', 'MIT-0', 'Apache-2.0', 'Apache-2.0 WITH LLVM-exception', 'BSD-1-Clause', 'BSD-2-Clause', 'BSD-3-Clause', 'MPL-2.0', 'ISC', 'Zlib', '0BSD', 'BSL-1.0', 'CC0-1.0', 'Unlicense', 'Unicode-3.0', 'Unicode-DFS-2016']);
+const ACEITAS = new Set(['MIT', 'MIT-0', 'Apache-2.0', 'Apache-2.0 WITH LLVM-exception', 'BSD-1-Clause', 'BSD-2-Clause', 'BSD-3-Clause', 'MPL-2.0', 'ISC', 'Zlib', '0BSD', 'BSL-1.0', 'CC0-1.0', 'Unlicense', 'Unicode-3.0', 'Unicode-DFS-2016', 'IJG']);
 const serve = l => { // "A OR B" basta uma; "A AND B" exige todas
   const s = l.replace(/\//g, ' OR ').trim();
   const topo = sep => { const r = []; let n = 0, i = 0; for (let j = 0; j < s.length; j++) { if (s[j] === '(') n++; if (s[j] === ')') n--; if (!n && s.startsWith(sep, j)) { r.push(s.slice(i, j)); i = j + sep.length; } } return [...r, s.slice(i)]; };

@@ -35,7 +35,7 @@ test('nenhum arquivo fictício vai dentro do app', () => {
 });
 test('a tela só chama o que o Rust oferece, e só usa elementos que existem', () => {
   const js = arquivos.filter(f => f.endsWith('.js')).map(f => le('src', f)).join('\n'), rust = le('src-tauri', 'src', 'main.rs');
-  const pedidos = new Set([...js.matchAll(/chama\('(\w+)'/g)].map(m => m[1])), oferta = new Set([...rust.matchAll(/^ +(?:arquivos|ocr)::(\w+),/gm)].map(m => m[1]));
+  const pedidos = new Set([...js.matchAll(/chama\('(\w+)'/g)].map(m => m[1])), oferta = new Set([...rust.matchAll(/^ +(?:arquivos|ocr|compactar|exportar)::(\w+),/gm)].map(m => m[1]));
   ok(pedidos.size > 10); for (const p of pedidos) ok(oferta.has(p), p); for (const o of oferta) ok(pedidos.has(o), 'sem uso: ' + o);
   const ids = new Set([...(le('src', 'index.html') + js).matchAll(/\sid="([\w-]+)"/g)].map(m => m[1]));
   for (const [, id] of js.matchAll(/\$\('([\w-]+)'\)/g)) ok(ids.has(id), id);

@@ -82,7 +82,7 @@ for (const [ok, t] of JSON.parse(await js(`JSON.stringify(roteiro.r)`))) confere
 const novos = await parte('renomeia'); await foto('renomeados');
 if (novos) { conferirNovos(antes, retrato(pdfs), JSON.parse(novos), confere); await parte('desfaz'); conferirVolta(antes, retrato(pdfs), confere); }
 await js(`roteiro.r.length = 0`);
-if (await parte('ocr')) { await foto('copia'); conferirOcr(fotos, homedir(), confere); await js(`document.getElementById('t-ocr').click()`); await espera(400); await foto('ocr-pronto'); }
+if (await parte('ocr')) { await foto('copia'); if (await parte('compactar')) { await foto('compactar-pronto'); conferirOcr(fotos, homedir(), confere); } await js(`document.getElementById('t-ocr').click()`); await espera(400); await foto('ocr-pronto'); }
 for (const [ok, t] of JSON.parse(await js(`JSON.stringify(roteiro.r)`))) confere(ok, t);
 for (const m of ['traca', 'gallus', 'disco', 'rato']) { await js(`document.querySelector('[data-m=${m}]').click()`); confere(await js(`document.querySelector('[data-m=${m}]').getAttribute('aria-pressed') === 'true' && !!document.querySelector('#boneco svg')`), 'assistente ' + m); }
 for (const [botao, quer] of [['maximizar', 'maximizada'], ['maximizar', 'normal'], ['minimizar', 'minimizada']]) {

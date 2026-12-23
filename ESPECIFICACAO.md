@@ -130,23 +130,27 @@ Processar página a página, sem carregar o documento inteiro. Usar no máximo o
 
 ## 6. Compactar
 
-**Níveis.** Leve: imagens até 300 dpi, qualidade JPEG 80. Recomendada: 200 dpi, 60. Extrema: 120 dpi, 40. Ajustar depois de testar com PDFs reais.
+**Níveis.** Leve: imagens até 300 dpi, qualidade JPEG 80. Recomendada: 200 dpi, 60. Extrema: 120 dpi, 40. Conferidos em 23/12/2026 com páginas inventadas, uma delas com aspecto de livro gasto: Recomendada continua bem nítida e deixa o arquivo com cerca de 25% a 40% do tamanho; Extrema é mais suave, legível, e fica entre 10% e 20%. Falta conferir com escaneamentos reais.
 
-**Texto nativo não vira imagem.** Em PDF gerado por editor de texto, reduzir só as imagens internas e reescrever a estrutura. Se o resultado ficar maior que o original, descartar e avisar.
+**Texto nativo não vira imagem.** Só as imagens são refeitas, e a estrutura é reescrita sem peças repetidas ou sem uso. Uma imagem só é trocada se ficar ao menos 10% menor. Se o resultado não ficar menor que o original, não nasce cópia, e a tela avisa. Exceção: quando a pessoa pede DPI igual, achatar ou outra cor, a cópia é entregue mesmo maior, e a tela diz que cresceu.
 
-**DPI uniforme.** Dois modos:
-- *Imagens no mesmo DPI* (padrão): as páginas escaneadas saem todas na resolução escolhida. Páginas de texto nativo continuam como texto.
-- *Achatar tudo*: cada página vira imagem na resolução escolhida, com a camada de texto preservada. É o comportamento de uma impressora e o que alguns sistemas de protocolo aceitam melhor.
+**DPI uniforme.** Por padrão, cada página fica na resolução que tem ou baixa para a do nível, porque aumentar só engorda o arquivo. Duas opções mudam isso:
+- *Todas no mesmo DPI*: as páginas escaneadas saem todas na resolução escolhida (150, 200, 300 ou 400). Páginas de texto nativo continuam como texto, e figuras no meio delas só diminuem.
+- *Achatar*: cada página vira imagem na resolução escolhida, com a camada de texto preservada, inclusive o que foi preenchido em formulário. Links continuam funcionando. É o comportamento de uma impressora e o que alguns sistemas de protocolo aceitam melhor.
 
-Aumentar DPI não recupera nitidez. Se a origem tiver resolução menor que a pedida, dizer isso.
+Aumentar DPI não recupera nitidez. Se a origem tiver resolução menor que a pedida, a tela diz isso.
 
-**Cor.** Colorido, tons de cinza ou preto e branco (CCITT G4). Avisar que preto e branco prejudica fotografia e carimbo claro.
+**Cor.** Como no original, tons de cinza ou preto e branco (CCITT G4). Avisar que preto e branco prejudica fotografia e carimbo claro, e que, sem achatar, letras e traços nativos ficam como estão.
 
-**Teto em MB.** Tentar uma escada de qualidade e, depois, de DPI, e parar na primeira combinação que couber. Se nenhuma couber, entregar a menor, dizer que não coube e sugerir o próximo passo. Contar 1 MB como 1.000.000 bytes, a leitura mais segura para limite de tribunal.
+**Teto em MB.** Tentar uma escada de qualidade (75, 60, 45, 32) e, depois, de DPI (200, 150, 120), e parar na primeira combinação que couber. Se já couber sem mexer em nada, não criar cópia. Se nenhuma couber, entregar a menor, dizer que não coube e sugerir o próximo passo. Contar 1 MB como 1.000.000 bytes, a leitura mais segura para limite de tribunal.
+
+**Previsão.** "Depois, estimado" sai de verdade: o app refaz algumas imagens do começo, do meio e do fim e calcula o resto. Nos PDFs de prova, errou cerca de 2% em páginas escaneadas e até 11% ao achatar.
+
+**Conferência.** Antes de entregar, o app abre a cópia e compara com o original o número de páginas, o tamanho delas, o aspecto e a quantidade de letras. Se algo destoar, descarta a cópia e avisa.
 
 **Perfis de protocolo.** Salvos pela pessoa, com nome livre. Não embutir limites de tribunais: variam por órgão e por sistema, e mudam. Exemplo da variação: um ato normativo do TJRJ de 2013 falava em 200 dpi, preto e branco e 6 MB; a Portaria TSE 886/2017 fixou 10 MB para PDF. Nenhum dos dois deve ser tratado como vigente sem conferência.
 
-**Exportar em .md.** Pedido do dono em 23/12/2026: um botão "Exportar em .md" no canto da tela de Compactar. Grava o texto do PDF num arquivo Markdown ao lado do original, com o mesmo nome, sem substituir nada. Se houver página sem texto, dizer quais são e oferecer o OCR.
+**Exportar em .md.** Pedido do dono em 23/12/2026: um botão "Exportar em .md" no canto da tela de Compactar. Grava o texto do PDF num arquivo Markdown ao lado do original, com o mesmo nome, sem substituir nada. As linhas voltam a ser parágrafos, a palavra partida por hífen se junta, e cada página é marcada como *[página 12]*, para dar para citar. Título só é reconhecido em texto nativo, pelo tamanho da letra. Serve também para PDF assinado, porque só lê. Se houver página sem texto, dizer quais são e oferecer o OCR.
 
 ## 7. Arquivos no computador
 
@@ -190,7 +194,7 @@ Não usar logotipo, ícones, sons nem personagens da Microsoft.
 
 > Desenvolvido por **Bernardo Accioli**. A leitura foi ajustada e testada com documentos brasileiros, como diplomas, carteiras de identidade e livros antigos. O Rato de Biblioteca é gratuito, de código aberto (licença MIT) e funciona sem internet. Utiliza componentes de código aberto, incluindo Tesseract OCR, Leptonica, PaddleOCR (PP-OCRv5), PDFium e Tauri, além das letras Archivo e Pixelify Sans, distribuídos sob suas respectivas licenças. **Ver licenças**
 
-O nome abre um e-mail para o dono; confirmar com ele o endereço antes de gravar, porque ficará público. "Ver licenças" abre `LICENCAS.md` completo, com o texto de cada uma, dentro do app. Fechar a lista só no fim, com todas as peças definidas (a etapa 4 acrescenta algumas).
+O nome abre um e-mail para o dono; confirmar com ele o endereço antes de gravar, porque ficará público. "Ver licenças" abre `LICENCAS.md` completo, com o texto de cada uma, dentro do app. Fechar a lista só no fim, com todas as peças definidas (a etapa 4 acrescentou lopdf, jpeg-encoder, zune-jpeg, fax e memmap2). A licença do Independent JPEG Group exige a frase "this software is based in part on the work of the Independent JPEG Group" na documentação; em português, ela já está na aba Info.
 
 ## 11. Etapas
 

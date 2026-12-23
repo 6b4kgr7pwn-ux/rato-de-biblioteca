@@ -24,6 +24,9 @@ export function conferirOcr(fotos, pessoal, confere) {
     confere(readFileSync(foto).equals(original), n + ': o original ficou intacto');
     confere(existsSync(copia) && readFileSync(copia).subarray(0, original.length).equals(original) && readFileSync(copia).length < original.length * 1.5, n + ': a cópia “(OCR)” está ao lado, com as imagens originais');
   }
+  const foto = fotos[0], leve = foto.replace('.pdf', ' (compactado).pdf'), md = foto.replace('.pdf', ' (OCR).md');
+  confere(existsSync(leve) && readFileSync(leve).length < readFileSync(foto).length, 'a cópia “(compactado)” está ao lado e é menor: ' + (existsSync(leve) ? `${readFileSync(foto).length} para ${readFileSync(leve).length} bytes` : 'não existe'));
+  confere(existsSync(md) && /\*\[página 1\]\*/.test(readFileSync(md, 'utf8')) && /Ulpiano Roedor/.test(readFileSync(md, 'utf8')) && !existsSync(foto.replace('.pdf', '.md')), 'o .md está ao lado da cópia com texto, e só dela');
   confere(!existsSync(temp) || !readdirSync(temp).length, 'nada ficou em Temporários');
 }
 export function conferirVolta(antes, depois, confere) { confere(JSON.stringify([...antes]) === JSON.stringify([...depois]), 'os 20 nomes antigos voltaram, com o conteúdo intacto'); }

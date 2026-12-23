@@ -127,7 +127,52 @@
         </div>
       </section>
       <section class="folha" role="tabpanel" id="compactar" aria-labelledby="t-compactar" hidden>
-        <div class="vazio"><h2>Compactar</h2><p>Deixa o PDF mais leve, em três níveis ou até um teto em MB.<br>O original fica intacto, e o novo aparece ao lado.</p><p class="etapa fundo">Em construção: esta parte ainda não funciona</p></div>
+        <div class="vazio" id="vazioComp">
+          <div class="soltar">
+            <svg class="folhas" viewBox="0 0 22 18" aria-hidden="true"><path fill="#14161c" d="M0 1h10v1h1v1h1v14H0zM15 8h5v1h1v8h-7V8z"/><path fill="#fffef8" d="M1 2h8v2h2v12H1zM15 9h4v2h1v5h-5z"/><path fill="#80858f" d="M3 6h5v1H3zM3 8h6v1H3zM3 10h6v1H3zM16 12h3v1h-3z"/><path fill="#ffc83d" d="M3 12h6v3H3zM16 14h3v1h-3z"/></svg>
+            <h2>Arraste PDFs pesados para cá</h2>
+            <div class="linha meio"><button type="button" class="agir" id="escolherComp">Escolher PDFs</button><button type="button" id="escolherPastaComp">Escolher uma pasta</button></div>
+          </div>
+          <ol class="como">
+            <li><b>Escolha</b> os PDFs que quer deixar mais leves.</li>
+            <li><b>Diga quanto</b> compactar, ou o tamanho máximo em MB.</li>
+            <li><b>Pronto.</b> A cópia leve aparece ao lado do original, que fica intacto. O texto continua texto.</li>
+          </ol>
+        </div>
+
+        <div class="leitura" id="aperto" hidden>
+          <div class="coluna">
+            <div class="balanca">
+              <p>Agora<b id="mbAntes"></b></p>
+              <div class="queijo" aria-hidden="true"><div id="peca"></div><div id="roedor"></div></div>
+              <p><span id="rotuloDepois">Depois, estimado</span><b id="mbDepois"></b></p>
+            </div>
+            <div class="linha entre"><label class="op"><input type="checkbox" id="compTodos" aria-label="Marcar todos"><span id="compQuantos"></span></label><button type="button" class="miudo" id="juntarComp">Adicionar PDFs</button></div>
+            <ul class="lista fundo" id="compFilas" aria-label="Arquivos para compactar"></ul>
+          </div>
+          <div class="modo" id="modoComp">
+            <fieldset><legend>Quanto compactar</legend><div id="niveis"></div>
+              <label class="op"><input type="radio" name="nivel" value="teto"><span>Caber em até</span><input type="number" id="teto" class="curto" min="0.5" max="200" step="0.5" aria-label="Limite em MB por arquivo"><span>MB cada um</span></label></fieldset>
+            <fieldset><legend>Páginas escaneadas</legend>
+              <label class="op"><input type="checkbox" id="uniforme"><span class="mola">Todas no mesmo DPI</span><select id="dpi" class="curto" aria-label="DPI"></select></label>
+              <label class="op"><input type="checkbox" id="achatar"><span>Achatar: cada página vira imagem</span></label>
+              <label class="op"><span class="mola">Cor</span><select id="cor" class="medio"><option value="original">Como no original</option><option value="cinza">Tons de cinza</option><option value="pb">Preto e branco</option></select></label>
+              <p class="menor" id="notaComp" hidden></p></fieldset>
+            <fieldset><legend>Perfis de protocolo</legend>
+              <div class="linha"><select id="perfil" class="mola" aria-label="Perfil salvo"></select><button type="button" class="miudo" id="salvarPerfil">Salvar atual</button><button type="button" class="miudo" id="apagarPerfil" hidden>Apagar</button></div>
+              <p class="menor">O limite de cada tribunal muda. Guarde aqui os que você conferiu.</p></fieldset>
+          </div>
+          <div class="saida fundo">
+            <div class="linha">
+              <button type="button" class="miudo" id="expMd">Exportar em .md</button>
+              <p id="compTexto" class="mola"></p>
+              <button type="button" id="compParar" hidden>Cancelar</button>
+              <button type="button" id="compIr" class="agir">Compactar</button>
+              <button type="button" id="compNomear" class="agir" hidden></button>
+            </div>
+            <div class="prog" id="compBarra" role="progressbar" aria-label="Andamento" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden><i></i></div>
+          </div>
+        </div>
       </section>
 
       <section class="folha info" role="tabpanel" id="info" aria-labelledby="t-info" hidden>
@@ -137,7 +182,7 @@
         <h2>Para apagar tudo</h2>
         <ol id="passos"></ol>
         <h2>Sem internet</h2>
-        <p>O app não tem permissão de rede: não envia, não baixa e não procura atualização. As páginas são desenhadas pelo PDFium, o OCR é feito pelo Tesseract, pela Leptonica e, nas páginas difíceis, pelo PP-OCRv5, do PaddleOCR, e as letras da tela são Archivo e Pixelify Sans, todos de código aberto. <span class="so-mac">Nas páginas difíceis, o leitor de texto do próprio macOS também ajuda, sem sair do computador.</span></p>
+        <p>O app não tem permissão de rede: não envia, não baixa e não procura atualização. As páginas são desenhadas pelo PDFium, o OCR é feito pelo Tesseract, pela Leptonica e, nas páginas difíceis, pelo PP-OCRv5, do PaddleOCR, e as letras da tela são Archivo e Pixelify Sans, todos de código aberto. A compactação usa, em parte, o trabalho do Independent JPEG Group. <span class="so-mac">Nas páginas difíceis, o leitor de texto do próprio macOS também ajuda, sem sair do computador.</span></p>
       </section>
 
       <section class="folha" role="tabpanel" id="ajustes" aria-labelledby="t-ajustes" hidden>
