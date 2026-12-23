@@ -9,6 +9,7 @@ use serde::Serialize;
 use std::collections::BTreeMap;
 use std::fs::{self, Metadata};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{mpsc, Mutex, MutexGuard};
 use tauri::{AppHandle, Emitter, Manager, State, WebviewWindow};
 
@@ -34,6 +35,17 @@ pub struct Estado {
     lista: Mutex<Lista>,
     historico: Mutex<Historico>,
     trabalho: Trabalho,
+    /// O arquivo que está em OCR. Um por vez, e ninguém muda o nome dele no meio.
+    em_tarefa: Mutex<Option<PathBuf>>,
+    parar: AtomicBool,
+}
+
+/// Enquanto existe, há uma tarefa em andamento.
+pub struct Tarefa<'a>(&'a Estado);
+impl Drop for Tarefa<'_> {
+    fn drop(&mut self) {
+        *tranca(&self.0.em_tarefa) = None;
+    }
 }
 
 #[derive(Serialize, Clone, Debug)]
@@ -73,7 +85,7 @@ pub struct Desfeito {
     arquivo: Option<u32>,
 }
 
-fn tranca<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
+pub fn tranca<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
 }
 
@@ -155,6 +167,8 @@ impl Estado {
             lista: Mutex::default(),
             historico: Mutex::new(Historico::abrir(trabalho.clone())),
             trabalho,
+            em_tarefa: Mutex::default(),
+            parar: AtomicBool::new(false),
         }
     }
 
@@ -192,7 +206,61 @@ impl Estado {
         r
     }
 
-    fn caminho(&self, id: u32) -> Resultado<(PathBuf, Option<String>)> {
+    pub fn ocupar(&self, caminho: &Path) -> Resultado<Tarefa<'_>> {
+        let mut t = tranca(&self.em_tarefa);
+        if t.is_some() {
+            return erro("ocupado", "Já há uma tarefa em andamento.");
+        }
+        *t = Some(caminho.to_path_buf());
+        self.parar.store(false, Ordering::Relaxed);
+        Ok(Tarefa(self))
+    }
+
+    pub fn ocupado(&self) -> bool {
+        tranca(&self.em_tarefa).is_some()
+    }
+
+    pub fn parar(&self) -> &AtomicBool {
+        &self.parar
+    }
+
+    /// Pede para parar e espera a limpeza dos provisórios, por alguns segundos no máximo.
+    pub fn encerrar(&self) {
+        self.parar.store(true, Ordering::Relaxed);
+        for _ in 0..100 {
+            if !self.ocupado() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(50));
+        }
+    }
+
+    pub fn temporarios(&self) -> PathBuf {
+        self.trabalho.temporarios()
+    }
+
+    fn livre(&self, caminho: &Path) -> Resultado<()> {
+        if tranca(&self.em_tarefa).as_deref() == Some(caminho) {
+            return erro(
+                "ocupado",
+                "Este arquivo está em OCR. Espere terminar para mudar o nome dele.",
+            );
+        }
+        Ok(())
+    }
+
+    /// Põe na lista o resultado de uma tarefa. A senha do original também abre a cópia.
+    pub fn incluir_resultado(&self, original: u32, caminho: PathBuf) -> Option<Arquivo> {
+        let mut l = tranca(&self.lista);
+        let mut r = Recebidos::default();
+        l.incluir(vec![caminho], &mut r);
+        let novo = r.novos.pop()?;
+        let senha = l.itens.get(&original).and_then(|i| i.senha.clone());
+        l.itens.get_mut(&novo.id)?.senha = senha;
+        Some(novo)
+    }
+
+    pub fn caminho(&self, id: u32) -> Resultado<(PathBuf, Option<String>)> {
         match tranca(&self.lista).itens.get(&id) {
             Some(i) => Ok((i.caminho.clone(), i.senha.clone())),
             None => erro("sumiu", "Esse arquivo não está mais na lista."),
@@ -201,6 +269,7 @@ impl Estado {
 
     fn renomear(&self, id: u32, novo: &str) -> Resultado<Entrada> {
         let (atual, _) = self.caminho(id)?;
+        self.livre(&atual)?;
         let e = tranca(&self.historico).renomear(&atual, novo)?;
         if let Some(i) = tranca(&self.lista).itens.get_mut(&id) {
             i.caminho = e.pasta.join(&e.para);
@@ -209,6 +278,10 @@ impl Estado {
     }
 
     fn desfazer(&self, id: u64) -> Resultado<Desfeito> {
+        let antes = tranca(&self.historico).recentes(usize::MAX);
+        if let Some(e) = antes.iter().find(|e| e.id == id) {
+            self.livre(&e.pasta.join(&e.para))?;
+        }
         let e = tranca(&self.historico).desfazer(id)?;
         let agora = e.pasta.join(&e.para);
         let mut l = tranca(&self.lista);
@@ -417,6 +490,29 @@ pub fn abrir_pasta(estado: State<Estado>) -> Resultado<()> {
     Ok(())
 }
 
+/// Mostra um arquivo da lista, já escolhido, no Finder ou no Explorador.
+#[tauri::command(async)]
+pub fn mostrar(estado: State<Estado>, id: u32) -> Resultado<()> {
+    let (c, _) = estado.caminho(id)?;
+    if !c.exists() {
+        return erro("sumiu", "O arquivo não está mais nessa pasta.");
+    }
+    #[cfg(target_os = "macos")]
+    std::process::Command::new("/usr/bin/open")
+        .arg("-R")
+        .arg(&c)
+        .spawn()?;
+    // O Explorador só entende as aspas depois da vírgula. Nome de arquivo no Windows não pode ter aspas.
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        std::process::Command::new("explorer.exe")
+            .raw_arg(format!("/select,\"{}\"", c.display()))
+            .spawn()?;
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod testes {
     use super::*;
@@ -482,6 +578,26 @@ mod testes {
         assert_eq!(e.desfazer(feito.id).unwrap().arquivo, Some(id));
         assert_eq!(e.caminho(id).unwrap().0, p.0.join("a.pdf"));
         assert_eq!(e.renomear(99, "b.pdf").unwrap_err().codigo, "sumiu");
+    }
+
+    #[test]
+    fn arquivo_em_tarefa_nao_muda_de_nome() {
+        let p = Pasta::nova("tarefa");
+        p.arquivo("a.pdf", "x");
+        p.arquivo("b.pdf", "x");
+        let e = Estado::novo(&p.0.join("pessoal"));
+        let ids = e.receber(vec![p.0.join("a.pdf"), p.0.join("b.pdf")]).novos;
+        let feito = e.renomear(ids[0].id, "z.pdf").unwrap();
+        let t = e.ocupar(&p.0.join("z.pdf")).unwrap();
+        assert!(e.ocupado() && e.ocupar(&p.0.join("b.pdf")).is_err());
+        assert_eq!(
+            e.renomear(ids[0].id, "y.pdf").unwrap_err().codigo,
+            "ocupado"
+        );
+        assert_eq!(e.desfazer(feito.id).err().unwrap().codigo, "ocupado");
+        assert!(e.renomear(ids[1].id, "c.pdf").is_ok(), "os outros, sim");
+        drop(t);
+        assert!(!e.ocupado() && e.desfazer(feito.id).is_ok());
     }
 
     #[test]

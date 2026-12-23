@@ -2,6 +2,8 @@
 import { $, aj, avisa, esc, fala, plural } from './comum.js';
 import { chama, janela, ouve } from './ponte.js';
 import { MASCOTES, pinta } from './mascotes.js';
+import { receber } from './lista.js';
+import * as ocr from './ocr.js';
 import * as renomear from './renomear.js';
 
 /* ---------- Janela ---------- */
@@ -14,19 +16,24 @@ addEventListener('contextmenu', e => { if (!e.target.closest('input,textarea')) 
 
 /* ---------- Abas ---------- */
 const ABAS = ['renomear', 'ocr', 'compactar', 'info', 'ajustes'];
-const DICAS = { ocr: 'Página fotografada vai virar texto que se pode buscar e copiar.', compactar: 'Você dirá o teto em MB, e eu procuro a melhor qualidade que cabe nele.', info: 'Aqui está tudo o que eu guardo, e como apagar.', ajustes: 'Escolha quem fica aqui com você. Eu não me ofendo.' };
+const DICAS = { compactar: 'Esta parte ainda não funciona. Você dirá o teto em MB, e eu procurarei a melhor qualidade que cabe nele.', info: 'Aqui está tudo o que eu guardo, e como apagar.', ajustes: 'Escolha quem fica aqui com você. Eu não me ofendo.' };
 let aba = 'renomear';
 function abrir(a, foco) {
   aba = a;
   for (const k of ABAS) { const t = $('t-' + k), on = k === a; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; $(k).hidden = !on; if (on && foco) t.focus(); }
-  if (a === 'renomear') renomear.dica(); else fala(DICAS[a]);
+  ocr.mostra(a === 'ocr'); ponto = 0;
+  if (a === 'renomear') renomear.mostra(); else fala(a === 'ocr' ? ocr.dicas()[0] : DICAS[a]);
   if (a === 'info') info();
 }
 $('abas').onclick = e => { const b = e.target.closest('[role=tab]'); if (b) abrir(b.id.slice(2)); };
 $('abas').onkeydown = e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); abrir(ABAS[(ABAS.indexOf(aba) + d + ABAS.length) % ABAS.length], true); } };
 
 /* ---------- Assistente ---------- */
-$('boneco').onclick = () => aba === 'renomear' ? renomear.dica(true) : fala(DICAS[aba], true);
+let ponto = 0;
+$('boneco').onclick = () => { if (aba === 'renomear') return renomear.dica(true); const d = aba === 'ocr' ? ocr.dicas() : [DICAS[aba]]; ponto = (ponto + 1) % d.length; fala(d[ponto], true); };
+/** Os atalhos de uma aba para a outra levam o arquivo junto. */
+function ir(para, a) { if (para === 'ocr') ocr.so(a); abrir(para); if (para === 'renomear') renomear.abre(a); }
+ocr.prepara(ir); renomear.prepara(ir);
 function mascote() {
   const m = MASCOTES[aj.mascote];
   document.body.classList.toggle('sem-boneco', !m.desenho);
@@ -49,6 +56,8 @@ function aplicaAjustes(g) {
   if (g.mascote in MASCOTES) aj.mascote = g.mascote;
   if (g.modelo in ABNT.MODELOS) aj.modelo = g.modelo;
   if (typeof g.compostos === 'string') aj.compostos = g.compostos;
+  if (Array.isArray(g.idiomas)) aj.idiomas = Object.keys(ocr.IDIOMAS).filter(k => g.idiomas.includes(k));
+  for (const k of ['pular', 'endireitar']) if (typeof g[k] === 'boolean') aj[k] = g[k];
   for (const k of ['limiteNome', 'maxAutores']) if (Number.isFinite(g[k])) aj[k] = Math.min(+$(k).max, Math.max(+$(k).min, Math.round(g[k])));
 }
 
@@ -70,8 +79,8 @@ $('verAntigas2').onclick = async () => { await renomear.antigas(); info(); };
 
 /* ---------- Abertura ---------- */
 ouve('arrasto', dentro => { $('solte').hidden = !dentro; });
-ouve('arquivos', r => { if (aba !== 'renomear') abrir('renomear'); renomear.receber(r); });
+ouve('arquivos', r => { if (aba !== 'renomear' && aba !== 'ocr') abrir('renomear'); receber(r); });
 const comeco = await chama('inicio').catch(e => { avisa('O app não abriu direito', e.texto); });
 aplicaAjustes(comeco?.ajustes);
-mascote(); mostraAjustes(); abrir('renomear'); renomear.desenha();
-if (comeco) { $('verAntigas').hidden = !comeco.tem_historico; renomear.receber(comeco.recebidos); }
+mascote(); mostraAjustes(); ocr.mostraOpcoes(); abrir('renomear');
+if (comeco) { $('verAntigas').hidden = !comeco.tem_historico; receber(comeco.recebidos); }

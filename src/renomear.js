@@ -3,34 +3,27 @@ import { $, aj, avisa, esc, fala, pergunta, plural } from './comum.js';
 import { chama } from './ponte.js';
 import { COMUNS, EXEMPLO, LARGURA, levar } from './campos.js';
 import { MASCOTES } from './mascotes.js';
+import { arqs, listar as lista, sai } from './lista.js';
+import { examina } from './ocr.js';
 import * as pagina from './pagina.js';
 
 const { TIPOS, MODELOS } = ABNT;
-let arqs = [], sel = -1, feitos = [], ocupado = false;
+let sel = -1, irPara = () => {}, feitos = [], ocupado = false;
 const atual = () => arqs[sel], voz = () => MASCOTES[aj.mascote];
 const opcoes = () => ({ limiteNome: aj.limiteNome, maxAutores: aj.maxAutores, compostos: aj.compostos.split('\n').map(s => s.trim()).filter(Boolean) });
 const calc = a => { const r = ABNT.nomear(a.tipo, aj.modelo, a.f, opcoes(), a.pasta); r.vazio = !TIPOS[a.tipo].campos.some(([k]) => (a.f[k] || '').trim()); r.livre = ABNT.semConflito(r.nome, a.vizinhos); return r; };
 const rotulo = (a, k) => TIPOS[a.tipo].campos.find(c => c[0] === k)[1];
-const lista = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' e ' + l.at(-1);
 const TIRAR = '<svg viewBox="0 0 8 8" aria-hidden="true"><path d="M0 0h2l2 2 2-2h2v2L6 4l2 2v2H6L4 6 2 8H0V6l2-2-2-2z"/></svg>';
 
-/* ---------- Chegada dos arquivos ---------- */
-export async function receber(r) {
-  for (const n of r.novos) arqs.push({ ...n, original: n.arquivo, tipo: 'livro', f: {}, pag: 1, hist: [], vizinhos: [], det: null });
-  if (r.novos.length) { sel = arqs.findIndex(a => a.id === r.novos[0].id); desenha(); }
-  if (r.em_subpastas) {
-    const v = await pergunta('Incluir as subpastas?', `<p>Há mais ${plural(r.em_subpastas, 'PDF', 'PDFs')} em subpastas.</p>`, [['Não incluir', 'nao'], ['Incluir', 'sim', true]]);
-    return receber(await chama('subpastas', { incluir: v === 'sim' }));
-  }
-  const fora = [];
-  if (r.cheia) fora.push('a lista chegou ao máximo de 2.000 arquivos, e o resto ficou de fora');
-  if (r.outros) fora.push(plural(r.outros, 'arquivo não é PDF e ficou de fora', 'arquivos não são PDF e ficaram de fora'));
-  if (r.repetidos) fora.push(plural(r.repetidos, 'já estava na lista', 'já estavam na lista'));
-  if (fora.length) avisa('Nem tudo entrou', lista(fora).replace(/^./, c => c.toUpperCase()) + '.');
-}
-async function escolher(pasta) { try { await receber(await chama('escolher', { pasta })); } catch (e) { avisa('Não deu certo', e.texto); } }
-$('escolher').onclick = $('juntar').onclick = () => escolher(false);
-$('escolherPasta').onclick = () => escolher(true);
+/* ---------- A lista mudou ---------- */
+let escolhido = null, ultima = 0;
+document.addEventListener('lista', e => {
+  sel = arqs.indexOf(e.detail[0] ?? escolhido);
+  if (sel < 0 && arqs.length) sel = Math.min(ultima, arqs.length - 1);
+  escolhido = atual(); desenha();
+});
+/** Vem da aba OCR: abre a cópia que acabou de sair. */
+export function abre(a) { sel = Math.max(0, arqs.indexOf(a)); desenha(); }
 
 /* ---------- Lista ---------- */
 function situacao(a, r = calc(a)) {
@@ -48,19 +41,21 @@ function linha(a, i) {
 function desenhaLista() { $('filas').replaceChildren(...arqs.map(linha)); $('filas').children[sel]?.scrollIntoView({ block: 'nearest' }); }
 $('filas').onclick = async e => {
   if (e.target.closest('.tirar')) {
-    const [a] = arqs.splice(sel, 1); chama('tirar', { id: a.id }); feitos = feitos.filter(x => x.arq !== a);
-    sel = Math.min(sel, arqs.length - 1); desenha(); return;
+    const a = atual(); feitos = feitos.filter(x => x.arq !== a); sai(a); return;
   }
   const b = e.target.closest('[data-i]'); if (b) { escolhe(+b.dataset.i); $('filas').children[sel].firstChild.focus({ preventScroll: true }); }
 };
 $('filas').onkeydown = e => { const d = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (d && arqs[sel + d]) { e.preventDefault(); escolhe(sel + d); $('filas').children[sel].firstChild.focus(); } };
 function escolhe(i) { if (i !== sel) { sel = i; desenha(); } }
 
-/** Refaz a tela inteira para o arquivo escolhido. */
-export function desenha() {
-  const a = atual(); $('vazio').hidden = !!a; $('trabalho').hidden = !a;
+/** Refaz a tela inteira para o arquivo escolhido. Com a aba escondida, espera ela abrir: a página precisa de tamanho. */
+let suja = true;
+export function mostra() { if (suja) desenha(); else dica(); }
+function desenha() {
+  suja = $('renomear').hidden; if (suja) return;
+  const a = escolhido = atual(); ultima = Math.max(0, sel); $('vazio').hidden = !!a; $('trabalho').hidden = !a;
   if (!a) { fala(voz().ola || ''); return; }
-  desenhaLista(); desenhaFicha(); vizinhanca(a); pagina.mostra(a);
+  $('soImagem').hidden = true; desenhaLista(); desenhaFicha(); vizinhanca(a); pagina.mostra(a);
 }
 async function vizinhanca(a) { try { a.vizinhos = await chama('vizinhos', { id: a.id }); if (a === atual()) atualiza(); } catch { /* a explicação aparece na hora de renomear */ } }
 
@@ -170,7 +165,9 @@ $('aplicar').onclick = async () => {
     }
   }
   ocupado = false;
-  const falta = x => !x.hist.length, depois = arqs.findIndex((x, i) => i > sel && falta(x)), qualquer = depois >= 0 ? depois : arqs.findIndex(falta);
+  // Quem está dando nome às cópias do OCR segue pelas cópias.
+  const falta = x => !x.hist.length, copias = a.de && arqs.some(x => x.de && falta(x)), serve = x => falta(x) && (!copias || x.de);
+  const depois = arqs.findIndex((x, i) => i > sel && serve(x)), qualquer = depois >= 0 ? depois : arqs.findIndex(serve);
   if (qualquer >= 0) sel = qualquer;
   fala(qualquer >= 0 ? voz().feito || '' : voz().fim || '', true); calado = Date.now() + 5000; desenha();
   if (qualquer < 0) $('desfazer').focus();
@@ -211,8 +208,16 @@ $('verAntigas').onclick = antigas;
 pagina.prepara(
   (k, t) => { poe({ [k]: levar(k, atual().f[k], t) }); fala(`Levei para “${rotulo(atual(), k).toLowerCase()}”. Confira.`, true); },
   a => { if (a === atual()) { atualiza(); dica(); } },
-  (a, tem) => { if (!tem && a === atual() && !Object.keys(sugestoes(a)).length && Date.now() > calado) fala('Esta página é só imagem. Digite os dados na ficha; clicar nela, só depois do OCR.'); }
+  async (a, tem) => {
+    $('soImagem').hidden = true; if (tem || a.de) return;
+    await examina(a); if (a !== atual() || !a.exame?.sem_texto) return;
+    const copia = arqs.includes(a.copia);
+    $('soImagem').hidden = false; $('soImagemTexto').textContent = copia ? 'A cópia com texto está pronta.' : 'Esta página é só imagem.'; $('irOcr').textContent = copia ? 'Ver a cópia' : 'Fazer OCR';
+    if (!copia && Date.now() > calado) fala('Esta página é só uma foto. Com o OCR, dá para clicar nela e levar o texto para a ficha.');
+  }
 );
+$('irOcr').onclick = () => { const a = atual(); if (arqs.includes(a.copia)) abre(a.copia); else irPara('ocr', a); };
+export function prepara(ir) { irPara = ir; }
 /** A frase certa para o momento. Com `outra`, passa para a próxima. */
 let ponto = 0, calado = 0;
 export function dica(outra) {

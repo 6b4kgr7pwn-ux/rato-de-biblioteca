@@ -33,7 +33,7 @@ impl Trabalho {
         &self.0
     }
 
-    fn temporarios(&self) -> PathBuf {
+    pub fn temporarios(&self) -> PathBuf {
         self.0.join(TEMPORARIOS)
     }
 

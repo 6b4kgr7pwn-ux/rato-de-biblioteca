@@ -37,6 +37,8 @@ impl From<io::Error> for Erro {
                 "existe",
                 "Já existe um arquivo com esse nome na pasta. Nada foi alterado.".into(),
             ),
+            // Só interno: `acrescimo.rs` não aceitou o arquivo, e `ocr.rs` tenta de outro modo.
+            io::ErrorKind::InvalidData => ("formato", format!("O arquivo tem um formato inesperado: {e}")),
             io::ErrorKind::StorageFull => ("disco", "O disco está cheio. Nada foi alterado.".into()),
             _ => ("outro", format!("O sistema recusou a operação: {e}")),
         };

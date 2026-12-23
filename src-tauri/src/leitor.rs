@@ -1,0 +1,478 @@
+//! O leitor de texto: Tesseract, rodando só neste computador. Recebe a imagem de uma página e devolve palavras com posição.
+
+use crate::erro::{erro, Resultado};
+use std::ffi::{c_char, c_float, c_int, c_uchar, c_void, CStr, CString};
+use std::path::{Path, PathBuf};
+use std::ptr::null_mut;
+use std::sync::atomic::{AtomicBool, Ordering};
+
+type Ptr = *mut c_void;
+
+// Assinaturas de tesseract/capi.h 5.5.6 e leptonica/allheaders.h 1.87.0, as versões fixadas em scripts/tesseract.mjs.
+extern "C" {
+    fn TessBaseAPICreate() -> Ptr;
+    fn TessBaseAPIDelete(a: Ptr);
+    fn TessBaseAPIInit2(
+        a: Ptr,
+        pasta: *const c_char,
+        idiomas: *const c_char,
+        motor: c_int,
+    ) -> c_int;
+    fn TessBaseAPISetVariable(a: Ptr, nome: *const c_char, valor: *const c_char) -> c_int;
+    fn TessBaseAPISetPageSegMode(a: Ptr, modo: c_int);
+    fn TessBaseAPISetImage(a: Ptr, d: *const c_uchar, w: c_int, h: c_int, bpp: c_int, bpl: c_int);
+    fn TessBaseAPISetSourceResolution(a: Ptr, dpi: c_int);
+    fn TessBaseAPIGetThresholdedImage(a: Ptr) -> Ptr;
+    fn TessBaseAPIRecognize(a: Ptr, monitor: Ptr) -> c_int;
+    fn TessBaseAPIMeanTextConf(a: Ptr) -> c_int;
+    fn TessBaseAPIGetIterator(a: Ptr) -> Ptr;
+    fn TessBaseAPIClear(a: Ptr);
+    fn TessResultIteratorDelete(i: Ptr);
+    fn TessResultIteratorGetPageIterator(i: Ptr) -> Ptr;
+    fn TessResultIteratorNext(i: Ptr, nivel: c_int) -> c_int;
+    fn TessResultIteratorGetUTF8Text(i: Ptr, nivel: c_int) -> *mut c_char;
+    fn TessPageIteratorIsAtBeginningOf(i: Ptr, nivel: c_int) -> c_int;
+    fn TessPageIteratorIsAtFinalElement(i: Ptr, nivel: c_int, item: c_int) -> c_int;
+    fn TessPageIteratorBoundingBox(
+        i: Ptr,
+        nivel: c_int,
+        e: *mut c_int,
+        t: *mut c_int,
+        d: *mut c_int,
+        b: *mut c_int,
+    ) -> c_int;
+    fn TessPageIteratorBaseline(
+        i: Ptr,
+        nivel: c_int,
+        x1: *mut c_int,
+        y1: *mut c_int,
+        x2: *mut c_int,
+        y2: *mut c_int,
+    ) -> c_int;
+    fn TessDeleteText(t: *const c_char);
+    fn TessMonitorCreate() -> Ptr;
+    fn TessMonitorDelete(m: Ptr);
+    fn TessMonitorSetCancelFunc(m: Ptr, f: unsafe extern "C" fn(Ptr, c_int) -> bool);
+    fn TessMonitorSetCancelThis(m: Ptr, quem: Ptr);
+    fn pixFindSkew(p: Ptr, angulo: *mut c_float, confianca: *mut c_float) -> c_int;
+    fn pixDestroy(p: *mut Ptr);
+    fn setMsgSeverity(nivel: c_int) -> c_int;
+}
+const LINHA: c_int = 2;
+const PALAVRA: c_int = 3;
+
+/// Dez idiomas, na ordem em que aparecem na tela.
+pub const IDIOMAS: [&str; 10] = [
+    "por", "fra", "eng", "spa", "ita", "lat", "deu", "frm", "grc", "ell",
+];
+
+/// Página em tons de cinza, um byte por ponto, sem sobra no fim da linha.
+#[derive(Clone)]
+pub struct Figura {
+    pub w: usize,
+    pub h: usize,
+    pub dpi: u32,
+    pub cinza: Vec<u8>,
+}
+
+#[derive(Clone, Debug)]
+pub struct Palavra {
+    pub texto: String,
+    pub fim_da_linha: bool,
+    /// Início e fim da linha de base, em pontos da figura, na direção da leitura.
+    pub de: [f32; 2],
+    pub ate: [f32; 2],
+    pub alto: f32,
+}
+
+#[derive(Default, Debug)]
+pub struct Leitura {
+    pub palavras: Vec<Palavra>,
+    pub confianca: i32,
+    /// Quanto girar a página no sentido do relógio, em graus, para as linhas ficarem retas. Já aplicado às palavras.
+    pub angulo: f32,
+    /// Quartos de volta no sentido do relógio para a página ficar em pé. Não aplicado às palavras.
+    pub quartos: u8,
+}
+
+impl Figura {
+    /// Gira em torno do centro, no sentido do relógio, sem mudar o tamanho. O que entra pela borda é branco.
+    fn girada(&self, graus: f32) -> Figura {
+        let (s, c) = graus.to_radians().sin_cos();
+        let (cx, cy) = ((self.w as f32 - 1.0) / 2.0, (self.h as f32 - 1.0) / 2.0);
+        let mut cinza = vec![255u8; self.w * self.h];
+        for (y, linha) in cinza.chunks_mut(self.w).enumerate() {
+            let dy = y as f32 - cy;
+            for (x, p) in linha.iter_mut().enumerate() {
+                let dx = x as f32 - cx;
+                let (ox, oy) = (cx + dx * c + dy * s, cy - dx * s + dy * c);
+                if ox < 0.0 || oy < 0.0 || ox >= (self.w - 1) as f32 || oy >= (self.h - 1) as f32 {
+                    continue;
+                }
+                let (ix, iy) = (ox as usize, oy as usize);
+                let (fx, fy) = (ox - ix as f32, oy - iy as f32);
+                let v = |a: usize, b: usize| self.cinza[(iy + b) * self.w + ix + a] as f32;
+                let alto = v(0, 0) * (1.0 - fx) + v(1, 0) * fx;
+                let baixo = v(0, 1) * (1.0 - fx) + v(1, 1) * fx;
+                *p = (alto * (1.0 - fy) + baixo * fy + 0.5) as u8;
+            }
+        }
+        Figura { cinza, ..*self }
+    }
+
+    /// Quartos de volta no sentido do relógio.
+    fn virada(&self, quartos: u8) -> Figura {
+        let (w, h) = if quartos % 2 == 1 {
+            (self.h, self.w)
+        } else {
+            (self.w, self.h)
+        };
+        let mut cinza = vec![0u8; w * h];
+        for y in 0..h {
+            for x in 0..w {
+                let (ox, oy) = match quartos % 4 {
+                    1 => (y, self.h - 1 - x),
+                    2 => (self.w - 1 - x, self.h - 1 - y),
+                    3 => (self.w - 1 - y, x),
+                    _ => (x, y),
+                };
+                cinza[y * w + x] = self.cinza[oy * self.w + ox];
+            }
+        }
+        Figura {
+            w,
+            h,
+            cinza,
+            dpi: self.dpi,
+        }
+    }
+
+    /// Metade do tamanho, para um teste rápido.
+    fn metade(&self) -> Figura {
+        let (w, h) = (self.w / 2, self.h / 2);
+        let mut cinza = Vec::with_capacity(w * h);
+        for y in 0..h {
+            for x in 0..w {
+                let i = 2 * y * self.w + 2 * x;
+                let s = [i, i + 1, i + self.w, i + self.w + 1]
+                    .iter()
+                    .map(|&j| self.cinza[j] as u32)
+                    .sum::<u32>();
+                cinza.push((s / 4) as u8);
+            }
+        }
+        Figura {
+            w,
+            h,
+            dpi: self.dpi / 2,
+            cinza,
+        }
+    }
+}
+
+/// Desfaz os quartos de volta num ponto: da figura virada para a original, de tamanho `w` x `h`.
+fn desvira([x, y]: [f32; 2], quartos: u8, w: f32, h: f32) -> [f32; 2] {
+    match quartos % 4 {
+        1 => [y, h - x],
+        2 => [w - x, h - y],
+        3 => [w - y, x],
+        _ => [x, y],
+    }
+}
+
+/// Onde estão os idiomas: dentro do pacote do app ou, no desenvolvimento, na pasta do projeto.
+/// Troca sinais que parecem letras, mas que a busca dos leitores de PDF não acha: o "mi" que é símbolo de medida, no
+/// meio de palavra grega, e as ligaduras "ﬁ" e "ﬂ".
+fn para_procurar(t: &str) -> String {
+    let grega = t
+        .chars()
+        .any(|c| matches!(c, 'α'..='ω' | 'ά'..='ώ' | '\u{1F00}'..='\u{1FFF}'));
+    let mut s = String::with_capacity(t.len());
+    for c in t.chars() {
+        match c {
+            'µ' if grega => s.push('μ'),
+            'ﬀ' => s.push_str("ff"),
+            'ﬁ' => s.push_str("fi"),
+            'ﬂ' => s.push_str("fl"),
+            'ﬃ' => s.push_str("ffi"),
+            'ﬄ' => s.push_str("ffl"),
+            c => s.push(c),
+        }
+    }
+    s
+}
+
+fn pasta_dos_idiomas() -> PathBuf {
+    let app = std::env::current_exe()
+        .ok()
+        .and_then(|e| e.canonicalize().ok())
+        .and_then(|e| e.parent().map(Path::to_path_buf))
+        .unwrap_or_default();
+    let no_pacote = app.join(if cfg!(target_os = "macos") {
+        "../Resources/idiomas"
+    } else {
+        "idiomas"
+    });
+    #[cfg(debug_assertions)]
+    if !no_pacote.exists() {
+        return Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tesseract")
+            .join("idiomas");
+    }
+    no_pacote
+}
+
+unsafe extern "C" fn parou(quem: Ptr, _: c_int) -> bool {
+    // SEGURANÇA: `quem` é o aviso de parada, emprestado durante toda a leitura.
+    unsafe { &*(quem as *const AtomicBool) }.load(Ordering::Relaxed)
+}
+
+/// Um leitor por linha de trabalho. Cada um tem a própria memória.
+pub struct Leitor(Ptr);
+
+// SEGURANÇA: o leitor não guarda nada ligado à linha de trabalho que o criou, e só uma o usa por vez.
+unsafe impl Send for Leitor {}
+
+impl Leitor {
+    pub fn novo(idiomas: &[String]) -> Resultado<Self> {
+        if idiomas.is_empty() || idiomas.iter().any(|i| !IDIOMAS.contains(&i.as_str())) {
+            return erro("idioma", "Escolha ao menos um idioma.");
+        }
+        let pasta = pasta_dos_idiomas();
+        // O prefixo \\?\ do Windows não é aceito pelas funções comuns de arquivo.
+        let texto = pasta.to_string_lossy();
+        let texto = texto.strip_prefix(r"\\?\").unwrap_or(&texto);
+        let falta = || {
+            eprintln!("Tesseract não abriu os idiomas em {}", pasta.display());
+            erro(
+                "leitor",
+                "O app está incompleto: faltam os idiomas do OCR. Instale-o de novo.",
+            )
+        };
+        let (Ok(onde), Ok(quais)) = (CString::new(texto), CString::new(idiomas.join("+"))) else {
+            return falta();
+        };
+        // SEGURANÇA: ponteiros válidos durante as chamadas; `Drop` libera o leitor.
+        unsafe {
+            setMsgSeverity(6); // nenhum aviso da Leptonica no terminal
+            let l = Leitor(TessBaseAPICreate());
+            let nada = if cfg!(windows) { c"nul" } else { c"/dev/null" };
+            TessBaseAPISetVariable(l.0, c"debug_file".as_ptr(), nada.as_ptr());
+            // 1 = só a rede LSTM, a única dos modelos rápidos.
+            if TessBaseAPIInit2(l.0, onde.as_ptr(), quais.as_ptr(), 1) != 0 {
+                return falta();
+            }
+            TessBaseAPISetVariable(l.0, c"debug_file".as_ptr(), nada.as_ptr());
+            TessBaseAPISetPageSegMode(l.0, 3); // automático
+            Ok(l)
+        }
+    }
+
+    /// Lê a página. Com `endireitar`, mede a inclinação e devolve as palavras já na página reta.
+    /// Se quase nada fizer sentido, experimenta a página virada de lado e de cabeça para baixo.
+    pub fn ler(&mut self, f: &Figura, endireitar: bool, parar: &AtomicBool) -> Resultado<Leitura> {
+        let normal = self.tentar(f, endireitar, parar)?;
+        if normal.confianca >= 65 || normal.palavras.len() < 4 {
+            return Ok(normal);
+        }
+        let menor = f.metade();
+        let mut melhor = (0, normal.confianca + 14);
+        for q in [1, 3, 2] {
+            let t = self.tentar(&menor.virada(q), false, parar)?;
+            if t.palavras.len() >= 8 && t.confianca >= 70 && t.confianca > melhor.1 {
+                melhor = (q, t.confianca);
+            }
+        }
+        if melhor.0 == 0 {
+            return Ok(normal);
+        }
+        let q = melhor.0;
+        let mut l = self.tentar(&f.virada(q), endireitar, parar)?;
+        for p in &mut l.palavras {
+            p.de = desvira(p.de, q, f.w as f32, f.h as f32);
+            p.ate = desvira(p.ate, q, f.w as f32, f.h as f32);
+        }
+        l.quartos = q;
+        Ok(l)
+    }
+
+    fn tentar(&mut self, f: &Figura, endireitar: bool, parar: &AtomicBool) -> Resultado<Leitura> {
+        let mut angulo = 0.0;
+        self.mostrar(f);
+        if endireitar {
+            angulo = self.inclinacao();
+            if angulo != 0.0 {
+                self.mostrar(&f.girada(angulo));
+            }
+        }
+        // SEGURANÇA: o monitor e o aviso de parada vivem até o fim da chamada.
+        let feito = unsafe {
+            let m = TessMonitorCreate();
+            TessMonitorSetCancelFunc(m, parou);
+            TessMonitorSetCancelThis(m, parar as *const AtomicBool as Ptr);
+            let r = TessBaseAPIRecognize(self.0, m);
+            TessMonitorDelete(m);
+            r
+        };
+        if parar.load(Ordering::Relaxed) {
+            return erro("cancelado", "Cancelado.");
+        }
+        let mut l = Leitura {
+            angulo,
+            ..Leitura::default()
+        };
+        if feito == 0 {
+            // SEGURANÇA: só lê o resultado da chamada anterior.
+            l.confianca = unsafe { TessBaseAPIMeanTextConf(self.0) };
+            l.palavras = self.palavras();
+        }
+        unsafe { TessBaseAPIClear(self.0) };
+        Ok(l)
+    }
+
+    fn mostrar(&mut self, f: &Figura) {
+        // SEGURANÇA: o Tesseract copia a imagem, que tem exatamente w x h bytes.
+        assert_eq!(f.cinza.len(), f.w * f.h);
+        unsafe {
+            TessBaseAPISetImage(
+                self.0,
+                f.cinza.as_ptr(),
+                f.w as c_int,
+                f.h as c_int,
+                1,
+                f.w as c_int,
+            );
+            TessBaseAPISetSourceResolution(self.0, f.dpi as c_int);
+        }
+    }
+
+    /// Em graus, no sentido do relógio. Zero quando a página já está reta ou quando não há certeza.
+    fn inclinacao(&mut self) -> f32 {
+        let (mut angulo, mut certeza) = (0.0, 0.0);
+        // SEGURANÇA: a imagem em preto e branco é nossa e é destruída logo depois.
+        unsafe {
+            let mut p = TessBaseAPIGetThresholdedImage(self.0);
+            if p.is_null() {
+                return 0.0;
+            }
+            let r = pixFindSkew(p, &mut angulo, &mut certeza);
+            pixDestroy(&mut p);
+            if r != 0 || certeza < 3.0 || !(0.2..=6.9).contains(&f32::abs(angulo)) {
+                return 0.0;
+            }
+        }
+        angulo
+    }
+
+    fn palavras(&mut self) -> Vec<Palavra> {
+        let mut saida: Vec<Palavra> = vec![];
+        // SEGURANÇA: o iterador é usado só aqui, antes de o leitor mudar, e liberado no fim.
+        unsafe {
+            let it = TessBaseAPIGetIterator(self.0);
+            if it.is_null() {
+                return saida;
+            }
+            let pi = TessResultIteratorGetPageIterator(it);
+            let base = |nivel| {
+                let mut n = [0; 4];
+                let [a, b, c, d] = &mut n;
+                TessPageIteratorBaseline(pi, nivel, a, b, c, d);
+                n.map(|v| v as f32)
+            };
+            let mut linha = [0.0f32; 4];
+            let mut primeira = 0;
+            loop {
+                if TessPageIteratorIsAtBeginningOf(pi, LINHA) != 0 {
+                    linha = base(LINHA);
+                    // Inclinação mínima vira linha reta: os leitores de PDF selecionam melhor assim.
+                    let (dx, dy) = ((linha[2] - linha[0]).abs(), (linha[3] - linha[1]).abs());
+                    if dy < dx * 0.004 {
+                        let y = (linha[1] + linha[3]) / 2.0;
+                        (linha[1], linha[3]) = (y, y);
+                    }
+                    primeira = saida.len();
+                }
+                let t = TessResultIteratorGetUTF8Text(it, PALAVRA);
+                if !t.is_null() {
+                    let texto = para_procurar(CStr::from_ptr(t).to_string_lossy().trim());
+                    TessDeleteText(t);
+                    let (mut e, mut c, mut d, mut b) = (0, 0, 0, 0);
+                    TessPageIteratorBoundingBox(pi, PALAVRA, &mut e, &mut c, &mut d, &mut b);
+                    let w = base(PALAVRA);
+                    let tamanho = (w[2] - w[0]).hypot(w[3] - w[1]);
+                    if !texto.is_empty() && tamanho >= 1.0 {
+                        // Projeta a palavra na linha de base da linha inteira, para todas ficarem alinhadas.
+                        let (lx, ly) = (linha[2] - linha[0], linha[3] - linha[1]);
+                        let l2 = lx * lx + ly * ly;
+                        let (de, dir) = if l2 > 0.0 {
+                            let k = ((w[0] - linha[0]) * lx + (w[1] - linha[1]) * ly) / l2;
+                            let l = l2.sqrt();
+                            ([linha[0] + k * lx, linha[1] + k * ly], [lx / l, ly / l])
+                        } else {
+                            (
+                                [w[0], w[1]],
+                                [(w[2] - w[0]) / tamanho, (w[3] - w[1]) / tamanho],
+                            )
+                        };
+                        // Altura da caixa, descontado o que se deve à inclinação.
+                        let (lw, lh) = ((d - e) as f32, (b - c) as f32);
+                        let alto = if dir[0].abs() >= dir[1].abs() {
+                            lh - lw * dir[1].abs()
+                        } else {
+                            lw - lh * dir[0].abs()
+                        };
+                        saida.push(Palavra {
+                            texto,
+                            fim_da_linha: false,
+                            de,
+                            ate: [de[0] + dir[0] * tamanho, de[1] + dir[1] * tamanho],
+                            alto: alto.max(4.0),
+                        });
+                    }
+                }
+                if TessPageIteratorIsAtFinalElement(pi, LINHA, PALAVRA) != 0 {
+                    // Na mesma linha, todas com a mesma altura: a maior que não seja um traço ou mancha.
+                    let l = &mut saida[primeira..];
+                    if !l.is_empty() {
+                        let mut a: Vec<f32> = l.iter().map(|p| p.alto).collect();
+                        a.sort_by(f32::total_cmp);
+                        let teto = a[a.len() / 2] * 1.5;
+                        let alto = a
+                            .iter()
+                            .rev()
+                            .find(|&&v| v <= teto)
+                            .copied()
+                            .unwrap_or(teto);
+                        l.iter_mut().for_each(|p| p.alto = alto);
+                        l[l.len() - 1].fim_da_linha = true;
+                    }
+                }
+                if TessResultIteratorNext(it, PALAVRA) == 0 {
+                    break;
+                }
+            }
+            TessResultIteratorDelete(it);
+        }
+        saida
+    }
+}
+
+impl Drop for Leitor {
+    fn drop(&mut self) {
+        // SEGURANÇA: criado em `novo` e liberado uma só vez.
+        unsafe { TessBaseAPIDelete(self.0) };
+        self.0 = null_mut();
+    }
+}
+
+#[cfg(test)]
+mod testes {
+    use super::*;
+
+    #[test]
+    fn letras_que_a_busca_acha() {
+        assert_eq!(para_procurar("\u{b5}πορεί"), "\u{3bc}πορεί");
+        assert_eq!(para_procurar("5\u{b5}m"), "5\u{b5}m", "medida fica");
+        assert_eq!(para_procurar("ﬁm aﬂito oﬃcium"), "fim aflito officium");
+    }
+}

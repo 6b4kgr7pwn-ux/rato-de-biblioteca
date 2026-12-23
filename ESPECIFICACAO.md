@@ -83,12 +83,14 @@ Se o nome não couber, o app corta nesta ordem e informa cada corte: subtítulo 
 
 1. Verificar assinatura digital. Se houver, pular o arquivo e explicar que alterar invalidaria a assinatura.
 2. Por página: se já houver texto e a opção estiver ligada, copiar a página intacta. Senão, desenhar a 300 dpi, endireitar se pedido e passar ao Tesseract.
-3. O Tesseract gera só a camada de texto invisível (`textonly_pdf=1`), sobreposta à página original. A imagem do original não é recomprimida no OCR.
+3. O Tesseract diz quais são as palavras e onde estão. O app escreve só a camada de texto invisível, acrescentada ao fim de uma cópia exata do original: nenhuma imagem é recomprimida, e o original inteiro continua dentro da cópia. PDF com senha, com índice danificado ou com OCR antigo a substituir é regravado pelo PDFium, também sem recomprimir.
 4. Gravar em Temporários e, ao final, mover para o lado do original como `nome (OCR).pdf`.
+
+Página com menos de 400 letras sobre uma imagem que ocupa metade da folha ou mais (carimbo de tribunal, por exemplo) conta como página sem texto, e o OCR não escreve por cima do que já existe. Página com links ou grifos não é endireitada, porque eles sairiam do lugar. Se não houver nada a ler, nenhuma cópia é criada. O texto antigo só é trocado quando a pessoa desmarca "Pular as que já têm texto" e se for camada de OCR; texto de verdade nunca sai.
 
 Processar página a página, sem carregar o documento inteiro. Usar no máximo o número de núcleos menos dois. Meta de memória: abaixo de 1 GB num livro de 500 páginas. Mostrar página atual, total e botão de cancelar. O cancelamento deve responder em até dois segundos.
 
-"Francês antigo" é o modelo `frm`, treinado para impressos de cerca de 1400 a 1600. Em edições do século XVIII, com "ſ" longo, combinar `frm+fra` e testar com páginas reais antes de prometer qualidade.
+"Francês antigo" é o modelo `frm`, treinado para impressos de cerca de 1400 a 1600. Em edições do século XVIII, com "ſ" longo, combinar `frm+fra` e testar com páginas reais antes de prometer qualidade. No ensaio com página inventada, em dezembro de 2026, o "ſ" saiu muitas vezes como "f" em qualquer combinação: é o limite do modelo.
 
 ## 6. Compactar
 

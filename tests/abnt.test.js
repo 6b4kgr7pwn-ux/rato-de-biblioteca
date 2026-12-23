@@ -121,6 +121,7 @@ test('outro documento', () => {
 });
 test('sugestões por regra', () => {
   deep(A.sugerir('ROEDOR, Ulpiano. Queijo e obrigação, 1995.pdf').map(s => [s.campo, s.valor]), [['autores', 'ROEDOR, Ulpiano'], ['titulo', 'Queijo e obrigação'], ['ano', '1995']]);
+  for (const fim of ['(OCR)', '(OCR) (2)', '(compactado)', '(OCR) (compactado)']) deep(A.sugerir(`ROEDOR, Ulpiano. Queijo e obrigação ${fim}.pdf`).map(s => s.valor), ['ROEDOR, Ulpiano', 'Queijo e obrigação']);
   deep(A.sugerir('scan_0041.pdf', { titulo: 'Microsoft Word - versao3.doc', autor: 'user' }), []);
   eq(A.sugerir('x.pdf', { titulo: 'QUEIJO E OBRIGAÇÃO' })[0].valor, 'Queijo e obrigação');
   deep(A.sugerir('x (1).pdf', { titulo: 'Nexo causal', autor: 'Inês Farelo' }).map(s => s.campo), ['titulo', 'autores']);

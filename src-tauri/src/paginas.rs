@@ -1,5 +1,6 @@
 //! Leitura de PDF pelo PDFium: número de páginas, metadados, desenho e texto da página. Só lê, nunca grava.
 
+use crate::cru::Cru;
 use crate::erro::{erro, Erro, Resultado};
 use pdfium_render::prelude::*;
 use serde::Serialize;
@@ -46,6 +47,23 @@ fn biblioteca() -> PathBuf {
             .join(nome);
     }
     no_pacote
+}
+
+/// O mesmo PDFium, pelas funções diretas, para a camada de OCR. Também um pedido de cada vez.
+pub fn com_cru<T>(faz: impl FnOnce(&Cru) -> Resultado<T>) -> Resultado<T> {
+    static CRU: OnceLock<Result<Cru, String>> = OnceLock::new();
+    com_pdfium(
+        |_| match CRU.get_or_init(|| Cru::abrir(&biblioteca()).map_err(|e| e.to_string())) {
+            Ok(c) => faz(c),
+            Err(e) => {
+                eprintln!("PDFium sem as funções do OCR: {e}");
+                erro(
+                    "pdfium",
+                    "O app está incompleto: falta a peça que grava o PDF. Instale-o de novo.",
+                )
+            }
+        },
+    )
 }
 
 /// O PDFium não aceita dois pedidos ao mesmo tempo, então todos passam por aqui, um de cada vez.

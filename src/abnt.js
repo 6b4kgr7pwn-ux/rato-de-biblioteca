@@ -267,7 +267,7 @@
     const m = meta || {};
     if (m.titulo && !lixo.test(m.titulo.trim())) poe('titulo', / /.test(m.titulo) && m.titulo === maiusc(m.titulo) ? fraseCase(m.titulo) : m.titulo, 'metadados');
     if (m.autor && !lixo.test(m.autor.trim())) poe('autores', m.autor, 'metadados');
-    const base = String(arquivo || '').replace(/\.[a-z0-9]{2,4}$/i, '').replace(/_/g, ' ').replace(/\s*\(\d+\)\s*$/, '').trim();
+    const base = String(arquivo || '').replace(/\.[a-z0-9]{2,4}$/i, '').replace(/_/g, ' ').replace(/(\s*\((\d+|OCR|compactado)\))+\s*$/i, '').trim();
     const r = base.match(/^((?:\p{Lu}[\p{Lu}'’ -]+, [^.;]+(?:; )?)+?)\. (.+)$/u);
     if (r) {
       poe('autores', r[1], 'nome do arquivo');

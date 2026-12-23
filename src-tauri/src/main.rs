@@ -1,18 +1,24 @@
 // No Windows, impede que uma janela preta de terminal abra junto com o app.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod acordado;
+mod acrescimo;
 mod arquivos;
+mod camada;
+mod cru;
 mod erro;
 mod janela;
+mod leitor;
 #[cfg(target_os = "macos")]
 mod menu;
+mod ocr;
 mod paginas;
 mod renomear;
 #[cfg(test)]
 mod testes;
 mod trabalho;
 
-use tauri::{Manager, WindowEvent};
+use tauri::{Emitter, Manager, RunEvent, WindowEvent};
 
 fn main() {
     tauri::Builder::default()
@@ -23,10 +29,16 @@ fn main() {
             janela::criar(app)?;
             Ok(())
         })
-        .on_window_event(|janela, evento| {
-            if let WindowEvent::DragDrop(e) = evento {
-                arquivos::arrastar(janela.app_handle(), e);
+        .on_window_event(|janela, evento| match evento {
+            WindowEvent::DragDrop(e) => arquivos::arrastar(janela.app_handle(), e),
+            // No meio de um OCR, a tela pergunta antes de fechar.
+            WindowEvent::CloseRequested { api, .. }
+                if janela.state::<arquivos::Estado>().ocupado() =>
+            {
+                api.prevent_close();
+                let _ = janela.emit("fechar", ());
             }
+            _ => {}
         })
         .invoke_handler(tauri::generate_handler![
             arquivos::inicio,
@@ -43,10 +55,21 @@ fn main() {
             arquivos::gravar_ajustes,
             arquivos::guardado,
             arquivos::abrir_pasta,
+            arquivos::mostrar,
+            ocr::examinar,
+            ocr::fazer_ocr,
+            ocr::parar_ocr,
+            ocr::fechar,
             // Só na versão de desenvolvimento: repete no terminal os erros da página.
             #[cfg(debug_assertions)]
             janela::diagnostico,
         ])
-        .run(tauri::generate_context!())
-        .expect("não foi possível abrir o Rato de Biblioteca");
+        .build(tauri::generate_context!())
+        .expect("não foi possível abrir o Rato de Biblioteca")
+        .run(|app, evento| {
+            // Command + Q fecha sem perguntar: a tarefa para e apaga os provisórios antes de o app sair.
+            if let RunEvent::Exit = evento {
+                app.state::<arquivos::Estado>().encerrar();
+            }
+        });
 }

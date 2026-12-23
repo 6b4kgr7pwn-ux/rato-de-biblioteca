@@ -17,7 +17,7 @@ concurrency:
 jobs:
   windows:
     runs-on: windows-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -34,6 +34,14 @@ jobs:
       # Só na montagem: busca o leitor de PDF (PDFium) numa versão fixa e confere a impressão digital. O app não baixa nada.
       - name: Buscar o PDFium
         run: node scripts/pdfium.mjs
+
+      # O leitor de texto do OCR é compilado aqui mesmo, a partir do código-fonte. Guardado, só se refaz quando a receita muda.
+      - uses: actions/cache@v6
+        with:
+          path: src-tauri/tesseract
+          key: tesseract-${{ runner.os }}-${{ hashFiles('scripts/tesseract.mjs') }}
+      - name: Compilar o Tesseract
+        run: node scripts/tesseract.mjs
 
       - name: Testes do motor de nomes e das regras da base
         run: npm test

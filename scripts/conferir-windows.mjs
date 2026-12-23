@@ -1,23 +1,24 @@
 // Conferência automática no Windows: abre o app instalado com 20 PDFs inventados, renomeia e desfaz os 20,
-// procura erros no console, passa pelas abas e tira fotos.
+// faz o OCR de um PDF fotografado, procura erros no console, passa pelas abas e tira fotos.
 // Uso: node scripts/conferir-windows.mjs "C:\\caminho\\rato-de-biblioteca.exe" pasta-das-fotos
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { setTimeout as espera } from 'node:timers/promises';
 import { EXEMPLOS, pdf } from './pdfs-ficticios.mjs';
-import { conferirNovos, conferirVolta, retrato } from './retrato.mjs';
+import { conferirNovos, conferirOcr, conferirVolta, fotografado, retrato } from './retrato.mjs';
 
 const [exe, pasta] = process.argv.slice(2), PORTA = 9222;
 mkdirSync(pasta, { recursive: true });
 // A porta de inspeção é aberta pelo passo anterior, no registro da máquina de teste. O app não a abre sozinho.
 const pdfs = resolve(mkdtempSync(join(tmpdir(), 'rato-')));
 for (const [n, p, d] of EXEMPLOS) writeFileSync(join(pdfs, n), pdf(p, d));
-const antes = retrato(pdfs), app = spawn(exe, [pdfs]);
+const foto1 = fotografado(join(resolve(mkdtempSync(join(tmpdir(), 'rato-'))), 'João'));
+const antes = retrato(pdfs), app = spawn(exe, [pdfs, foto1]);
 let saiu = null; app.on('exit', c => { saiu = c ?? 'sinal'; });
 const falhas = [], confere = (ok, t) => { console.log((ok ? 'ok     ' : 'FALHOU ') + t); if (!ok) falhas.push(t); };
-const prazo = setTimeout(() => { console.error('FALHOU: passou de 120 segundos'); app.kill(); process.exit(1); }, 120_000);
+const prazo = setTimeout(() => { console.error('FALHOU: passou de 180 segundos'); app.kill(); process.exit(1); }, 180_000);
 
 const provas = nome => console.log(spawnSync('pwsh', ['-NoProfile', '-File', 'scripts/provas-windows.ps1', '-Pasta', pasta, '-Nome', nome], { encoding: 'utf8' }).stdout);
 
@@ -68,6 +69,9 @@ await parte('entrada'); await foto('ficha');
 for (const [ok, t] of JSON.parse(await js(`JSON.stringify(roteiro.r)`))) confere(ok, t);
 const novos = await parte('renomeia'); await foto('renomeados');
 if (novos) { conferirNovos(antes, retrato(pdfs), JSON.parse(novos), confere); await parte('desfaz'); conferirVolta(antes, retrato(pdfs), confere); }
+await js(`roteiro.r.length = 0`);
+if (await parte('ocr')) { await foto('copia'); conferirOcr(foto1, homedir(), confere); await js(`document.getElementById('t-ocr').click()`); await espera(400); await foto('ocr-pronto'); }
+for (const [ok, t] of JSON.parse(await js(`JSON.stringify(roteiro.r)`))) confere(ok, t);
 for (const m of ['traca', 'gallus', 'disco', 'rato']) { await js(`document.querySelector('[data-m=${m}]').click()`); confere(await js(`document.querySelector('[data-m=${m}]').getAttribute('aria-pressed') === 'true' && !!document.querySelector('#boneco svg')`), 'assistente ' + m); }
 for (const [botao, quer] of [['maximizar', 'maximizada'], ['maximizar', 'normal'], ['minimizar', 'minimizada']]) {
   await js(`document.getElementById('${botao}').click()`); await espera(800);

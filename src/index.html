@@ -42,7 +42,7 @@
           </div>
           <ol class="como">
             <li><b>Escolha</b> os PDFs que quer renomear.</li>
-            <li><b>Preencha</b> a ficha olhando a página ao lado.</li>
+            <li><b>Preencha</b> a ficha olhando a página ao lado. Se ela for só uma foto, comece pela aba OCR.</li>
             <li><b>Renomeie.</b> O nome sai no padrão da ABNT, e dá para desfazer.</li>
           </ol>
           <button type="button" class="liga" id="verAntigas" hidden>Desfazer renomeações anteriores</button>
@@ -55,6 +55,7 @@
           </div>
           <div class="previa" id="previa">
             <div class="quadro fundo" id="quadro"><div class="pag" id="pag"><canvas id="tela" role="img" aria-label="Página do PDF"></canvas><div class="texto" id="texto"></div></div><div class="recado" id="recado" hidden></div></div>
+            <div class="so-imagem" id="soImagem" hidden><span class="mola" id="soImagemTexto"></span><button type="button" class="miudo" id="irOcr"></button></div>
             <div class="linha paginas">
               <button type="button" class="miudo" id="voltaPag" aria-label="Página anterior"><svg viewBox="0 0 8 8" aria-hidden="true"><path d="M5 1h1v6H5V6H4V5H3V3h1V2h1z"/></svg></button>
               <label class="quantas"><input type="number" id="numPag" min="1" aria-label="Página"> <span id="totalPag"></span></label>
@@ -89,7 +90,41 @@
       </section>
 
       <section class="folha" role="tabpanel" id="ocr" aria-labelledby="t-ocr" hidden>
-        <div class="vazio"><h2>OCR</h2><p>Transforma PDF escaneado em PDF pesquisável, em dez idiomas.<br>O original fica intacto, e o novo aparece ao lado.</p><p class="etapa fundo">Em construção: esta parte ainda não funciona</p></div>
+        <div class="vazio" id="vazioOcr">
+          <div class="soltar">
+            <svg class="folhas" viewBox="0 0 22 18" aria-hidden="true"><path fill="#14161c" d="M1 3h9v1h1v1h1v13H1zM13 0h8v14h-8z"/><path fill="#b4b8bf" d="M2 4h7v2h2v11H2z"/><path fill="#fffef8" d="M14 1h6v12h-6z"/><path fill="#80858f" d="M4 7h5v1H4zM3 9h6v1H3zM4 11h6v1H4zM3 13h5v1H3z"/><path fill="#14161c" d="M15 3h4v1h-4zM15 7h4v1h-4zM15 9h3v1h-3zM15 11h4v1h-4z"/><path fill="#ffc83d" d="M15 5h4v1h-4z"/></svg>
+            <h2>Arraste PDFs escaneados para cá</h2>
+            <div class="linha meio"><button type="button" class="agir" id="escolherOcr">Escolher PDFs</button><button type="button" id="escolherPastaOcr">Escolher uma pasta</button></div>
+          </div>
+          <ol class="como">
+            <li><b>Escolha</b> PDFs em que a página é uma foto, sem texto para copiar.</li>
+            <li><b>Marque os idiomas</b> e clique em “Fazer OCR”.</li>
+            <li><b>Pronto.</b> Nasce uma cópia em que dá para procurar e copiar palavras. O original fica intacto.</li>
+          </ol>
+        </div>
+
+        <div class="leitura" id="leitura" hidden>
+          <div class="coluna">
+            <div class="linha entre"><label class="op"><input type="checkbox" id="ocrTodos" aria-label="Marcar todos"><span id="ocrQuantos"></span></label><button type="button" class="miudo" id="juntarOcr">Adicionar PDFs</button></div>
+            <ul class="lista fundo" id="ocrFilas" aria-label="Arquivos para o OCR"></ul>
+          </div>
+          <div class="modo" id="modoOcr">
+            <fieldset><legend>Idiomas do documento</legend><div class="idiomas" id="idiomas"></div>
+              <p class="menor">Marque só os que aparecem no texto. Cada idioma a mais deixa a leitura mais lenta.</p></fieldset>
+            <fieldset><legend>Páginas</legend>
+              <label class="op"><input type="checkbox" id="pular"><span>Pular as que já têm texto</span></label>
+              <label class="op"><input type="checkbox" id="endireitar"><span>Endireitar as tortas</span></label></fieldset>
+          </div>
+          <div class="saida fundo">
+            <div class="linha">
+              <p id="ocrTexto" class="mola"></p>
+              <button type="button" id="ocrParar" hidden>Cancelar</button>
+              <button type="button" id="ocrIr" class="agir">Fazer OCR</button>
+              <button type="button" id="ocrNomear" class="agir" hidden></button>
+            </div>
+            <div class="prog" id="ocrBarra" role="progressbar" aria-label="Andamento do OCR" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden><i></i></div>
+          </div>
+        </div>
       </section>
       <section class="folha" role="tabpanel" id="compactar" aria-labelledby="t-compactar" hidden>
         <div class="vazio"><h2>Compactar</h2><p>Deixa o PDF mais leve, em três níveis ou até um teto em MB.<br>O original fica intacto, e o novo aparece ao lado.</p><p class="etapa fundo">Em construção: esta parte ainda não funciona</p></div>
@@ -102,7 +137,7 @@
         <h2>Para apagar tudo</h2>
         <ol id="passos"></ol>
         <h2>Sem internet</h2>
-        <p>O app não tem permissão de rede: não envia, não baixa e não procura atualização. As páginas são desenhadas pelo PDFium, e as letras da tela são Archivo e Pixelify Sans, todos de código aberto.</p>
+        <p>O app não tem permissão de rede: não envia, não baixa e não procura atualização. As páginas são desenhadas pelo PDFium, o OCR é feito pelo Tesseract e pela Leptonica, e as letras da tela são Archivo e Pixelify Sans, todos de código aberto.</p>
       </section>
 
       <section class="folha" role="tabpanel" id="ajustes" aria-labelledby="t-ajustes" hidden>

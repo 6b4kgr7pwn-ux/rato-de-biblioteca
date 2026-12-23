@@ -1,5 +1,11 @@
 {
   "bundle": {
+    "resources": {
+      "tesseract/idiomas/": "idiomas/",
+      "tesseract/LICENCA-TESSERACT.txt": "licencas/LICENCA-TESSERACT.txt",
+      "tesseract/LICENCA-LEPTONICA.txt": "licencas/LICENCA-LEPTONICA.txt",
+      "pdfium/LICENCA-PDFIUM.txt": "licencas/LICENCA-PDFIUM.txt"
+    },
     "macOS": {
       "frameworks": ["pdfium/libpdfium.dylib"],
       "hardenedRuntime": false

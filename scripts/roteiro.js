@@ -4,7 +4,8 @@ window.roteiro = (() => {
   const $ = id => document.getElementById(id), espera = ms => new Promise(ok => setTimeout(ok, ms));
   const ate = async (o, f, ms = 15000) => { const fim = Date.now() + ms; while (!f()) { if (Date.now() > fim) throw new Error('demorou demais: ' + o + ' | ' + $('porque').textContent + ' | ' + $('recado').textContent + ' | ' + $('dTitulo').textContent); await espera(20); } };
   const poe = (id, v) => { const c = $(id); c.value = v; c.dispatchEvent(new Event(c.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true })); };
-  const itens = () => [...$('filas').children], nome = li => li.querySelector('span').textContent, item = n => itens().find(li => nome(li) === n);
+  // O PDF fotografado fica em outra pasta e só entra na parte do OCR.
+  const todos = () => [...$('filas').children], nome = li => li.querySelector('span').textContent, itens = () => todos().filter(li => !/^Página fotografada/.test(nome(li))), item = n => todos().find(li => nome(li) === n);
   const escolhe = async n => { item(n).querySelector('.escolhe').click(); await ate('escolher ' + n, () => item(n).classList.contains('sel')); };
   const pagina = n => ate('página de ' + n, () => $('recado').hidden && $('tela').width > 1 && $('totalPag').textContent);
   const r = [], confere = (ok, t) => r.push([!!ok, t]);
@@ -42,6 +43,19 @@ window.roteiro = (() => {
     async desfaz() {
       for (let i = 0; i < 20; i++) { const quantos = itens().filter(l => l.querySelector('small').textContent === 'Renomeado').length; await ate('desfazer ' + i, () => !$('desfazer').disabled); $('desfazer').click(); await ate('volta ' + i, () => itens().filter(l => l.querySelector('small').textContent === 'Renomeado').length === quantos - 1); }
       await ate('fim', () => $('desfazer').disabled); return JSON.stringify(itens().map(nome));
+    },
+    async ocr() {
+      const linha = n => [...$('ocrFilas').children].find(li => li.querySelector('b').textContent === n), diz = n => linha(n)?.querySelector('small').textContent ?? '', foto = 'Página fotografada.pdf';
+      await escolhe(foto); await pagina(foto); await ate('aviso de imagem', () => !$('soImagem').hidden);
+      $('irOcr').click(); await ate('exame', () => /sem texto/.test(diz(foto)));
+      confere(!$('ocr').hidden && linha(foto).querySelector('input').checked && $('ocrFilas').querySelectorAll('input:checked').length === 1, 'página só de imagem oferece o OCR, com o arquivo já marcado');
+      await ate('exame dos outros', () => [...$('ocrFilas').children].every(li => !/Olhando/.test(li.textContent)), 30000);
+      confere(/Já tem texto/.test(diz('scan_0041.pdf')) && /senha|sem texto|Já tem/.test(diz('com_senha.pdf')), 'diz o que cada PDF tem');
+      $('ocrIr').click(); await ate('andamento', () => !$('ocrBarra').hidden); await ate('OCR', () => $('ocrBarra').hidden, 60000);
+      confere(/^Pronto: 3 páginas viraram texto/.test(diz(foto)), 'OCR: ' + diz(foto)); confere(/^Terminei\. 1 cópia criada/.test($('ocrTexto').textContent), $('ocrTexto').textContent);
+      $('ocrNomear').click(); await pagina('a cópia'); await ate('palavras', () => $('texto').children.length > 5);
+      confere(!$('renomear').hidden && /Ulpiano Roedor/.test($('texto').textContent) && /Tratado das tocas/.test($('texto').textContent), 'a cópia abre em Renomear, e o texto dela é clicável: ' + $('texto').textContent.slice(0, 60));
+      return 'feito';
     }
   };
 })();

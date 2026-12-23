@@ -37,13 +37,17 @@ const DISCO = [
 /* `fundo` é o branco dos olhos, por baixo, para a piscada. Cada um fala do seu jeito, mas diz a mesma coisa. */
 export const MASCOTES = {
   rato: { nome: 'Ratinho', desenho: RATO, fundo: 'M6 9h3v3H6zM15 9h3v3h-3z', chegou: 'Voltei! Guardaram queijo?', ola: 'Olá! Arraste um PDF para cá e eu ajudo a dar nome a ele.',
-    feito: 'Feito. Se errou, é só desfazer.', fim: 'Estante arrumada! Nenhum “FINAL v3” à vista.', desfeito: 'Nome antigo de volta. Ninguém viu nada.' },
+    feito: 'Feito. Se errou, é só desfazer.', fim: 'Estante arrumada! Nenhum “FINAL v3” à vista.', desfeito: 'Nome antigo de volta. Ninguém viu nada.',
+    lendo: 'Lendo… óculos postos, silêncio na sala.', lido: 'Li tudo. Agora dá para procurar palavras dentro do PDF.' },
   traca: { nome: 'Traça', desenho: TRACA, fundo: 'M7 8h3v3H7zM14 8h3v3h-3z', chegou: 'Cheguei pela lombada. Por onde começamos?', ola: 'Olá! Arraste um PDF para cá. Prometo ler sem morder.',
-    feito: 'Feito, e sem furar nenhuma página.', fim: 'Tudo em ordem. Que estante apetitosa!', desfeito: 'Nome antigo de volta, sem uma mordida.' },
+    feito: 'Feito, e sem furar nenhuma página.', fim: 'Tudo em ordem. Que estante apetitosa!', desfeito: 'Nome antigo de volta, sem uma mordida.',
+    lendo: 'Lendo… e só lendo, prometo.', lido: 'Devorei cada página, no bom sentido. Já dá para procurar palavras.' },
   gallus: { nome: 'Maître Gallus', nota: 'da Legálica', desenho: GALLUS, fundo: 'M6 10h2v3H6zM15 10h2v3h-2z', corFundo: '#f4efe6', chegou: 'Maître Gallus, às ordens. Cocoricó, data venia.', ola: 'Bonjour! Traga os autos: arraste um PDF para cá.',
-    feito: 'Deferido. Se houver recurso, é só desfazer.', fim: 'Nada mais havendo a tratar, encerro a sessão.', desfeito: 'Decisão reformada: o nome antigo voltou.' },
+    feito: 'Deferido. Se houver recurso, é só desfazer.', fim: 'Nada mais havendo a tratar, encerro a sessão.', desfeito: 'Decisão reformada: o nome antigo voltou.',
+    lendo: 'Autos conclusos para leitura. Silêncio no plenário.', lido: 'Autos lidos e transcritos. Pode procurar qualquer palavra.' },
   disco: { nome: 'Disquete', desenho: DISCO, fundo: 'M7 11h2v3H7zM15 11h2v3h-2z', chegou: '1,44 MB de pura disposição. Em que ajudo?', ola: 'Olá! Arraste um PDF para cá. Eu cuido do resto da ficha com você.',
-    feito: 'Gravado. Dá para desfazer.', fim: 'Lote completo, sem setor defeituoso.', desfeito: 'Nome antigo restaurado.' },
+    feito: 'Gravado. Dá para desfazer.', fim: 'Lote completo, sem setor defeituoso.', desfeito: 'Nome antigo restaurado.',
+    lendo: 'Lendo… um setor de cada vez.', lido: 'Leitura completa. Já dá para procurar palavras no PDF.' },
   nada: { nome: 'Nenhum' }
 };
 
