@@ -9,6 +9,7 @@ use crate::erro::{erro, Erro, Resultado};
 use crate::leitor::{self, Leitor};
 use crate::lupa::Lupa;
 use crate::renomear::mover_sem_substituir;
+use crate::visao::Visao;
 use serde::{Deserialize, Serialize};
 use std::fs::{self, File};
 use std::io::{self, BufWriter, Read, Seek};
@@ -469,6 +470,7 @@ fn fazer(
     let primeiro = Mutex::new(Some(Leitor::novo(&op.idiomas)?));
     // Só ocupa memória se aparecer uma página difícil.
     let lupa = Lupa::serve(&op.idiomas).then(|| Lupa::nova(linhas(i32::MAX)));
+    let visao = lupa.as_ref().and_then(|_| Visao::nova(&op.idiomas));
 
     static CONTA: AtomicI32 = AtomicI32::new(0);
     let nome = format!(
@@ -531,6 +533,7 @@ fn fazer(
                         parar,
                         &cores,
                         lupa.as_ref(),
+                        visao.as_ref(),
                     )?;
                     tela.figura.cinza = vec![]; // daqui em diante só importam as medidas
                     tranca(&escrita).receber(n, tela, lido)?;
@@ -722,6 +725,47 @@ mod testes {
         let onde = |x: &str| t.iter().find(|w| w.t == x).unwrap();
         assert!(onde("ULPIANO").y < onde("ANACLETO").y);
         assert!(onde("BERENICE").x < onde("QUEIJO").x);
+    }
+
+    /// O leitor do macOS mede de outro jeito. As palavras dele têm de cair no mesmo lugar que as do Tesseract.
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn leitor_do_mac_poe_as_palavras_no_lugar() {
+        let modelo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../tests/digitalizado.pdf");
+        let mut l = Leitura {
+            original: &modelo,
+            senha: None,
+            pular: true,
+            aberto: None,
+            usos: 0,
+        };
+        let Ok(Olhada::Ler(tela)) = l.olhar(0) else {
+            panic!("a página devia precisar de OCR")
+        };
+        let (f, parar) = (&tela.figura, AtomicBool::new(false));
+        let nunca = || erro("teste", "Não devia precisar das cores.");
+        let certas = Leitor::novo(&opcoes().idiomas)
+            .unwrap()
+            .ler(f, false, &parar, &nunca, None, None)
+            .unwrap()
+            .palavras;
+        let visao = Visao::nova(&opcoes().idiomas).unwrap();
+        let dele = visao.ler(f, &parar);
+        assert!(dele.len() > 5 && dele[dele.len() - 1].fim_da_linha);
+        let no_lugar = |p: &crate::leitor::Palavra| {
+            certas.iter().any(|c| {
+                let perto = |a: f32, b: f32| (a - b).abs() < 0.5 * c.alto;
+                c.texto == p.texto
+                    && perto(c.de[0], p.de[0])
+                    && perto(c.de[1], p.de[1])
+                    && perto(c.ate[0], p.ate[0])
+                    && (0.6..1.6).contains(&(p.alto / c.alto))
+            })
+        };
+        let n = dele.iter().filter(|p| no_lugar(p)).count();
+        assert!(n * 10 >= dele.len() * 8, "{n} de {}: {dele:?}", dele.len());
+        parar.store(true, Ordering::Relaxed);
+        assert!(visao.ler(f, &parar).is_empty());
     }
 
     #[test]

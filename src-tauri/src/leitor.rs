@@ -3,6 +3,7 @@
 use crate::erro::{erro, Resultado};
 use crate::fusao::{fundir, mesma_altura};
 use crate::lupa::Lupa;
+use crate::visao::Visao;
 use std::ffi::{c_char, c_float, c_int, c_uchar, c_void, CStr, CString};
 use std::path::{Path, PathBuf};
 use std::ptr::null_mut;
@@ -70,6 +71,8 @@ const ESPALHADO: c_int = 11;
 /// Um limiar só para a página toda, ou um para cada vizinhança, que resiste a fundo estampado e sombra.
 const OTSU: &CStr = c"0";
 const SAUVOLA: &CStr = c"2";
+/// Quanto sobe a certeza de uma palavra a cada outro leitor que leu o mesmo, no mesmo lugar.
+const ACORDO: f32 = 30.0;
 /// Menos letras seguras do que isto numa página não dizem nada.
 const POUCAS: usize = 20;
 /// Letras de meia página de livro, mais ou menos.
@@ -331,6 +334,7 @@ impl Leitor {
         parar: &AtomicBool,
         cores: &dyn Fn() -> Resultado<Cores>,
         lupa: Option<&Lupa>,
+        visao: Option<&Visao>,
     ) -> Resultado<Leitura> {
         let mut l = self.tentar(f, endireitar, parar)?;
         let quase_nada = l.palavras.len() < 4;
@@ -350,7 +354,7 @@ impl Leitor {
             l.quartos = quartos;
         }
         if quase_nada || l.dificil() || l.falta_texto(seguras) {
-            self.insistir(f, &mut l, parar, cores, lupa)?;
+            self.insistir(f, &mut l, parar, cores, lupa, visao)?;
         }
         for p in &mut l.palavras {
             p.de = desvira(p.de, quartos, f.w as f32, f.h as f32);
@@ -385,7 +389,7 @@ impl Leitor {
             .seguras())
     }
 
-    /// Lê de novo com a lupa. Sem ela, faz mais três leituras, com outra cor e outro modo de separar letra e fundo.
+    /// Lê de novo com a lupa e, no Mac, também com o leitor do sistema, ao mesmo tempo. Sem a lupa, faz mais três leituras, com outra cor e outro modo de separar letra e fundo.
     /// Em cada lugar da página fica a palavra lida com mais segurança.
     fn insistir(
         &mut self,
@@ -394,6 +398,7 @@ impl Leitor {
         parar: &AtomicBool,
         cores: &dyn Fn() -> Resultado<Cores>,
         lupa: Option<&Lupa>,
+        visao: Option<&Visao>,
     ) -> Resultado<()> {
         let pronta = |cinza: Vec<u8>| {
             let f = Figura { cinza, ..*f }.virada(l.quartos);
@@ -405,8 +410,18 @@ impl Leitor {
         };
         let mut passadas = vec![std::mem::take(&mut l.palavras)];
         let vista = pronta(f.cinza.clone());
+        let mut acordo = 0.0;
         if let Some(lupa) = lupa {
-            passadas.push(lupa.ler(&vista, parar)?);
+            let (da_lupa, do_sistema) = std::thread::scope(|s| {
+                let v = visao.map(|v| s.spawn(|| v.ler(&vista, parar)));
+                (lupa.ler(&vista, parar), v.and_then(|v| v.join().ok()))
+            });
+            passadas.push(da_lupa?);
+            // Leitores diferentes erram em lugares diferentes. Quando dois concordam, é bom sinal.
+            if let Some(v) = do_sistema.filter(|v| !v.is_empty()) {
+                passadas.push(v);
+                acordo = ACORDO;
+            }
         } else {
             let Cores { vermelho, claro } = cores()?;
             // Tinta colorida some no cinza, mas não no vermelho; fundo colorido clareia no canal mais claro.
@@ -418,7 +433,7 @@ impl Leitor {
                 passadas.push(self.com_preparo(modo, SAUVOLA, &figura, parar)?.palavras);
             }
         }
-        l.palavras = fundir(passadas);
+        l.palavras = fundir(passadas, acordo);
         Ok(())
     }
 

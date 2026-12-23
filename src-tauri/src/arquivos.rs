@@ -163,6 +163,7 @@ impl Estado {
     pub fn novo(pessoal: &Path) -> Self {
         let trabalho = Trabalho::em(pessoal);
         trabalho.limpar_temporarios();
+        crate::visao::limpar();
         Estado {
             lista: Mutex::default(),
             historico: Mutex::new(Historico::abrir(trabalho.clone())),

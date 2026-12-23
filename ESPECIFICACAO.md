@@ -33,13 +33,13 @@ Fora da primeira versão, por decisão do dono do projeto: exportar para Word ou
 - **Casca:** Tauri 2, versão estável (não usar a 3, ainda em alfa em dezembro de 2026). Interface em HTML/CSS/JS sem framework, a partir de `src/`.
 - **Páginas:** PDFium, pela crate `pdfium-render`, com a biblioteca dinâmica do PDFium dentro do pacote. Desenha páginas, lê texto existente e metadados.
 - **OCR:** Tesseract 5 e Leptonica. Preferir ligação estática à API C. Se isso atrasar, usar o executável como *sidecar*, com todas as bibliotecas dentro do pacote. O app não pode depender de Homebrew na máquina de quem usa.
-- **Páginas difíceis:** PP-OCRv5 `mobile`, do PaddleOCR (Apache 2.0): um modelo acha as linhas (4,8 MB), outro lê letras latinas (7,9 MB). Rodam com a crate `rten` (MIT/Apache), toda em Rust. Vêm prontos por `scripts/lupa.mjs`, com impressão digital fixa.
+- **Páginas difíceis:** PP-OCRv5 `mobile`, do PaddleOCR (Apache 2.0): um modelo acha as linhas (4,8 MB), outro lê letras latinas (7,9 MB). Rodam com a crate `rten` (MIT/Apache), toda em Rust. Vêm prontos por `scripts/lupa.mjs`, com impressão digital fixa. No Mac, soma-se o leitor de texto do próprio macOS (Vision), pela crate `objc2-vision` (MIT/Apache); ele já vem no sistema e não aumenta o app.
 - **Modelos de idioma:** `tessdata_fast`, dentro do pacote. Tamanhos medidos: por 2,0 MB; fra 1,1; eng 4,1; spa 2,3; ita 2,7; lat 3,2; deu 1,5; frm 2,0; grc 2,2; ell 1,4. Total de cerca de 23 MB. Não incluir `osd` (10,6 MB) sem necessidade comprovada.
 - **Montagem do PDF:** qpdf ou `lopdf`. Escolher o que preservar melhor marcadores, links e metadados.
 - **Fontes:** Pixelify Sans e Archivo, ambas sob licença OFL, em `.woff2` dentro do app. Retirar do `index.html` o link do Google Fonts.
 - **Permissões:** nenhuma permissão de rede no `capabilities`. CSP `default-src 'self'`, sem origem externa. Acesso a arquivos só pelo que a pessoa escolheu ou arrastou.
 
-O Tesseract atual e o PP-OCRv5 reconhecem letras com pequenas redes neurais que rodam no processador. Elas não geram texto nem acessam a internet. O dono do projeto foi informado.
+O Tesseract atual, o PP-OCRv5 e o leitor do macOS reconhecem letras com pequenas redes neurais que rodam no próprio computador. Elas não geram texto nem acessam a internet. O dono do projeto foi informado.
 
 ## 4. Renomear
 
@@ -103,7 +103,17 @@ Medido em dezembro de 2026, em palavras certas e erradas, com o app no Mac e só
 
 A lupa custa cerca de 1,3 segundo por página difícil no M4. Limite conhecido: quando o verso da folha aparece forte por trás, ela às vezes lê as letras espelhadas.
 
-**Leitores do próprio sistema, medidos e deixados de fora.** O do Mac (Vision) leu bem, mas, somado à lupa, mudou pouco: entre 2 palavras a menos e 7 a mais em 137 na carteira, e no ajuste em que mais ajudou ali piorou as páginas de livro. Também não conhece latim. O do Windows (`Windows.Media.Ocr`) depende dos idiomas instalados em cada computador; medido só com o inglês instalado, acertou 33 das 86 palavras da carteira inventada e, em latim, 404 com 95 erradas. O leitor novo do Windows só funciona em computador Copilot+. Com a lupa dentro do app, Mac e Windows leem do mesmo jeito. Decisão confirmada pelo dono em 23/12/2026. Medido de novo no mesmo dia, somando os três por votação (leitura igual em dois leitores ganha peso), em 17 páginas difíceis, no ajuste que não piorou os livros: carteira real nas quatro posições, de 383 para 394 palavras certas em 548, com as erradas de 77 para 91; carteira inventada, de 316 para 321 em 344; livros, de 6.022 para 6.043. O tempo do livro velho de 12 páginas foi de 19 para 26 segundos. O leitor da Apple não aumenta o tamanho do app.
+**O leitor do macOS (Vision), só no Mac.** Por decisão do dono, em 23/12/2026, ele é o terceiro leitor das páginas difíceis e trabalha ao mesmo tempo que a lupa. A palavra que dois leitores leem igual ganha peso; sozinho, ele pesa menos do que os outros, porque se declara seguro de quase tudo. Só entra junto com a lupa e com pelo menos um idioma que conheça: português, inglês, francês, espanhol, italiano ou alemão. Se faltar ou falhar, a tarefa segue com os outros dois. Medido em 17 páginas difíceis, em palavras certas e erradas, só com o português marcado:
+
+| Páginas | Dois leitores | Três leitores |
+|---|---|---|
+| Carteira real, nas quatro posições (548 palavras) | 383 e 77 | 394 e 91 |
+| Carteira inventada, nas quatro posições (344 palavras) | 316 e 26 | 321 e 22 |
+| Nove páginas de livro manchadas | 6.022 e 36 | 6.043 e 35 |
+
+Custa cerca de um décimo a mais de tempo num documento de uma página, e de um terço a metade a mais num livro todo manchado, porque lê uma página por vez. Com mais peso, acertaria um pouco mais na carteira, mas pioraria os livros. Como o leitor é do sistema, o resultado pode variar com a versão do macOS e com o modelo do computador, e o mesmo PDF pode sair um pouco diferente no Windows. Ao ler, o macOS cria uma pasta escondida com cálculos (`com.apple.metal`, cerca de 130 KB, sem nada do documento); o app a apaga ao fim da tarefa e na abertura. Funciona com a rede bloqueada.
+
+**O leitor do Windows, medido e deixado de fora.** `Windows.Media.Ocr` depende dos idiomas instalados em cada computador; medido só com o inglês instalado, acertou 33 das 86 palavras da carteira inventada e, em latim, 404 com 95 erradas. O leitor novo do Windows só funciona em computador Copilot+.
 
 Processar página a página, sem carregar o documento inteiro. Usar no máximo o número de núcleos menos dois. Meta de memória: abaixo de 1 GB num livro de 500 páginas. Mostrar página atual, total e botão de cancelar. O cancelamento deve responder em até dois segundos.
 

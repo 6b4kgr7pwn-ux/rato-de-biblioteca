@@ -10,6 +10,7 @@ const CERTEZA: f32 = 60.0;
 const MUITAS: usize = 400;
 
 struct Achada {
+    passada: usize,
     p: Palavra,
     /// Caixa em pé que envolve a palavra: esquerda, topo, direita e base.
     caixa: [f32; 4],
@@ -51,19 +52,34 @@ fn vale(p: &Palavra) -> bool {
     letras > 0 && p.certeza >= if letras < 3 { CERTEZA + 15.0 } else { CERTEZA }
 }
 
-/// Junta as passadas. A primeira dá a ordem de leitura.
-pub fn fundir(passadas: Vec<Vec<Palavra>>) -> Vec<Palavra> {
+/// A mesma palavra em duas passadas? O ponto ou a vírgula do fim não contam.
+fn iguais(a: &str, b: &str) -> bool {
+    let limpa = |t: &str| t.trim_matches(|c: char| !c.is_alphanumeric()).to_owned();
+    let a = limpa(a);
+    !a.is_empty() && a == limpa(b)
+}
+
+/// Junta as passadas. A primeira dá a ordem de leitura. `acordo` é quanto sobe a certeza de uma palavra a cada outra
+/// passada que leu o mesmo naquele lugar; zero, quando as passadas são do mesmo leitor e erram juntas.
+pub fn fundir(passadas: Vec<Vec<Palavra>>, acordo: f32) -> Vec<Palavra> {
     let mut todas: Vec<Achada> = passadas
         .into_iter()
         .enumerate()
         .flat_map(|(n, v)| {
             v.into_iter().enumerate().map(move |(i, p)| Achada {
+                passada: n,
                 caixa: caixa(&p),
                 ordem: (n == 0).then_some(i),
                 p,
             })
         })
         .collect();
+    if acordo > 0.0 {
+        let votos: Vec<f32> = todas.iter().map(|a| votos(a, &todas)).collect();
+        for (a, v) in todas.iter_mut().zip(votos) {
+            a.p.certeza += v * acordo;
+        }
+    }
     // Na dúvida entre duas leituras do mesmo lugar, a mais longa costuma ser a palavra inteira.
     let peso = |a: &Achada| {
         a.p.certeza + 1.5 * a.p.texto.chars().count().min(8) as f32
@@ -82,6 +98,19 @@ pub fn fundir(passadas: Vec<Vec<Palavra>>) -> Vec<Palavra> {
         }
     }
     em_linhas(ficam)
+}
+
+/// Quantas outras passadas leram o mesmo no mesmo lugar.
+fn votos(a: &Achada, todas: &[Achada]) -> f32 {
+    let mut quem: Vec<usize> = todas
+        .iter()
+        .filter(|b| b.passada != a.passada && no_mesmo_lugar(&a.caixa, &b.caixa))
+        .filter(|b| iguais(&a.p.texto, &b.p.texto))
+        .map(|b| b.passada)
+        .collect();
+    quem.sort_unstable();
+    quem.dedup();
+    quem.len() as f32
 }
 
 /// Refaz as linhas: palavras seguidas, na mesma direção e na mesma altura.
@@ -264,51 +293,73 @@ mod testes {
 
     #[test]
     fn fica_a_leitura_mais_segura_de_cada_lugar() {
-        let r = fundir(vec![
+        let r = fundir(
             vec![
-                p("ESTADO", 100.0, 100.0, 95.0),
-                p("D0", 240.0, 100.0, 40.0),
-                p("BIO", 100.0, 200.0, 62.0),
+                vec![
+                    p("ESTADO", 100.0, 100.0, 95.0),
+                    p("D0", 240.0, 100.0, 40.0),
+                    p("BIO", 100.0, 200.0, 62.0),
+                ],
+                vec![
+                    p("DO", 240.0, 102.0, 93.0),
+                    p("RIO", 100.0, 201.0, 91.0),
+                    p("CIVIL", 180.0, 199.0, 88.0),
+                ],
             ],
-            vec![
-                p("DO", 240.0, 102.0, 93.0),
-                p("RIO", 100.0, 201.0, 91.0),
-                p("CIVIL", 180.0, 199.0, 88.0),
-            ],
-        ]);
+            0.0,
+        );
         assert_eq!(frase(&r), "ESTADO DO|RIO CIVIL|");
         assert!(r[1].de[1] - r[0].de[1] < 2.1 && r[0].alto == r[1].alto);
     }
 
     #[test]
+    fn dois_leitores_de_acordo_vencem_um_seguro() {
+        let v = || {
+            vec![
+                vec![p("RIO", 100.0, 100.0, 60.0)],
+                vec![p("R10", 100.0, 100.0, 85.0), p("7", 400.0, 100.0, 50.0)],
+                vec![p("RIO.", 100.0, 101.0, 62.0), p("9", 400.0, 100.0, 50.0)],
+            ]
+        };
+        assert_eq!(frase(&fundir(v(), 30.0)), "RIO.|");
+        assert_eq!(frase(&fundir(v(), 0.0)), "R10|");
+    }
+
+    #[test]
     fn sujeira_sai_e_linha_nova_entra_no_lugar_certo() {
-        let r = fundir(vec![
+        let r = fundir(
             vec![
-                p("Primeira", 100.0, 100.0, 90.0),
-                p("Terceira", 100.0, 300.0, 90.0),
-                p("ur", 600.0, 300.0, 65.0),
-                p("=", 600.0, 100.0, 99.0),
+                vec![
+                    p("Primeira", 100.0, 100.0, 90.0),
+                    p("Terceira", 100.0, 300.0, 90.0),
+                    p("ur", 600.0, 300.0, 65.0),
+                    p("=", 600.0, 100.0, 99.0),
+                ],
+                vec![
+                    p("Segunda", 100.0, 200.0, 85.0),
+                    p("Alto", 100.0, 20.0, 85.0),
+                    p("mancha", 100.0, 400.0, 30.0),
+                ],
             ],
-            vec![
-                p("Segunda", 100.0, 200.0, 85.0),
-                p("Alto", 100.0, 20.0, 85.0),
-                p("mancha", 100.0, 400.0, 30.0),
-            ],
-        ]);
+            0.0,
+        );
         assert_eq!(frase(&r), "Alto|Primeira|Segunda|Terceira|");
     }
 
     #[test]
     fn colunas_seguem_a_ordem_da_primeira_passada() {
-        let r = fundir(vec![
+        let r = fundir(
             vec![
-                p("um", 100.0, 100.0, 90.0),
-                p("dois", 100.0, 200.0, 50.0),
-                p("tres", 900.0, 100.0, 90.0),
-                p("quatro", 900.0, 200.0, 90.0),
+                vec![
+                    p("um", 100.0, 100.0, 90.0),
+                    p("dois", 100.0, 200.0, 50.0),
+                    p("tres", 900.0, 100.0, 90.0),
+                    p("quatro", 900.0, 200.0, 90.0),
+                ],
+                vec![p("dois", 100.0, 200.0, 90.0)],
             ],
-            vec![p("dois", 100.0, 200.0, 90.0)],
-        ]);
+            0.0,
+        );
         assert_eq!(frase(&r), "um|dois|tres|quatro|");
     }
 
@@ -330,7 +381,7 @@ mod testes {
             250.0,
             90.0,
         ));
-        let r = frase(&fundir(vec![vec![], v]));
+        let r = frase(&fundir(vec![vec![], v], 0.0));
         let nomes: Vec<&str> = r.split('|').map(|t| &t[..t.len().min(6)]).collect();
         assert_eq!(
             nomes,
@@ -346,7 +397,7 @@ mod testes {
             ..p(t, 0.0, 0.0, 90.0)
         };
         assert_eq!(
-            frase(&fundir(vec![vec![v("de", 100.0), v("lado", 220.0)]])),
+            frase(&fundir(vec![vec![v("de", 100.0), v("lado", 220.0)]], 0.0)),
             "de lado|"
         );
     }

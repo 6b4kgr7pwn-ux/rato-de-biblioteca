@@ -19,6 +19,7 @@ mod renomear;
 #[cfg(test)]
 mod testes;
 mod trabalho;
+mod visao;
 
 use tauri::{Emitter, Manager, RunEvent, WindowEvent};
 
