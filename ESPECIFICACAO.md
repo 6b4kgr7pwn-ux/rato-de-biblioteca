@@ -12,7 +12,7 @@ Versão 1, 22 de dezembro de 2026. "Rato de Biblioteca" é nome provisório.
 | Info | Mostra o que o app guarda no computador, onde está e como apagar |
 | Ajustes | Assistente, regras do nome, sobrenomes compostos e pasta de trabalho |
 
-Fora da primeira versão, por decisão do dono do projeto: exportar para Word ou TXT, fazer OCR de fotos, dividir e juntar PDFs, importar do Zotero.
+Fora da primeira versão, por decisão do dono do projeto: exportar para Word ou TXT (o `.md` entrou depois, ver item 6), fazer OCR de fotos, dividir e juntar PDFs, importar do Zotero.
 
 ## 2. Decisões já tomadas
 
@@ -113,6 +113,15 @@ A lupa custa cerca de 1,3 segundo por página difícil no M4. Limite conhecido: 
 
 Custa cerca de um décimo a mais de tempo num documento de uma página, e de um terço a metade a mais num livro todo manchado, porque lê uma página por vez. Com mais peso, acertaria um pouco mais na carteira, mas pioraria os livros. Como o leitor é do sistema, o resultado pode variar com a versão do macOS e com o modelo do computador, e o mesmo PDF pode sair um pouco diferente no Windows. Ao ler, o macOS cria uma pasta escondida com cálculos (`com.apple.metal`, cerca de 130 KB, sem nada do documento); o app a apaga ao fim da tarefa, na abertura e ao fechar. Funciona com a rede bloqueada.
 
+**Página boa com uma linha ruim.** Título em versalete, letra enfeitada ou trecho à mão numa página bem lida. Se metade das letras de uma linha saiu insegura, ou com maiúsculas e minúsculas misturadas ("UniversiDaDE"), os outros leitores também são chamados, mas só olham o que ficou em dúvida ou para trás: as linhas já certas são apagadas da imagem que eles recebem. O que o Tesseract leu bem não muda, salvo se os outros dois lerem juntos outra coisa. Em linha com versalete, quem leu tudo em maiúsculas vale mais. Pedido do dono, com um diploma em que o título saiu errado e o resto certo. Medido em 23/12/2026, em palavras certas e erradas:
+
+| Página | Antes | Agora no Mac | Agora sem o leitor do macOS, como no Windows |
+|---|---|---|---|
+| Diploma real, frente e verso (286 palavras) | 251 e 32 | 276 e 9 | 260 e 10 |
+| Cinco diplomas inventados (488 palavras) | 467 e 63 | 479 e 15 | 478 e 13 |
+
+As carteiras, os livros manchados e os documentos bons não mudaram. Página boa sem linha duvidosa não demora mais; num livro com rabisco em um terço das páginas, 24 páginas passaram de 6 para 13 segundos. Letra à mão continua sendo lida só em parte.
+
 **O leitor do Windows, medido e deixado de fora.** `Windows.Media.Ocr` depende dos idiomas instalados em cada computador; medido só com o inglês instalado, acertou 33 das 86 palavras da carteira inventada e, em latim, 404 com 95 erradas. O leitor novo do Windows só funciona em computador Copilot+.
 
 Processar página a página, sem carregar o documento inteiro. Usar no máximo o número de núcleos menos dois. Meta de memória: abaixo de 1 GB num livro de 500 páginas. Mostrar página atual, total e botão de cancelar. O cancelamento deve responder em até dois segundos.
@@ -136,6 +145,8 @@ Aumentar DPI não recupera nitidez. Se a origem tiver resolução menor que a pe
 **Teto em MB.** Tentar uma escada de qualidade e, depois, de DPI, e parar na primeira combinação que couber. Se nenhuma couber, entregar a menor, dizer que não coube e sugerir o próximo passo. Contar 1 MB como 1.000.000 bytes, a leitura mais segura para limite de tribunal.
 
 **Perfis de protocolo.** Salvos pela pessoa, com nome livre. Não embutir limites de tribunais: variam por órgão e por sistema, e mudam. Exemplo da variação: um ato normativo do TJRJ de 2013 falava em 200 dpi, preto e branco e 6 MB; a Portaria TSE 886/2017 fixou 10 MB para PDF. Nenhum dos dois deve ser tratado como vigente sem conferência.
+
+**Exportar em .md.** Pedido do dono em 23/12/2026: um botão "Exportar em .md" no canto da tela de Compactar. Grava o texto do PDF num arquivo Markdown ao lado do original, com o mesmo nome, sem substituir nada. Se houver página sem texto, dizer quais são e oferecer o OCR.
 
 ## 7. Arquivos no computador
 
@@ -182,7 +193,7 @@ Ao fim de cada etapa, abrir o app no Mac, mostrar ao dono e só então seguir.
 1. **Base.** Projeto Tauri com a interface atual, fontes locais, CSP fechada, sem rede. *Aceite:* abre no M4 com o Wi-Fi desligado, sem erro no console.
 2. **Renomear.** Lista real, prévia real, sugestões, renomear, desfazer. *Aceite:* 20 PDFs de teste renomeados e desfeitos; `npm test` passa; nenhum arquivo sobrescrito.
 3. **OCR.** *Aceite:* `referencia/ocr_compactar.py` e o app dão texto equivalente nos mesmos arquivos; livro de 500 páginas termina dentro da meta de memória; cancelar limpa os temporários.
-4. **Compactar.** Níveis, teto, DPI uniforme, perfis. *Aceite:* arquivo de origem mista sai com todas as imagens no DPI pedido; teto respeitado ou recusado com aviso; PDF assinado intacto, byte a byte.
+4. **Compactar.** Níveis, teto, DPI uniforme, perfis. *Aceite:* arquivo de origem mista sai com todas as imagens no DPI pedido; teto respeitado ou recusado com aviso; PDF assinado intacto, byte a byte; botão "Exportar em .md" grava o texto ao lado do original.
 5. **Info e limpeza.** *Aceite:* depois de usar, fechar e seguir o passo a passo da aba, uma busca no disco pelo nome e pelo identificador do app não encontra nada.
 6. **Pacote macOS.** `.dmg` assinado. *Aceite:* instala e abre numa conta de usuário nova do Mac, sem Homebrew.
 7. **Windows.** `.exe` pelo GitHub Actions. *Aceite:* instala sem internet; nomes gerados são idênticos aos do Mac para as mesmas fichas.

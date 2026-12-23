@@ -1,7 +1,7 @@
 //! O leitor de texto: Tesseract, rodando só neste computador. Recebe a imagem de uma página e devolve palavras com posição.
 
 use crate::erro::{erro, Resultado};
-use crate::fusao::{fundir, mesma_altura};
+use crate::fusao::{fundir, fundir_leitores, mesma_altura, versalete, SEGURA};
 use crate::lupa::Lupa;
 use crate::visao::Visao;
 use std::ffi::{c_char, c_float, c_int, c_uchar, c_void, CStr, CString};
@@ -71,8 +71,8 @@ const ESPALHADO: c_int = 11;
 /// Um limiar só para a página toda, ou um para cada vizinhança, que resiste a fundo estampado e sombra.
 const OTSU: &CStr = c"0";
 const SAUVOLA: &CStr = c"2";
-/// Quanto sobe a certeza de uma palavra a cada outro leitor que leu o mesmo, no mesmo lugar.
-const ACORDO: f32 = 30.0;
+/// Linha com todas as palavras a partir daqui não precisa de segunda opinião.
+const CERTA: f32 = 93.0;
 /// Menos letras seguras do que isto numa página não dizem nada.
 const POUCAS: usize = 20;
 /// Letras de meia página de livro, mais ou menos.
@@ -147,10 +147,27 @@ impl Leitura {
         self.palavras.len() >= 4 && self.seguras() * 4 < self.letras() * 3
     }
 
+    /// Página boa, mas com uma linha que quase não se leu: título em versalete, letra enfeitada, trecho à mão.
+    fn linha_duvidosa(&self) -> bool {
+        self.palavras
+            .split_inclusive(|p| p.fim_da_linha)
+            .any(duvidosa)
+    }
+
     /// O relance, que costuma ver menos, viu bem mais do que esta leitura.
     fn falta_texto(&self, relance: usize) -> bool {
         relance > POUCAS && relance * 3 > self.seguras() * 4
     }
+}
+
+/// Metade das letras da linha, ou mais, foi lida sem segurança.
+pub fn duvidosa(linha: &[Palavra]) -> bool {
+    let letras = |p: &Palavra| p.texto.chars().filter(|c| c.is_alphanumeric()).count();
+    let todas: usize = linha.iter().map(letras).sum();
+    let ruins = linha
+        .iter()
+        .filter(|p| p.certeza < 70.0 || (p.certeza < SEGURA && versalete(&p.texto)));
+    todas >= 6 && ruins.map(letras).sum::<usize>() * 2 >= todas
 }
 
 impl Figura {
@@ -176,6 +193,22 @@ impl Figura {
             }
         }
         Figura { cinza, ..*self }
+    }
+
+    /// Pinta de branco o lugar de uma linha já lida.
+    fn apagar(&mut self, linha: &[Palavra]) {
+        for p in linha {
+            let (e, d) = (p.de[0].min(p.ate[0]), p.de[0].max(p.ate[0]));
+            let (topo, base) = (p.de[1].min(p.ate[1]), p.de[1].max(p.ate[1]));
+            // Até o alto dos acentos e o pé do "p", com uma folga para os lados que alcança a palavra seguinte.
+            let faixa = |de: f32, ate: f32, fim: usize| {
+                (de.max(0.0) as usize).min(fim)..(ate.max(0.0) as usize).min(fim)
+            };
+            let colunas = faixa(e - 0.4 * p.alto, d + 0.4 * p.alto, self.w);
+            for y in faixa(topo - 1.1 * p.alto, base + 0.3 * p.alto, self.h) {
+                self.cinza[y * self.w..][colunas.clone()].fill(255);
+            }
+        }
     }
 
     /// Quartos de volta no sentido do relógio.
@@ -239,7 +272,7 @@ fn desvira([x, y]: [f32; 2], quartos: u8, w: f32, h: f32) -> [f32; 2] {
 }
 
 /// Troca sinais que parecem letras, mas que a busca dos leitores de PDF não acha: o "mi" que é símbolo de medida, no
-/// meio de palavra grega, e as ligaduras "ﬁ" e "ﬂ".
+/// meio de palavra grega, as ligaduras "ﬁ" e "ﬂ" e o sinal de grau em "n°".
 pub fn para_procurar(t: &str) -> String {
     let grega = t
         .chars()
@@ -253,6 +286,8 @@ pub fn para_procurar(t: &str) -> String {
             'ﬂ' => s.push_str("fl"),
             'ﬃ' => s.push_str("ffi"),
             'ﬄ' => s.push_str("ffl"),
+            // "n°" com sinal de grau: em português é sempre número.
+            '°' if matches!(s.as_str(), "n" | "N") => s.push('º'),
             c => s.push(c),
         }
     }
@@ -342,6 +377,9 @@ impl Leitor {
         if !(quase_nada || l.confianca < 65 || l.de_lado() || l.dificil()) {
             // Página com pouco texto: vale um relance para ver se não ficou letra para trás.
             if l.letras() > POUCO_TEXTO || !l.falta_texto(self.relance(&menor, parar)?) {
+                if lupa.is_some() && l.linha_duvidosa() {
+                    self.insistir(f, &mut l, true, parar, cores, lupa, visao)?;
+                }
                 return Ok(l);
             }
         }
@@ -354,7 +392,7 @@ impl Leitor {
             l.quartos = quartos;
         }
         if quase_nada || l.dificil() || l.falta_texto(seguras) {
-            self.insistir(f, &mut l, parar, cores, lupa, visao)?;
+            self.insistir(f, &mut l, false, parar, cores, lupa, visao)?;
         }
         for p in &mut l.palavras {
             p.de = desvira(p.de, quartos, f.w as f32, f.h as f32);
@@ -390,11 +428,14 @@ impl Leitor {
     }
 
     /// Lê de novo com a lupa e, no Mac, também com o leitor do sistema, ao mesmo tempo. Sem a lupa, faz mais três leituras, com outra cor e outro modo de separar letra e fundo.
-    /// Em cada lugar da página fica a palavra lida com mais segurança.
+    /// Em cada lugar da página fica a palavra lida com mais segurança. Se a página já era `boa`, o que foi bem lido
+    /// não muda.
+    #[allow(clippy::too_many_arguments)]
     fn insistir(
         &mut self,
         f: &Figura,
         l: &mut Leitura,
+        boa: bool,
         parar: &AtomicBool,
         cores: &dyn Fn() -> Resultado<Cores>,
         lupa: Option<&Lupa>,
@@ -408,20 +449,25 @@ impl Leitor {
                 f
             }
         };
+        let mut vista = pronta(f.cinza.clone());
+        if boa {
+            // Os outros só precisam olhar o que ficou em dúvida ou para trás. Sem isto, um rabisco na margem faria a
+            // página toda ser lida de novo.
+            for linha in l.palavras.split_inclusive(|p| p.fim_da_linha) {
+                if linha.iter().all(|p| p.certeza >= CERTA) {
+                    vista.apagar(linha);
+                }
+            }
+        }
         let mut passadas = vec![std::mem::take(&mut l.palavras)];
-        let vista = pronta(f.cinza.clone());
-        let mut acordo = 0.0;
         if let Some(lupa) = lupa {
             let (da_lupa, do_sistema) = std::thread::scope(|s| {
                 let v = visao.map(|v| s.spawn(|| v.ler(&vista, parar)));
                 (lupa.ler(&vista, parar), v.and_then(|v| v.join().ok()))
             });
             passadas.push(da_lupa?);
-            // Leitores diferentes erram em lugares diferentes. Quando dois concordam, é bom sinal.
-            if let Some(v) = do_sistema.filter(|v| !v.is_empty()) {
-                passadas.push(v);
-                acordo = ACORDO;
-            }
+            passadas.push(do_sistema.unwrap_or_default());
+            l.palavras = fundir_leitores(passadas, boa);
         } else {
             let Cores { vermelho, claro } = cores()?;
             // Tinta colorida some no cinza, mas não no vermelho; fundo colorido clareia no canal mais claro.
@@ -432,8 +478,8 @@ impl Leitor {
             ] {
                 passadas.push(self.com_preparo(modo, SAUVOLA, &figura, parar)?.palavras);
             }
+            l.palavras = fundir(passadas);
         }
-        l.palavras = fundir(passadas, acordo);
         Ok(())
     }
 

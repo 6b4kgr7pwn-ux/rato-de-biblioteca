@@ -727,6 +727,24 @@ mod testes {
         assert!(onde("BERENICE").x < onde("QUEIJO").x);
     }
 
+    /// Página quase toda boa, com o título em letras grandes que o Tesseract sozinho lê "PonTIFÍCIA".
+    #[test]
+    fn titulo_de_diploma_em_versalete() {
+        let p = Pasta::nova("diploma");
+        let modelo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../tests/diploma-inventado.pdf");
+        fs::copy(modelo, p.0.join("Diploma.pdf")).unwrap();
+        let f = faz(&p, "Diploma.pdf", &opcoes()).unwrap();
+        let t = crate::paginas::texto(&f.caminho.unwrap(), None, 0).unwrap();
+        let lido = t.iter().map(|w| w.t.as_str()).collect::<Vec<_>>().join(" ");
+        for trecho in [
+            "PONTIFÍCIA ACADEMIA DA BIBLIOTECA DE ALEXANDRIA",
+            "ULPIANO ROEDOR DE ALMEIDA",
+            "portador da cédula nº 123456789,",
+        ] {
+            assert!(lido.contains(trecho), "faltou {trecho}: {lido}");
+        }
+    }
+
     /// O leitor do macOS mede de outro jeito. As palavras dele têm de cair no mesmo lugar que as do Tesseract.
     #[cfg(target_os = "macos")]
     #[test]
