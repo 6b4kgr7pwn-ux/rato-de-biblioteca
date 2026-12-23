@@ -2,9 +2,9 @@
    os 20 e desfaz os 20. Quem confere o disco é o programa de fora (conferir-windows.mjs ou conferir-mac.mjs). */
 window.roteiro = (() => {
   const $ = id => document.getElementById(id);
-  // Com a tela bloqueada, o sistema atrasa os relógios da janela escondida. Recados entre portas não atrasam.
-  const recado = () => new Promise(ok => { const c = new MessageChannel(); c.port1.onmessage = ok; c.port2.postMessage(0); });
-  const espera = async ms => { if (!document.hidden) return new Promise(ok => setTimeout(ok, ms)); for (const fim = Date.now() + ms; Date.now() < fim;) await recado(); };
+  // Com a tela bloqueada, o Mac atrasa os relógios da janela escondida e a põe para dormir. Conversar com o Rust a mantém acordada.
+  const acorda = () => window.__TAURI_INTERNALS__.invoke('diagnostico', { mensagem: 'esperando' });
+  const espera = async ms => { if (!document.hidden) return new Promise(ok => setTimeout(ok, ms)); for (const fim = Date.now() + ms; Date.now() < fim;) await acorda(); };
   const ate = async (o, f, ms = 15000) => { const fim = Date.now() + ms; while (!f()) { if (Date.now() > fim) throw new Error('demorou demais: ' + o + ' | ' + $('porque').textContent + ' | ' + $('recado').textContent + ' | ' + $('dTitulo').textContent); await espera(20); } };
   const poe = (id, v) => { const c = $(id); c.value = v; c.dispatchEvent(new Event(c.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true })); };
   // Os PDFs fotografados ficam em outra pasta e só entram na parte do OCR.
@@ -13,7 +13,7 @@ window.roteiro = (() => {
   const pagina = n => ate('página de ' + n, () => $('recado').hidden && $('tela').width > 1 && $('totalPag').textContent);
   const r = [], confere = (ok, t) => r.push([!!ok, t]);
   return {
-    r,
+    r, espera,
     async entrada() {
       await ate('a lista', () => itens().length === 20);
       confere(true, 'os 20 PDFs entraram na lista');
@@ -63,7 +63,7 @@ window.roteiro = (() => {
       for (const li of $('ocrFilas').children) { const c = li.querySelector('input'); if (c && c.checked !== (li === linha(carteira))) c.click(); }
       await ate('botão', () => !$('ocrIr').disabled); $('ocrIr').click(); await ate('andamento', () => !$('ocrBarra').hidden); await ate('OCR da carteira', () => $('ocrBarra').hidden, 60000);
       confere(/^Pronto: 1 página virou texto/.test(diz(carteira)), 'página difícil: ' + diz(carteira));
-      $('ocrNomear').click(); await pagina('a carteira'); await ate('palavras da carteira', () => /ULPIANO/.test($('texto').textContent)); const t = $('texto').textContent;
+      $('t-renomear').click(); await escolhe('Carteira fotografada (OCR).pdf'); await pagina('a carteira'); await ate('palavras da carteira', () => /ULPIANO/.test($('texto').textContent)); const t = $('texto').textContent;
       confere(/IDENTIFICAÇÃO/.test(t) && /NATURALIDADE/.test(t) && /NITERÓI\/RJ/.test(t), 'a carteira de lado foi lida: ' + t.slice(0, 80));
       return 'feito';
     }
