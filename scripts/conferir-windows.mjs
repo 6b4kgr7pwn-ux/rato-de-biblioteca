@@ -4,10 +4,10 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { setTimeout as espera } from 'node:timers/promises';
 import { EXEMPLOS, pdf } from './pdfs-ficticios.mjs';
-import { conferirNovos, conferirOcr, conferirVolta, fotografados, prende, retrato, sobrasDeQueda } from './retrato.mjs';
+import { IGUAIS, conferirNovos, conferirOcr, conferirVolta, fotografados, prende, retrato, sobrasDeQueda } from './retrato.mjs';
 
 const [exe, pasta] = process.argv.slice(2), PORTA = 9222;
 mkdirSync(pasta, { recursive: true });
@@ -26,6 +26,19 @@ const provas = nome => console.log(spawnSync('pwsh', ['-NoProfile', '-File', 'sc
 /* Pergunta ao próprio Windows, e não à página, em que estado a janela está. Procura pelo título, porque o app
    tem outra janela, invisível e sem nome, que serve só para receber avisos do sistema. */
 const estado = () => spawnSync('pwsh', ['-NoProfile', '-Command', `$j = Add-Type -PassThru -Name J -Namespace W -MemberDefinition '[DllImport("user32.dll")] public static extern bool IsZoomed(IntPtr h); [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h); [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindowW(string c, string t);'; $h = $j::FindWindowW([NullString]::Value, 'Rato de Biblioteca'); if ($h -eq 0) { 'não achada' } elseif ($j::IsIconic($h)) { 'minimizada' } elseif ($j::IsZoomed($h)) { 'maximizada' } else { 'normal' }`], { encoding: 'utf8' }).stdout.trim();
+
+/* O app não pode pedir peças que só existem em computador de programador, como VCRUNTIME140.dll. Lê a lista no próprio .exe. */
+function pede(arquivo) {
+  const b = readFileSync(arquivo), pe = b.readUInt32LE(0x3c), op = pe + 24, partes = Array.from({ length: b.readUInt16LE(pe + 6) }, (_, i) => op + b.readUInt16LE(pe + 20) + 40 * i);
+  const onde = rva => { const p = partes.find(p => rva >= b.readUInt32LE(p + 12) && rva < b.readUInt32LE(p + 12) + Math.max(b.readUInt32LE(p + 8), b.readUInt32LE(p + 16))); return rva - b.readUInt32LE(p + 12) + b.readUInt32LE(p + 20); };
+  const achados = [];
+  for (let i = onde(b.readUInt32LE(op + 112 + 8)); b.readUInt32LE(i + 12); i += 20) { const n = onde(b.readUInt32LE(i + 12)); achados.push(b.toString('latin1', n, b.indexOf(0, n))); }
+  return achados;
+}
+for (const n of [exe, join(dirname(exe), 'pdfium.dll')]) {
+  const l = pede(n), ruins = l.filter(d => /^(vcruntime|msvc[pr]|concrt|vcomp|ucrtbased|libstdc|libgcc)/i.test(d));
+  confere(l.length > 3 && !ruins.length, `${basename(n)} só pede peças do próprio Windows (${l.length}) ${ruins.join(' ')}`);
+}
 
 let visto = '';
 const achar = async acabou => {
@@ -78,7 +91,7 @@ await js(`document.getElementById('t-renomear').click()`);
 await js(readFileSync(new URL('roteiro.js', import.meta.url), 'utf8'));
 /* Cada parte do roteiro devolve o que viu, ou a frase do problema. */
 const parte = async f => { const r = JSON.parse(await js(`roteiro.${f}().then(v => JSON.stringify({ v }), e => JSON.stringify({ e: e.message }))`)); if (r.e) confere(false, `${f}: ${r.e}`); return r.v; };
-await parte('entrada'); await foto('ficha');
+await parte('entrada'); await foto('ficha'); await js(`roteiro.nomesIguais(${JSON.stringify(IGUAIS.casos)})`);
 for (const [ok, t] of JSON.parse(await js(`JSON.stringify(roteiro.r)`))) confere(ok, t);
 const novos = await parte('renomeia'); await foto('renomeados');
 if (novos) { conferirNovos(antes, retrato(pdfs), JSON.parse(novos), confere); await parte('desfaz'); conferirVolta(antes, retrato(pdfs), confere); }

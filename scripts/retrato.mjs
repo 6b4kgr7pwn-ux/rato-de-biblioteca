@@ -3,12 +3,16 @@ import { createHash } from 'node:crypto';
 import { chmodSync, closeSync, copyFileSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 export const retrato = pasta => new Map(readdirSync(pasta).sort().map(n => [n.normalize('NFC'), createHash('sha256').update(readFileSync(join(pasta, n))).digest('hex')]));
+/** Fichas e nomes gravados uma vez, para o Mac e o Windows terem de dar o mesmo resultado (scripts/nomes-iguais.mjs). */
+export const IGUAIS = JSON.parse(readFileSync(new URL('../tests/nomes-iguais.json', import.meta.url), 'utf8'));
 const conteudos = r => [...r.values()].sort().join();
 /** Depois de renomear: os mesmos conteúdos, todos com nome novo e igual ao que a tela mostra. */
 export function conferirNovos(antes, depois, tela, confere) {
   const nomes = [...depois.keys()];
   confere(depois.size === 20 && conteudos(antes) === conteudos(depois), 'os 20 arquivos continuam na pasta, com o conteúdo intacto');
   confere(nomes.every(n => !antes.has(n)) && JSON.stringify(nomes) === JSON.stringify(tela.map(n => n.normalize('NFC')).sort()), 'os 20 têm o nome novo que a tela mostra');
+  const esperados = [...IGUAIS.vinte].sort(), diferentes = nomes.filter(n => !esperados.includes(n));
+  confere(JSON.stringify([...nomes].sort()) === JSON.stringify(esperados), 'os 20 nomes no disco são os mesmos no Mac e no Windows' + (diferentes.length ? ': ' + JSON.stringify([...nomes].sort()) : ''));
   confere(nomes.includes('BIGODES, Clara; TOCA, Miguel. A posse - do “queijo”, 2003 (2).pdf'), 'nome repetido recebeu “(2)”');
   confere(nomes.includes('Carteira de identidade.pdf'), 'tipo “Outro” com um campo só');
   confere(nomes.every(n => !/["*:<>?\/\\|]/.test(n)), 'nenhum caractere proibido');

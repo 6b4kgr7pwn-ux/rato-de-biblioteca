@@ -7,7 +7,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const raiz = dirname(dirname(fileURLToPath(import.meta.url))), pedidos = process.argv.slice(2), env = { ...process.env };
-if (pedidos[0] === 'build') {
+if (['build', 'bundle'].includes(pedidos[0])) {
   if (!pedidos.includes('--debug')) {
     // Quando dois caminhos servem, vale o último.
     const cargo = env.CARGO_HOME || join(homedir(), '.cargo');

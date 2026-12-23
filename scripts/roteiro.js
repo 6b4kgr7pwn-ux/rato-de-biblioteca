@@ -30,6 +30,11 @@ window.roteiro = (() => {
       $('senha').value = 'queijo'; document.querySelector('[data-faz=senha]').click(); await pagina('com_senha'); confere(true, 'PDF com senha: recusa a errada e abre com a certa');
       await escolhe('scan_0041.pdf'); confere($('c-ano').value === '1995', 'a ficha preenchida continua lá');
     },
+    /* As mesmas fichas têm de dar os mesmos nomes no Mac e no Windows: a lista vem de tests/nomes-iguais.json. */
+    nomesIguais(casos) {
+      const outros = casos.filter(([tipo, modelo, ficha, pasta, nome, livre]) => { const n = ABNT.nomear(tipo, modelo, ficha, {}, pasta).nome; return n !== nome || ABNT.semConflito(n, [n.toLocaleUpperCase('pt-BR').normalize('NFD')]) !== livre; });
+      confere(casos.length > 200 && !outros.length, `${casos.length} fichas dão os mesmos nomes no Mac e no Windows` + outros.slice(0, 5).map(o => `\n         esperado: ${o[4]}\n         aqui:     ${ABNT.nomear(o[0], o[1], o[2], {}, o[3]).nome}`).join(''));
+    },
     async renomeia() {
       const nomes = itens().map(nome);
       for (const [i, n] of nomes.entries()) {

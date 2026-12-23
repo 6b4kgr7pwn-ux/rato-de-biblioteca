@@ -6,7 +6,7 @@ import { homedir, tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { EXEMPLOS, pdf } from './pdfs-ficticios.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { conferirNovos, conferirOcr, conferirVolta, fotografados, prende, retrato, sobrasDeQueda } from './retrato.mjs';
+import { IGUAIS, conferirNovos, conferirOcr, conferirVolta, fotografados, prende, retrato, sobrasDeQueda } from './retrato.mjs';
 
 const base = realpathSync(mkdtempSync(join(tmpdir(), 'rato-conferir-'))), pasta = join(base, 'pdfs'), pessoal = join(base, 'pessoal');
 mkdirSync(pasta); mkdirSync(pessoal);
@@ -23,7 +23,7 @@ const limpou = sobrasDeQueda(pessoal); let solta; suja();
 const roteiro = join(base, 'roteiro.js');
 writeFileSync(roteiro, readFileSync(new URL('roteiro.js', import.meta.url), 'utf8') + `
 ;(async () => { const manda = t => window.__TAURI_INTERNALS__.invoke('diagnostico', { mensagem: t }), R = window.roteiro, espera = R.espera;
-  try { await R.entrada(); const novos = await R.renomeia(); manda('PARTES ' + JSON.stringify(R.r)); manda('NOVOS ' + novos); await espera(1500); manda('VOLTA ' + await R.desfaz()); await espera(500); R.r.length = 0; manda('PRENDE'); await R.infoPreso(); manda('SOLTA'); await espera(300); await R.infoSolto(); await R.ocr(); await R.compactar(); manda('PARTES ' + JSON.stringify(R.r)); await manda('OCR feito'); await espera(500); window.__TAURI_INTERNALS__.invoke('fechar'); }
+  try { await R.entrada(); R.nomesIguais(${JSON.stringify(IGUAIS.casos)}); const novos = await R.renomeia(); manda('PARTES ' + JSON.stringify(R.r)); manda('NOVOS ' + novos); await espera(1500); manda('VOLTA ' + await R.desfaz()); await espera(500); R.r.length = 0; manda('PRENDE'); await R.infoPreso(); manda('SOLTA'); await espera(300); await R.infoSolto(); await R.ocr(); await R.compactar(); manda('PARTES ' + JSON.stringify(R.r)); await manda('OCR feito'); await espera(500); window.__TAURI_INTERNALS__.invoke('fechar'); }
   catch (e) { manda('PARTES ' + JSON.stringify(R.r)); manda('PAROU ' + e.message); } })();`);
 // Proibido de ler o Homebrew, como em um Mac que não o tem.
 const app = spawn('sandbox-exec', ['-p', '(version 1)(allow default)(deny file-read* (subpath "/opt/homebrew") (subpath "/usr/local"))', join(process.argv[2], 'Contents/MacOS/rato-de-biblioteca'), pasta, ...fotos], { env: { ...process.env, HOME: pessoal, RATO_ROTEIRO: roteiro } });

@@ -24,6 +24,7 @@
     "targets": ["app", "nsis"],
     "category": "Productivity",
     "copyright": "Licença MIT",
+    "publisher": "Rato de Biblioteca",
     "shortDescription": "OCR, compactação e nomes ABNT para PDFs, sem internet",
     "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
     "macOS": {
@@ -35,7 +36,12 @@
       "nsis": {
         "installMode": "currentUser",
         "languages": ["PortugueseBR"],
-        "installerHooks": "desinstalar.nsh"
+        "installerHooks": "instalador/windows.nsh",
+        "customLanguageFiles": { "PortugueseBR": "instalador/portugues.nsh" },
+        "installerIcon": "icons/icon.ico",
+        "uninstallerIcon": "icons/icon.ico",
+        "headerImage": "instalador/topo.bmp",
+        "sidebarImage": "instalador/lado.bmp"
       }
     }
   }

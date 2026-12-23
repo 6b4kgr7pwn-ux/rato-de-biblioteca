@@ -17,7 +17,8 @@ pub fn criar(app: &App) -> tauri::Result<()> {
     let janela = WebviewWindowBuilder::new(app, "principal", WebviewUrl::default())
         .title("Rato de Biblioteca")
         .inner_size(1000.0, 700.0)
-        .min_inner_size(840.0, 600.0)
+        // Baixo o bastante para um notebook de 1366 x 768 com o Windows em 125%, onde sobram uns 530 pontos de altura.
+        .min_inner_size(840.0, 500.0)
         // Em tela pequena, a janela já nasce do tamanho que cabe, sem passar por trás da barra de tarefas.
         // A folga cobre a borda invisível de 8 pontos que o Windows põe em volta.
         .prevent_overflow_with_margin(tauri::LogicalSize::new(32.0, 32.0))

@@ -1,5 +1,6 @@
-# O aceite da etapa 5 no Windows: depois de usar, fechar, apagar a pasta e desinstalar, a busca no disco pelo nome e
+﻿# O aceite da etapa 5 no Windows: depois de usar, fechar, apagar a pasta e desinstalar, a busca no disco pelo nome e
 # pelo identificador do app não acha nada. Só para a máquina de teste: apaga a pasta do app da pessoa.
+param([switch]$SemDesinstalar) # quando o desinstalador já rodou
 $falhas = 0
 function Confere($ok, $texto) { if ($ok) { "ok     $texto" } else { "FALHOU $texto"; $script:falhas++ } }
 $pasta = Join-Path $env:USERPROFILE 'Rato de Biblioteca'
@@ -12,7 +13,7 @@ Confere (-not (Test-Path (Join-Path $env:LOCALAPPDATA 'br.ratodebiblioteca'))) '
 
 Remove-Item $pasta -Recurse -Force
 Confere (-not (Test-Path $pasta)) 'a pasta do app pode ser apagada à mão'
-Start-Process (Join-Path $instalado 'uninstall.exe') -ArgumentList '/S' -Wait
+if (-not $SemDesinstalar) { Start-Process (Join-Path $instalado 'uninstall.exe') -ArgumentList '/S' -Wait }
 for ($i = 0; $i -lt 60 -and (Test-Path $instalado); $i++) { Start-Sleep -Milliseconds 500 }
 Start-Sleep 2
 
