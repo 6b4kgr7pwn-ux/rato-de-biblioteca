@@ -2,6 +2,7 @@
 
 use crate::erro::{erro, Resultado};
 use crate::fusao::{fundir, mesma_altura};
+use crate::lupa::Lupa;
 use std::ffi::{c_char, c_float, c_int, c_uchar, c_void, CStr, CString};
 use std::path::{Path, PathBuf};
 use std::ptr::null_mut;
@@ -236,7 +237,7 @@ fn desvira([x, y]: [f32; 2], quartos: u8, w: f32, h: f32) -> [f32; 2] {
 
 /// Troca sinais que parecem letras, mas que a busca dos leitores de PDF não acha: o "mi" que é símbolo de medida, no
 /// meio de palavra grega, e as ligaduras "ﬁ" e "ﬂ".
-fn para_procurar(t: &str) -> String {
+pub fn para_procurar(t: &str) -> String {
     let grega = t
         .chars()
         .any(|c| matches!(c, 'α'..='ω' | 'ά'..='ώ' | '\u{1F00}'..='\u{1FFF}'));
@@ -255,23 +256,21 @@ fn para_procurar(t: &str) -> String {
     s
 }
 
-/// Onde estão os idiomas: dentro do pacote do app ou, no desenvolvimento, na pasta do projeto.
-fn pasta_dos_idiomas() -> PathBuf {
+/// Uma pasta que vem com o app: dentro do pacote ou, no desenvolvimento, na pasta do projeto.
+pub fn pasta_do_pacote(nome: &str, _no_projeto: &str) -> PathBuf {
     let app = std::env::current_exe()
         .ok()
         .and_then(|e| e.canonicalize().ok())
         .and_then(|e| e.parent().map(Path::to_path_buf))
         .unwrap_or_default();
-    let no_pacote = app.join(if cfg!(target_os = "macos") {
-        "../Resources/idiomas"
+    let no_pacote = if cfg!(target_os = "macos") {
+        app.join("../Resources").join(nome)
     } else {
-        "idiomas"
-    });
+        app.join(nome)
+    };
     #[cfg(debug_assertions)]
     if !no_pacote.exists() {
-        return Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("tesseract")
-            .join("idiomas");
+        return Path::new(env!("CARGO_MANIFEST_DIR")).join(_no_projeto);
     }
     no_pacote
 }
@@ -292,7 +291,7 @@ impl Leitor {
         if idiomas.is_empty() || idiomas.iter().any(|i| !IDIOMAS.contains(&i.as_str())) {
             return erro("idioma", "Escolha ao menos um idioma.");
         }
-        let pasta = pasta_dos_idiomas();
+        let pasta = pasta_do_pacote("idiomas", "tesseract/idiomas");
         // O prefixo \\?\ do Windows não é aceito pelas funções comuns de arquivo.
         let texto = pasta.to_string_lossy();
         let texto = texto.strip_prefix(r"\\?\").unwrap_or(&texto);
@@ -323,14 +322,15 @@ impl Leitor {
     }
 
     /// Lê a página. Com `endireitar`, mede a inclinação e devolve as palavras já na página reta.
-    /// Se a primeira leitura não convencer, procura a posição em que a página fica em pé e, se preciso, insiste com
-    /// outros preparos da imagem. `cores` desenha a página de novo, e só é chamada nesse caso.
+    /// Se a primeira leitura não convencer, procura a posição em que a página fica em pé e, se preciso, insiste com a
+    /// lupa ou com outros preparos da imagem. `cores` desenha a página de novo, e só é chamada nesse último caso.
     pub fn ler(
         &mut self,
         f: &Figura,
         endireitar: bool,
         parar: &AtomicBool,
         cores: &dyn Fn() -> Resultado<Cores>,
+        lupa: Option<&Lupa>,
     ) -> Resultado<Leitura> {
         let mut l = self.tentar(f, endireitar, parar)?;
         let quase_nada = l.palavras.len() < 4;
@@ -350,7 +350,7 @@ impl Leitor {
             l.quartos = quartos;
         }
         if quase_nada || l.dificil() || l.falta_texto(seguras) {
-            self.insistir(f, &mut l, parar, cores)?;
+            self.insistir(f, &mut l, parar, cores, lupa)?;
         }
         for p in &mut l.palavras {
             p.de = desvira(p.de, quartos, f.w as f32, f.h as f32);
@@ -362,13 +362,18 @@ impl Leitor {
     /// Quantos quartos de volta faltam para a página ficar em pé, e quantas letras seguras se leem assim.
     /// Procurando texto espalhado, o leitor só reconhece linhas em pé, e a posição certa se destaca das outras.
     fn posicao(&mut self, menor: &Figura, parar: &AtomicBool) -> Resultado<(u8, usize)> {
-        let mut melhor = (0, 0);
-        for q in [0, 1, 3, 2] {
+        let (mut melhor, mut em_pe) = ((0, 0), 0);
+        for q in [0, 2, 1, 3] {
             let n = self.relance(&menor.virada(q), parar)?;
             // Na dúvida, a página fica como está.
             if q == 0 || n > POUCAS.max(melhor.1 * if melhor.0 == 0 { 2 } else { 1 }) {
                 melhor = (q, n);
             }
+            // Muito texto numa posição e pouco na contrária: a página não está de lado.
+            if q == 2 && melhor.1 > POUCAS * 10 && melhor.1 > 2 * em_pe.min(n) {
+                break;
+            }
+            em_pe = n;
         }
         Ok(melhor)
     }
@@ -380,13 +385,15 @@ impl Leitor {
             .seguras())
     }
 
-    /// Mais três leituras, com outra cor e outro modo de separar letra e fundo. Fica o melhor de cada uma.
+    /// Lê de novo com a lupa. Sem ela, faz mais três leituras, com outra cor e outro modo de separar letra e fundo.
+    /// Em cada lugar da página fica a palavra lida com mais segurança.
     fn insistir(
         &mut self,
         f: &Figura,
         l: &mut Leitura,
         parar: &AtomicBool,
         cores: &dyn Fn() -> Resultado<Cores>,
+        lupa: Option<&Lupa>,
     ) -> Resultado<()> {
         let pronta = |cinza: Vec<u8>| {
             let f = Figura { cinza, ..*f }.virada(l.quartos);
@@ -397,15 +404,19 @@ impl Leitor {
             }
         };
         let mut passadas = vec![std::mem::take(&mut l.palavras)];
-        let Cores { vermelho, claro } = cores()?;
-        // Tinta colorida some no cinza, mas não no vermelho; fundo colorido clareia no canal mais claro.
-        let vias = [
-            (pronta(f.cinza.clone()), AUTOMATICO),
-            (pronta(vermelho), ESPALHADO),
-            (pronta(claro), ESPALHADO),
-        ];
-        for (figura, modo) in vias {
-            passadas.push(self.com_preparo(modo, SAUVOLA, &figura, parar)?.palavras);
+        let vista = pronta(f.cinza.clone());
+        if let Some(lupa) = lupa {
+            passadas.push(lupa.ler(&vista, parar)?);
+        } else {
+            let Cores { vermelho, claro } = cores()?;
+            // Tinta colorida some no cinza, mas não no vermelho; fundo colorido clareia no canal mais claro.
+            for (figura, modo) in [
+                (vista, AUTOMATICO),
+                (pronta(vermelho), ESPALHADO),
+                (pronta(claro), ESPALHADO),
+            ] {
+                passadas.push(self.com_preparo(modo, SAUVOLA, &figura, parar)?.palavras);
+            }
         }
         l.palavras = fundir(passadas);
         Ok(())

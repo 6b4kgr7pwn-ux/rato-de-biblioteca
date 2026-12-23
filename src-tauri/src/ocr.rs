@@ -7,6 +7,7 @@ use crate::arquivos::{tranca, Arquivo, Estado};
 use crate::camada::{Documento, Olhada, Situacao, Tela};
 use crate::erro::{erro, Erro, Resultado};
 use crate::leitor::{self, Leitor};
+use crate::lupa::Lupa;
 use crate::renomear::mover_sem_substituir;
 use serde::{Deserialize, Serialize};
 use std::fs::{self, File};
@@ -466,6 +467,8 @@ fn fazer(
     conferir_espaco(fs::metadata(original)?.len(), paginas, [temporarios, pasta])?;
     // Erro de idioma aparece antes de qualquer trabalho.
     let primeiro = Mutex::new(Some(Leitor::novo(&op.idiomas)?));
+    // Só ocupa memória se aparecer uma página difícil.
+    let lupa = Lupa::serve(&op.idiomas).then(|| Lupa::nova(linhas(i32::MAX)));
 
     static CONTA: AtomicI32 = AtomicI32::new(0);
     let nome = format!(
@@ -522,7 +525,13 @@ fn fazer(
                     };
                     let f = &tela.figura;
                     let cores = || tranca(&leitura).aberto()?.0.cores(n, f.w, f.h);
-                    let lido = l.ler(f, op.endireitar && !tela.anotada, parar, &cores)?;
+                    let lido = l.ler(
+                        f,
+                        op.endireitar && !tela.anotada,
+                        parar,
+                        &cores,
+                        lupa.as_ref(),
+                    )?;
                     tela.figura.cinza = vec![]; // daqui em diante só importam as medidas
                     tranca(&escrita).receber(n, tela, lido)?;
                 }
@@ -705,7 +714,7 @@ mod testes {
         let t = crate::paginas::texto(&f.caminho.unwrap(), None, 0).unwrap();
         let lido: Vec<&str> = t.iter().map(|w| w.t.as_str()).collect();
         for w in
-            "ESTADO TOCA GRANDE ULPIANO ANACLETO BERENICE QUEIJO 14/03/1962 NITERÓI/RJ".split(' ')
+            "ESTADO TOCA GRANDE IDENTIFICAÇÃO ULPIANO ANACLETO BERENICE QUEIJO FILIAÇÃO NATURALIDADE OBSERVAÇÃO 14/03/1962 NITERÓI/RJ SECRETARIA CIVIL IDENTIDADE".split(' ')
         {
             assert!(lido.contains(&w), "faltou {w}: {lido:?}");
         }
@@ -801,6 +810,7 @@ mod testes {
     }
 
     /// Para conferências à mão, com arquivos de verdade:
+    /// Com RATO_PARAR=1500, cancela depois de um segundo e meio e diz quanto demorou para parar.
     /// RATO_OCR=arquivo.pdf RATO_IDIOMAS=por+fra cargo test na_mao -- --ignored --nocapture
     #[test]
     #[ignore]
@@ -814,16 +824,26 @@ mod testes {
         let temporarios = std::env::temp_dir().join("rato-na-mao");
         for a in v("RATO_OCR").split(';') {
             let t = std::time::Instant::now();
-            let r = fazer(
-                Path::new(a),
-                Some(&v("RATO_SENHA"))
-                    .filter(|s| !s.is_empty())
-                    .map(|s| s.as_str()),
-                &temporarios,
-                &op,
-                &AtomicBool::new(false),
-                &|_, _| {},
-            );
+            let parar = AtomicBool::new(false);
+            let r = std::thread::scope(|s| {
+                if let Ok(ms) = v("RATO_PARAR").parse() {
+                    let parar = &parar;
+                    s.spawn(move || {
+                        std::thread::sleep(Duration::from_millis(ms));
+                        parar.store(true, Ordering::Relaxed);
+                    });
+                }
+                fazer(
+                    Path::new(a),
+                    Some(&v("RATO_SENHA"))
+                        .filter(|s| !s.is_empty())
+                        .map(|s| s.as_str()),
+                    &temporarios,
+                    &op,
+                    &parar,
+                    &|_, _| {},
+                )
+            });
             println!("{a}\n  {:?} {r:?}", t.elapsed());
         }
         assert_eq!(fs::read_dir(&temporarios).map_or(0, |d| d.count()), 0);

@@ -33,12 +33,13 @@ Fora da primeira versão, por decisão do dono do projeto: exportar para Word ou
 - **Casca:** Tauri 2, versão estável (não usar a 3, ainda em alfa em dezembro de 2026). Interface em HTML/CSS/JS sem framework, a partir de `src/`.
 - **Páginas:** PDFium, pela crate `pdfium-render`, com a biblioteca dinâmica do PDFium dentro do pacote. Desenha páginas, lê texto existente e metadados.
 - **OCR:** Tesseract 5 e Leptonica. Preferir ligação estática à API C. Se isso atrasar, usar o executável como *sidecar*, com todas as bibliotecas dentro do pacote. O app não pode depender de Homebrew na máquina de quem usa.
+- **Páginas difíceis:** PP-OCRv5 `mobile`, do PaddleOCR (Apache 2.0): um modelo acha as linhas (4,8 MB), outro lê letras latinas (7,9 MB). Rodam com a crate `rten` (MIT/Apache), toda em Rust. Vêm prontos por `scripts/lupa.mjs`, com impressão digital fixa.
 - **Modelos de idioma:** `tessdata_fast`, dentro do pacote. Tamanhos medidos: por 2,0 MB; fra 1,1; eng 4,1; spa 2,3; ita 2,7; lat 3,2; deu 1,5; frm 2,0; grc 2,2; ell 1,4. Total de cerca de 23 MB. Não incluir `osd` (10,6 MB) sem necessidade comprovada.
 - **Montagem do PDF:** qpdf ou `lopdf`. Escolher o que preservar melhor marcadores, links e metadados.
 - **Fontes:** Pixelify Sans e Archivo, ambas sob licença OFL, em `.woff2` dentro do app. Retirar do `index.html` o link do Google Fonts.
 - **Permissões:** nenhuma permissão de rede no `capabilities`. CSP `default-src 'self'`, sem origem externa. Acesso a arquivos só pelo que a pessoa escolheu ou arrastou.
 
-O Tesseract atual reconhece letras com uma pequena rede neural (LSTM) que roda no processador. Ela não gera texto nem acessa a internet. O dono do projeto foi informado.
+O Tesseract atual e o PP-OCRv5 reconhecem letras com pequenas redes neurais que rodam no processador. Elas não geram texto nem acessam a internet. O dono do projeto foi informado.
 
 ## 4. Renomear
 
@@ -88,7 +89,21 @@ Se o nome não couber, o app corta nesta ordem e informa cada corte: subtítulo 
 
 Página com menos de 400 letras sobre uma imagem que ocupa metade da folha ou mais (carimbo de tribunal, por exemplo) conta como página sem texto, e o OCR não escreve por cima do que já existe. Página com links ou grifos não é endireitada, porque eles sairiam do lugar. Se não houver nada a ler, nenhuma cópia é criada. O texto antigo só é trocado quando a pessoa desmarca "Pular as que já têm texto" e se for camada de OCR; texto de verdade nunca sai.
 
-**Página difícil.** Foto de documento, fundo estampado, papel manchado. Quando a primeira leitura sai insegura, fica de lado ou deixa letra para trás, o app procura a posição em que a página fica em pé e lê mais três vezes, com outras cores e outro modo de separar letra e fundo. Em cada lugar fica a palavra lida com mais segurança, e o que tiver menos de 60 em 100 sai. Página boa não passa por isso e sai igual. Medido em dezembro de 2026: numa carteira de identidade antiga, de 38 para 70 palavras certas em 137; em página de livro manchada, de quase nada para mais de 80% das palavras lidas estarem certas.
+**Página difícil.** Foto de documento, fundo estampado, papel manchado. Quando a primeira leitura sai insegura, fica de lado ou deixa letra para trás, o app procura a posição em que a página fica em pé e a lê de novo com um segundo leitor, a "lupa" (PP-OCRv5). Em cada lugar fica a palavra lida com mais segurança, e o que tiver menos de 60 em 100 sai. Página boa não passa por isso e sai igual. A lupa não conhece grego nem o "ſ" longo: com grego ou francês antigo marcados, o app lê mais três vezes com o próprio Tesseract, com outras cores e outro modo de separar letra e fundo.
+
+Medido em dezembro de 2026, em palavras certas e erradas, com o app no Mac e só o português marcado:
+
+| Página | Só Tesseract | Tesseract insistindo | Com a lupa |
+|---|---|---|---|
+| Carteira de identidade antiga (137 palavras) | 34 e 19 | 64 e 20 | 93 e 20 |
+| Carteira inventada (86 palavras) | 41 e 11 | 60 e 3 | 80 e 5 |
+| Página de livro manchada, em português | 549 e 66 | 557 e 23 | 674 e 4 |
+| Página de livro manchada, em francês | 6 e 5 | 427 e 56 | 696 e 2 |
+| Página de livro manchada, em latim | 0 e 9 | 198 e 39 | 529 e 5 |
+
+A lupa custa cerca de 1,3 segundo por página difícil no M4. Limite conhecido: quando o verso da folha aparece forte por trás, ela às vezes lê as letras espelhadas.
+
+**Leitores do próprio sistema, medidos e deixados de fora.** O do Mac (Vision) leu bem, mas, somado à lupa, mudou pouco: entre 2 palavras a menos e 7 a mais em 137 na carteira, e no ajuste em que mais ajudou ali piorou as páginas de livro. Também não conhece latim. O do Windows (`Windows.Media.Ocr`) depende dos idiomas instalados em cada computador; medido só com o inglês instalado, acertou 33 das 86 palavras da carteira inventada e, em latim, 404 com 95 erradas. O leitor novo do Windows só funciona em computador Copilot+. Com a lupa dentro do app, Mac e Windows leem do mesmo jeito.
 
 Processar página a página, sem carregar o documento inteiro. Usar no máximo o número de núcleos menos dois. Meta de memória: abaixo de 1 GB num livro de 500 páginas. Mostrar página atual, total e botão de cancelar. O cancelamento deve responder em até dois segundos.
 

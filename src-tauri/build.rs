@@ -22,7 +22,12 @@ fn main() {
         pasta.join("versao.txt").exists(),
         "Falta o leitor de texto. Rode antes: node scripts/tesseract.mjs"
     );
+    assert!(
+        pasta.with_file_name("lupa").join("versao.txt").exists(),
+        "Falta o leitor de páginas difíceis. Rode antes: node scripts/lupa.mjs"
+    );
     println!("cargo:rerun-if-changed=tesseract/versao.txt");
+    println!("cargo:rerun-if-changed=lupa/versao.txt");
     println!("cargo:rustc-link-search=native={}", pasta.display());
     println!("cargo:rustc-link-lib=static=tesseract");
     println!("cargo:rustc-link-lib=static=leptonica");

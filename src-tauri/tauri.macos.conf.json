@@ -2,6 +2,8 @@
   "bundle": {
     "resources": {
       "tesseract/idiomas/": "idiomas/",
+      "lupa/modelos/": "lupa/",
+      "lupa/LICENCA-PADDLEOCR.txt": "licencas/LICENCA-PADDLEOCR.txt",
       "tesseract/LICENCA-TESSERACT.txt": "licencas/LICENCA-TESSERACT.txt",
       "tesseract/LICENCA-LEPTONICA.txt": "licencas/LICENCA-LEPTONICA.txt",
       "pdfium/LICENCA-PDFIUM.txt": "licencas/LICENCA-PDFIUM.txt"

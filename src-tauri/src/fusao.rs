@@ -6,6 +6,9 @@ use crate::leitor::Palavra;
 /// Abaixo desta certeza, de 0 a 100, a palavra é mais provavelmente mancha do que letra.
 const CERTEZA: f32 = 60.0;
 
+/// Acima de tantas linhas (planta, tabela enorme), comparar todas com todas demora.
+const MUITAS: usize = 400;
+
 struct Achada {
     p: Palavra,
     /// Caixa em pé que envolve a palavra: esquerda, topo, direita e base.
@@ -123,6 +126,30 @@ fn em_linhas(mut soltas: Vec<Achada>) -> Vec<Palavra> {
             (c, l.iter().filter_map(|a| a.ordem).min())
         })
         .collect();
+    let vistas = caixas.iter().filter(|c| c.1.is_some()).count();
+    // Se a primeira passada viu pouco, a ordem dela não serve de guia.
+    let fila = if vistas * 3 < caixas.len() * 2 && caixas.len() <= MUITAS {
+        ordem_na_pagina(&caixas.iter().map(|c| c.0).collect::<Vec<_>>())
+    } else {
+        ordem_da_primeira(&caixas)
+    };
+    let mut linhas: Vec<_> = linhas.into_iter().map(Some).collect();
+    let mut saida = vec![];
+    for i in fila {
+        let mut l: Vec<Palavra> = linhas[i]
+            .take()
+            .into_iter()
+            .flatten()
+            .map(|a| a.p)
+            .collect();
+        alinhar(&mut l);
+        saida.append(&mut l);
+    }
+    saida
+}
+
+/// Na ordem da primeira passada, com cada linha que ela não viu logo depois da que está acima.
+fn ordem_da_primeira(caixas: &[([f32; 4], Option<usize>)]) -> Vec<usize> {
     let chave = |i: usize| {
         let (c, ordem) = caixas[i];
         if let Some(o) = ordem {
@@ -135,25 +162,53 @@ fn em_linhas(mut soltas: Vec<Achada>) -> Vec<Palavra> {
         let depois = acima.and_then(|a| a.1).map_or(-0.5, |o| o as f32 + 0.5);
         (depois, c[1], c[0])
     };
-    let mut fila: Vec<_> = (0..linhas.len()).map(|i| (chave(i), i)).collect();
+    let mut fila: Vec<_> = (0..caixas.len()).map(|i| (chave(i), i)).collect();
     fila.sort_by(|(a, _), (b, _)| {
         a.0.total_cmp(&b.0)
             .then(a.1.total_cmp(&b.1))
             .then(a.2.total_cmp(&b.2))
     });
-    let mut linhas: Vec<_> = linhas.into_iter().map(Some).collect();
-    let mut saida = vec![];
-    for (_, i) in fila {
-        let mut l: Vec<Palavra> = linhas[i]
-            .take()
-            .into_iter()
-            .flatten()
-            .map(|a| a.p)
-            .collect();
-        alinhar(&mut l);
-        saida.append(&mut l);
+    fila.into_iter().map(|(_, i)| i).collect()
+}
+
+/// Pela posição, coluna por coluna. Uma linha vem antes da que está abaixo dela, e a coluna da esquerda vem antes da
+/// que está à direita, a menos que entre as duas haja uma linha que atravesse ambas, como um título.
+fn ordem_na_pagina(c: &[[f32; 4]]) -> Vec<usize> {
+    let meio = |i: usize| (c[i][1] + c[i][3]) / 2.0;
+    let folga = |i: usize, j: usize| 0.3 * (c[i][3] - c[i][1]).min(c[j][3] - c[j][1]);
+    let juntas = |i: usize, j: usize| c[i][0].max(c[j][0]) + folga(i, j) < c[i][2].min(c[j][2]);
+    let antes = |i: usize, j: usize| {
+        if juntas(i, j) {
+            return meio(i) < meio(j);
+        }
+        let (alto, baixo) = (meio(i).min(meio(j)), meio(i).max(meio(j)));
+        c[i][0] < c[j][0]
+            && !(0..c.len())
+                .any(|k| meio(k) > alto && meio(k) < baixo && juntas(k, i) && juntas(k, j))
+    };
+    let n = c.len();
+    let mut de_cima: Vec<usize> = (0..n).collect();
+    de_cima.sort_by(|&a, &b| {
+        meio(a)
+            .total_cmp(&meio(b))
+            .then(c[a][0].total_cmp(&c[b][0]))
+    });
+    // Quem vem antes de cada linha. Sai primeiro quem não espera ninguém; num impasse, a mais alta.
+    let mut espera: Vec<usize> = (0..n)
+        .map(|j| (0..n).filter(|&i| i != j && antes(i, j)).count())
+        .collect();
+    let (mut fila, mut saiu) = (Vec::with_capacity(n), vec![false; n]);
+    while fila.len() < n {
+        let livres = || de_cima.iter().copied().filter(|&i| !saiu[i]);
+        let i = livres().find(|&i| espera[i] == 0).or(livres().next());
+        let Some(i) = i else { break };
+        saiu[i] = true;
+        fila.push(i);
+        for j in (0..n).filter(|&j| !saiu[j] && antes(i, j)) {
+            espera[j] -= 1;
+        }
     }
-    saida
+    fila
 }
 
 /// Cada passada tem a sua linha de base. Aqui todas as palavras da linha passam a se apoiar na mesma.
@@ -255,6 +310,32 @@ mod testes {
             vec![p("dois", 100.0, 200.0, 90.0)],
         ]);
         assert_eq!(frase(&r), "um|dois|tres|quatro|");
+    }
+
+    #[test]
+    fn colunas_que_a_primeira_passada_nao_viu() {
+        let mut v = vec![p(
+            "titulo_de_ponta_a_ponta_da_folha_inteira",
+            100.0,
+            50.0,
+            90.0,
+        )];
+        for (i, y) in [100.0, 150.0, 200.0].into_iter().enumerate() {
+            v.push(p(&format!("dir{i}"), 600.0, y - 4.0, 90.0));
+            v.push(p(&format!("esq{i}"), 100.0, y, 90.0));
+        }
+        v.push(p(
+            "rodape_de_ponta_a_ponta_da_folha_inteira",
+            100.0,
+            250.0,
+            90.0,
+        ));
+        let r = frase(&fundir(vec![vec![], v]));
+        let nomes: Vec<&str> = r.split('|').map(|t| &t[..t.len().min(6)]).collect();
+        assert_eq!(
+            nomes,
+            ["titulo", "esq0", "esq1", "esq2", "dir0", "dir1", "dir2", "rodape", ""]
+        );
     }
 
     #[test]

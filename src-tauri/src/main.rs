@@ -10,6 +10,7 @@ mod erro;
 mod fusao;
 mod janela;
 mod leitor;
+mod lupa;
 #[cfg(target_os = "macos")]
 mod menu;
 mod ocr;

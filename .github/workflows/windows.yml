@@ -43,6 +43,14 @@ jobs:
       - name: Compilar o Tesseract
         run: node scripts/tesseract.mjs
 
+      # O segundo leitor, para páginas difíceis: dois modelos prontos, com a impressão digital conferida.
+      - uses: actions/cache@v6
+        with:
+          path: src-tauri/lupa
+          key: lupa-${{ hashFiles('scripts/lupa.mjs') }}
+      - name: Buscar o leitor de páginas difíceis
+        run: node scripts/lupa.mjs
+
       - name: Testes do motor de nomes e das regras da base
         run: npm test
 

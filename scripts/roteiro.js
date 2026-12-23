@@ -1,11 +1,14 @@
 /* Roda dentro da janela do app de teste e faz o que uma pessoa faria: escolhe cada PDF, preenche a ficha, renomeia
    os 20 e desfaz os 20. Quem confere o disco é o programa de fora (conferir-windows.mjs ou conferir-mac.mjs). */
 window.roteiro = (() => {
-  const $ = id => document.getElementById(id), espera = ms => new Promise(ok => setTimeout(ok, ms));
+  const $ = id => document.getElementById(id);
+  // Com a tela bloqueada, o sistema atrasa os relógios da janela escondida. Recados entre portas não atrasam.
+  const recado = () => new Promise(ok => { const c = new MessageChannel(); c.port1.onmessage = ok; c.port2.postMessage(0); });
+  const espera = async ms => { if (!document.hidden) return new Promise(ok => setTimeout(ok, ms)); for (const fim = Date.now() + ms; Date.now() < fim;) await recado(); };
   const ate = async (o, f, ms = 15000) => { const fim = Date.now() + ms; while (!f()) { if (Date.now() > fim) throw new Error('demorou demais: ' + o + ' | ' + $('porque').textContent + ' | ' + $('recado').textContent + ' | ' + $('dTitulo').textContent); await espera(20); } };
   const poe = (id, v) => { const c = $(id); c.value = v; c.dispatchEvent(new Event(c.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true })); };
-  // O PDF fotografado fica em outra pasta e só entra na parte do OCR.
-  const todos = () => [...$('filas').children], nome = li => li.querySelector('span').textContent, itens = () => todos().filter(li => !/^Página fotografada/.test(nome(li))), item = n => todos().find(li => nome(li) === n);
+  // Os PDFs fotografados ficam em outra pasta e só entram na parte do OCR.
+  const todos = () => [...$('filas').children], nome = li => li.querySelector('span').textContent, itens = () => todos().filter(li => !/^(Página|Carteira) fotografada/.test(nome(li))), item = n => todos().find(li => nome(li) === n);
   const escolhe = async n => { item(n).querySelector('.escolhe').click(); await ate('escolher ' + n, () => item(n).classList.contains('sel')); };
   const pagina = n => ate('página de ' + n, () => $('recado').hidden && $('tela').width > 1 && $('totalPag').textContent);
   const r = [], confere = (ok, t) => r.push([!!ok, t]);
@@ -55,6 +58,13 @@ window.roteiro = (() => {
       confere(/^Pronto: 3 páginas viraram texto/.test(diz(foto)), 'OCR: ' + diz(foto)); confere(/^Terminei\. 1 cópia criada/.test($('ocrTexto').textContent), $('ocrTexto').textContent);
       $('ocrNomear').click(); await pagina('a cópia'); await ate('palavras', () => $('texto').children.length > 5);
       confere(!$('renomear').hidden && /Ulpiano Roedor/.test($('texto').textContent) && /Tratado das tocas/.test($('texto').textContent), 'a cópia abre em Renomear, e o texto dela é clicável: ' + $('texto').textContent.slice(0, 60));
+      // Documento fotografado, de lado e com fundo estampado: só sai certo se o segundo leitor vier no pacote.
+      const carteira = 'Carteira fotografada.pdf'; $('t-ocr').click(); await ate('carteira na lista', () => linha(carteira));
+      for (const li of $('ocrFilas').children) { const c = li.querySelector('input'); if (c && c.checked !== (li === linha(carteira))) c.click(); }
+      await ate('botão', () => !$('ocrIr').disabled); $('ocrIr').click(); await ate('andamento', () => !$('ocrBarra').hidden); await ate('OCR da carteira', () => $('ocrBarra').hidden, 60000);
+      confere(/^Pronto: 1 página virou texto/.test(diz(carteira)), 'página difícil: ' + diz(carteira));
+      $('ocrNomear').click(); await pagina('a carteira'); await ate('palavras da carteira', () => /ULPIANO/.test($('texto').textContent)); const t = $('texto').textContent;
+      confere(/IDENTIFICAÇÃO/.test(t) && /NATURALIDADE/.test(t) && /NITERÓI\/RJ/.test(t), 'a carteira de lado foi lida: ' + t.slice(0, 80));
       return 'feito';
     }
   };

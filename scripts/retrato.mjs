@@ -1,7 +1,7 @@
 // Impressão digital de cada PDF de uma pasta, para provar que renomear e desfazer não mudam nem perdem nenhum.
 import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 export const retrato = pasta => new Map(readdirSync(pasta).sort().map(n => [n.normalize('NFC'), createHash('sha256').update(readFileSync(join(pasta, n))).digest('hex')]));
 const conteudos = r => [...r.values()].sort().join();
 /** Depois de renomear: os mesmos conteúdos, todos com nome novo e igual ao que a tela mostra. */
@@ -13,12 +13,17 @@ export function conferirNovos(antes, depois, tela, confere) {
   confere(nomes.includes('Carteira de identidade.pdf'), 'tipo “Outro” com um campo só');
   confere(nomes.every(n => !/["*:<>?\/\\|]/.test(n)), 'nenhum caractere proibido');
 }
-/** O PDF fotografado, numa pasta só dele. */
-export function fotografado(pasta) { mkdirSync(pasta); const c = join(pasta, 'Página fotografada.pdf'); copyFileSync(new URL('../tests/digitalizado.pdf', import.meta.url), c); return c; }
-export function conferirOcr(foto, pessoal, confere) {
-  const original = readFileSync(new URL('../tests/digitalizado.pdf', import.meta.url)), copia = foto.replace('.pdf', ' (OCR).pdf'), temp = join(pessoal, 'Rato de Biblioteca', 'Temporários');
-  confere(readFileSync(foto).equals(original), 'o PDF original ficou intacto');
-  confere(existsSync(copia) && readFileSync(copia).subarray(0, original.length).equals(original) && readFileSync(copia).length < original.length * 1.5, 'a cópia “(OCR)” está ao lado, com as imagens originais');
+const FOTOS = { 'Página fotografada.pdf': 'digitalizado.pdf', 'Carteira fotografada.pdf': 'carteira-inventada.pdf' };
+const modelo = n => new URL('../tests/' + FOTOS[n], import.meta.url);
+/** Os PDFs fotografados (um bom e um difícil, que precisa do segundo leitor), numa pasta só deles. */
+export function fotografados(pasta) { mkdirSync(pasta); return Object.keys(FOTOS).map(n => { const c = join(pasta, n); copyFileSync(modelo(n), c); return c; }); }
+export function conferirOcr(fotos, pessoal, confere) {
+  const temp = join(pessoal, 'Rato de Biblioteca', 'Temporários');
+  for (const foto of fotos) {
+    const n = basename(foto), original = readFileSync(modelo(n)), copia = foto.replace('.pdf', ' (OCR).pdf');
+    confere(readFileSync(foto).equals(original), n + ': o original ficou intacto');
+    confere(existsSync(copia) && readFileSync(copia).subarray(0, original.length).equals(original) && readFileSync(copia).length < original.length * 1.5, n + ': a cópia “(OCR)” está ao lado, com as imagens originais');
+  }
   confere(!existsSync(temp) || !readdirSync(temp).length, 'nada ficou em Temporários');
 }
 export function conferirVolta(antes, depois, confere) { confere(JSON.stringify([...antes]) === JSON.stringify([...depois]), 'os 20 nomes antigos voltaram, com o conteúdo intacto'); }
