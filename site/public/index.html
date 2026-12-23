@@ -9,14 +9,14 @@
 <link rel="stylesheet" href="estilo.css">
 <script src="site.js" defer></script>
 </head>
-<body data-nav="abas">
+<body>
 <div class="mesa">
 <main>
 <div class="out janela">
 <div class="titulo"><img src="icone.svg" width="18" height="18" alt=""><span class="nome">Rato de Biblioteca</span><span class="cap" aria-hidden="true"><svg width="10" height="9" viewBox="0 0 10 9" shape-rendering="crispEdges"><path d="M1 7h6v2H1z" fill="#000" fill-rule="evenodd"></path></svg></span><span class="cap" aria-hidden="true"><svg width="10" height="9" viewBox="0 0 10 9" shape-rendering="crispEdges"><path d="M0 0h10v9H0zM1 2v6h8V2z" fill="#000" fill-rule="evenodd"></path></svg></span><span class="gap"></span><span class="cap" aria-hidden="true"><svg width="10" height="9" viewBox="0 0 10 9" shape-rendering="crispEdges"><path d="M1 1h2l2 2 2-2h2v1L7 4v1l2 2v1H7L5 6 3 8H1V7l2-2V4L1 2z" fill="#000" fill-rule="evenodd"></path></svg></span></div>
 
 <nav class="abas" aria-label="Seções">
-<a href="#" data-sec="inicio">Início</a><a href="#assistentes" data-sec="assistentes">Assistentes</a><a href="#sobre" data-sec="sobre">Sobre</a>
+<a href="#" data-sec="inicio">Início</a><a href="#como-funciona" data-sec="como-funciona">Como funciona?</a><a href="#por-que-e-de-graca" data-sec="por-que-e-de-graca">Por que é de graça?</a><a href="#assistentes" data-sec="assistentes">Assistentes</a><a href="#sobre" data-sec="sobre">Sobre</a>
 </nav>
 
 <div class="sunk painel">
@@ -30,14 +30,31 @@
 <div class="texto">
 <h1 id="t-inicio">Rato de Biblioteca</h1>
 <p class="lema">Seus PDFs pesquisáveis, leves e bem nomeados.</p>
-<div class="sunk demo">
-<div class="arquivo" data-arquivo>scan_0047.pdf</div>
-<div class="detalhe" data-detalhe>38 MB · só imagem, sem busca de texto</div>
-</div>
-<div class="acao"><button type="button" class="out" data-a="roer">Roer este arquivo</button><span class="nota">Um clique faz OCR, compressão e nome ABNT. Exemplo fictício.</span></div>
 <p class="breve">Download em breve: primeiro para Mac, depois para Windows.</p>
 </div>
 </div>
+</section>
+
+<section id="como-funciona" data-sec="como-funciona" aria-labelledby="t-como">
+<h2 id="t-como" class="cab">Como funciona?</h2>
+<p><strong>OCR</strong> para buscar no texto, <strong>compressão</strong> para ocupar menos e <strong>nome ABNT</strong> para achar depois.</p>
+<div class="sunk demo">
+<div class="arquivo" data-arquivo>scan_0047.pdf</div>
+<div class="detalhe" data-detalhe>38 MB · só imagem, sem busca de texto</div>
+<div class="balanca">
+<p>Agora<b>38 MB</b></p>
+<div class="queijo" aria-hidden="true"><div class="peca" data-peca><svg viewBox="0 0 60 18" preserveAspectRatio="xMinYMid slice"><path fill="#1b1c28" d="M0 4h2V2h4V0h54v3h-2v3h-2v4h2v3h2v5H0z"/><path fill="#ffe08a" d="M1 5h2V3h4V1h52v1h-2v3H1z"/><path fill="#ffc83d" d="M1 6h54v5h2v3h2v3H1z"/><path fill="#d98f0a" d="M6 8h5v4H6zM18 11h7v4h-7zM31 7h4v3h-4zM42 10h7v5h-7zM1 16h58v1H1z"/><path fill="#a86a00" d="M6 8h5v1H6zM18 11h7v1h-7zM31 7h4v1h-4zM42 10h7v1h-7z"/></svg><svg class="mordida" viewBox="0 0 3 18" preserveAspectRatio="none"><path fill="#1b1c28" d="M1 0h2v18H0v-3h1v-3H0V9h1V7H0V4h1z"/><path fill="#b9bdc4" d="M2 0h1v18H1v-3h1v-3H1V9h1V7H1V4h1z"/></svg></div><img class="roedor" src="icone.svg" width="62" height="62" alt="" data-roedor></div>
+<p>Depois<b data-depois>?</b></p>
+</div>
+</div>
+<div class="acao"><button type="button" class="out agir" data-a="roer">Roer este arquivo</button><span class="nota">Exemplo fictício, com tamanhos ilustrativos.</span></div>
+</section>
+
+<section id="por-que-e-de-graca" data-sec="por-que-e-de-graca" aria-labelledby="t-graca">
+<h2 id="t-graca" class="cab">Por que é de graça?</h2>
+<p>Sou pesquisador em Direito e convivo com pilhas de PDFs escaneados, pesados e chamados "scan_0047".</p>
+<p>Fiz o ratinho para resolver isso. Se o problema também é seu, a ferramenta é sua. Sem cadastro e sem mensalidade.</p>
+<p><strong>Seus arquivos não saem do computador.</strong></p>
 </section>
 
 <section id="assistentes" data-sec="assistentes" aria-labelledby="t-assist">
@@ -53,8 +70,6 @@
 
 <section id="sobre" data-sec="sobre" aria-labelledby="t-sobre">
 <h2 id="t-sobre" class="cab">Sobre</h2>
-<p>Sou pesquisador em Direito e convivo com pilhas de PDFs escaneados, pesados e chamados "scan_0047". Fiz o ratinho para resolver isso. Se o problema também é seu, a ferramenta é sua: de graça, sem cadastro e sem mensalidade.</p>
-<p><strong>Seus arquivos não saem do computador.</strong></p>
 <p>Reconhecimento de texto e nomes automáticos podem errar. Confira o resultado e guarde o original.</p>
 <p>Dúvidas e sugestões: <a href="mailto:rato@bernardoaccioli.com">rato@bernardoaccioli.com</a></p>
 </section>
@@ -67,13 +82,10 @@
 <div id="iniciar" class="out menu" hidden>
 <div class="faixa" aria-hidden="true">Rato de Biblioteca</div>
 <nav aria-label="Menu Iniciar">
-<a class="item so-iniciar" href="#" data-sec="inicio">Início</a><a class="item so-iniciar" href="#assistentes" data-sec="assistentes">Assistentes</a><a class="item so-iniciar" href="#sobre" data-sec="sobre">Sobre</a>
-<div class="sep so-iniciar"></div>
 <button type="button" class="item" data-a="alternar" data-chamar>Chamar a disquete</button>
-<a class="item so-abas" href="mailto:rato@bernardoaccioli.com">Escrever para o rato</a>
+<a class="item" href="mailto:rato@bernardoaccioli.com">Escrever para o rato</a>
 </nav>
 </div>
-<div class="dica so-iniciar" data-dica>Comece por aqui</div>
 <button type="button" class="out iniciar" aria-expanded="false" aria-controls="iniciar" data-a="abrir"><img src="icone.svg" width="24" height="24" alt="">Iniciar</button>
 <span class="tarefa"><img src="icone.svg" width="18" height="18" alt="">Rato de Biblioteca</span>
 <span class="esp"></span>

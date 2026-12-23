@@ -23,18 +23,16 @@ main{flex:1;display:flex;align-items:center;justify-content:center;padding:20px 
 .gap{width:2px}
 
 /* Abas no topo, como numa folha de propriedades */
-.abas{display:flex;padding:6px 4px 0;margin-top:3px}
+.abas{display:flex;flex-wrap:wrap;padding:6px 4px 0;margin-top:3px}
 .abas a{display:flex;align-items:center;min-height:40px;margin-top:4px;padding:0 16px;color:#000;text-decoration:none;background:#c0c0c0;box-shadow:inset 1px 1px #fff,inset 2px 2px #dfdfdf,inset -1px 0 #0a0a0a,inset -2px 0 #808080}
 .abas a[aria-current="page"]{margin-top:0;min-height:44px;font-weight:700;background:#fff;position:relative;z-index:1;margin-bottom:-2px}
 .painel{min-height:360px;padding:28px;box-sizing:border-box}
 .barra{display:flex;flex-wrap:wrap;gap:3px;margin-top:3px}
 .barra .status:first-child{flex:1}
 
-/* Títulos: com abas visíveis, o título da seção só fica para leitores de tela */
+/* As abas já dizem onde se está: o título de cada seção fica só para leitores de tela */
 h1{margin:0;font-size:32px;line-height:1.2;color:#000080}
-.cab{margin:0 0 16px;font-size:24px;color:#000080}
-body[data-nav="abas"] .cab{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-body[data-nav="abas"] .so-iniciar,body[data-nav="iniciar"] .so-abas,body[data-nav="iniciar"] .abas{display:none!important}
+.cab{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 section p{margin:0 0 14px}
 
 /* Início */
@@ -48,7 +46,22 @@ section p{margin:0 0 14px}
 .mascote{background:transparent;padding:0;display:flex}
 .texto{flex:1 1 300px;display:flex;flex-direction:column;gap:12px}
 .lema{margin:0;font-size:18px}
-.demo{padding:16px}
+.demo{padding:16px;margin-bottom:16px}
+
+/* Como funciona: o queijo encolhe enquanto o assistente rói, como na aba Compactar do app */
+.agir{background:#ffc83d;box-shadow:inset -1px -1px #0a0a0a,inset 1px 1px #ffe9a8,inset -2px -2px #d98f0a,inset 2px 2px #fff3cf}
+.agir:disabled{cursor:progress}
+.balanca{display:flex;align-items:center;gap:14px;margin-top:12px;font-size:13px}
+.balanca p{flex:none;min-width:64px;margin:0}
+.balanca b{display:block;font:600 24px/1.1 'Pixelify Sans',Tahoma,sans-serif;white-space:nowrap}
+.queijo{position:relative;flex:1;height:70px;overflow:hidden}
+.peca{position:absolute;left:0;top:14px;bottom:4px;width:calc(100% - 74px)}
+.peca svg{display:block;width:100%;height:100%}
+.peca .mordida{position:absolute;right:-1px;top:0;width:9px}
+.roedor{position:absolute;bottom:4px;width:62px;height:62px;left:calc(100% - 66px)}
+.rendo .peca{transition:width 2.4s steps(12)}
+.rendo .roedor{transition:left 2.4s steps(12)}
+@media (prefers-reduced-motion:reduce){.rendo .peca,.rendo .roedor{transition:none}}
 .arquivo{font-weight:700;overflow-wrap:anywhere}
 .detalhe{font-size:14px}
 .acao{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
@@ -75,10 +88,6 @@ section p{margin:0 0 14px}
 .item{display:flex;align-items:center;min-height:44px;background:transparent;text-align:left;padding:0 12px;color:#000;text-decoration:none;font:15px Tahoma,"MS Sans Serif",Arial,sans-serif}
 .item:hover,.item:focus-visible,.item[aria-current="page"]{background:#000080;color:#fff}
 .sep{height:1px;background:#808080;border-bottom:1px solid #fff;margin:3px 2px}
-.dica{position:absolute;bottom:100%;left:8px;margin-bottom:8px;padding:4px 10px;background:#ffffe1;border:1px solid #000;font-size:13px;white-space:nowrap;animation:boia 1.6s ease-in-out infinite}
-.dica::after{content:"";position:absolute;top:100%;left:22px;border:6px solid transparent;border-top-color:#000}
-@keyframes boia{50%{transform:translateY(-3px)}}
-@media (prefers-reduced-motion:reduce){.dica{animation:none}}
 
 @media (max-width:560px){
   main{padding:12px 8px}
@@ -86,4 +95,7 @@ section p{margin:0 0 14px}
   .abas a{padding:0 12px}
   .assistente{flex-basis:240px}
   .tarefa{display:none}
+  .balanca{gap:8px}
+  .balanca p{min-width:52px}
+  .balanca b{font-size:19px}
 }
