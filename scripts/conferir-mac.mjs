@@ -25,7 +25,8 @@ writeFileSync(roteiro, readFileSync(new URL('roteiro.js', import.meta.url), 'utf
 ;(async () => { const manda = t => window.__TAURI_INTERNALS__.invoke('diagnostico', { mensagem: t }), R = window.roteiro, espera = R.espera;
   try { await R.entrada(); const novos = await R.renomeia(); manda('PARTES ' + JSON.stringify(R.r)); manda('NOVOS ' + novos); await espera(1500); manda('VOLTA ' + await R.desfaz()); await espera(500); R.r.length = 0; manda('PRENDE'); await R.infoPreso(); manda('SOLTA'); await espera(300); await R.infoSolto(); await R.ocr(); await R.compactar(); manda('PARTES ' + JSON.stringify(R.r)); await manda('OCR feito'); await espera(500); window.__TAURI_INTERNALS__.invoke('fechar'); }
   catch (e) { manda('PARTES ' + JSON.stringify(R.r)); manda('PAROU ' + e.message); } })();`);
-const app = spawn(join(process.argv[2], 'Contents/MacOS/rato-de-biblioteca'), [pasta, ...fotos], { env: { ...process.env, HOME: pessoal, RATO_ROTEIRO: roteiro } });
+// Proibido de ler o Homebrew, como em um Mac que não o tem.
+const app = spawn('sandbox-exec', ['-p', '(version 1)(allow default)(deny file-read* (subpath "/opt/homebrew") (subpath "/usr/local"))', join(process.argv[2], 'Contents/MacOS/rato-de-biblioteca'), pasta, ...fotos], { env: { ...process.env, HOME: pessoal, RATO_ROTEIRO: roteiro } });
 let fechou = null; app.on('exit', c => { fechou = c; if (acabou) depois(); }); let acabou = false;
 const fim = n => { app.kill(); rmSync(base, { recursive: true, force: true }); console.log(n ? `\n${n} problema(s)` : '\nTudo certo no Mac'); process.exit(n ? 1 : 0); };
 setTimeout(() => { confere(false, 'passou de 2 minutos'); fim(falhas); }, 120_000);

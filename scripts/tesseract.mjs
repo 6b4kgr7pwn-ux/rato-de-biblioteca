@@ -3,7 +3,7 @@
 // Versões e impressões digitais fixas; se não baterem, para. Precisa do cmake. Uso: node scripts/tesseract.mjs
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { availableParallelism, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -40,7 +40,9 @@ const temp = mkdtempSync(join(tmpdir(), 'tesseract-')), win = process.platform =
 const roda = (...a) => execFileSync('cmake', a, { cwd: temp, stdio: ['ignore', process.env.DETALHES ? 'inherit' : 'ignore', 'inherit'] });
 const COMUNS = ['-DCMAKE_BUILD_TYPE=Release', '-DBUILD_SHARED_LIBS=OFF', '-DSW_BUILD=OFF', '-DCMAKE_INSTALL_LIBDIR=lib', `-DCMAKE_INSTALL_PREFIX=${join(temp, 'pronto')}`, `-DCMAKE_PREFIX_PATH=${join(temp, 'pronto')}`,
   // No Windows, o C++ vai inteiro dentro do app, para não depender de componente que a pessoa pode não ter.
-  ...(win ? ['-A', 'x64', '-DCMAKE_POLICY_DEFAULT_CMP0091=NEW', '-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded'] : ['-DCMAKE_OSX_DEPLOYMENT_TARGET=13.0', '-DCMAKE_OSX_ARCHITECTURES=arm64'])];
+  ...(win ? ['-A', 'x64', '-DCMAKE_POLICY_DEFAULT_CMP0091=NEW', '-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded'] : ['-DCMAKE_OSX_DEPLOYMENT_TARGET=13.0', '-DCMAKE_OSX_ARCHITECTURES=arm64',
+    // Sem isto, as mensagens internas levariam o caminho desta máquina.
+    ...['C', 'CXX'].map(l => `-DCMAKE_${l}_FLAGS=-ffile-prefix-map=${realpathSync(temp)}/= -ffile-prefix-map=${temp}/=`)])];
 const OPCOES = {
   leptonica: ['ZLIB', 'PNG', 'GIF', 'JPEG', 'TIFF', 'WEBP', 'OPENJPEG'].map(f => `-DENABLE_${f}=OFF`).concat('-DBUILD_PROG=OFF'),
   tesseract: ['-DBUILD_TRAINING_TOOLS=OFF', '-DBUILD_TESTS=OFF', '-DDISABLE_CURL=ON', '-DDISABLE_ARCHIVE=ON', '-DDISABLE_TIFF=ON', '-DGRAPHICS_DISABLED=ON', '-DDISABLED_LEGACY_ENGINE=ON', '-DOPENMP_BUILD=OFF', '-DENABLE_NATIVE=OFF', '-DINSTALL_CONFIGS=OFF', ...(win ? ['-DWIN32_MT_BUILD=ON'] : [])]

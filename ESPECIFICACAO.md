@@ -213,6 +213,12 @@ Não usar logotipo, ícones, sons nem personagens da Microsoft.
 
 **macOS.** Desde o Sequoia, um app sem notarização não abre mais com Control-clique: a pessoa precisa ir a Ajustes do Sistema, Privacidade e Segurança, e autorizar. Para o público, o certo é assinar com Developer ID e notarizar, o que exige inscrição no Apple Developer Program (paga, anual). Para uso próprio e testes, basta assinatura local (*ad hoc*). Deixar o projeto pronto para os dois caminhos; a inscrição é decisão do dono.
 
+Feito na etapa 6: `npm run dmg` monta o app e o `.dmg` (28,6 MB), e `node scripts/conferir-dmg.mjs` o confere como se fosse em outro computador, sem Homebrew e sem acesso à pasta pessoal de quem montou.
+
+- *Sem certificado (hoje):* assinatura local, com a proteção do macOS (*hardened runtime*) ligada. Uma única exceção, em `assinatura-local.plist`, deixa o app carregar o PDFium que vai dentro dele. O instalador leva o arquivo "Se o Mac bloquear", com o passo a passo da autorização e os nomes exatos dos botões em português.
+- *Com certificado:* preencher `APPLE_SIGNING_IDENTITY` e a chave da Apple nas variáveis do Tauri. A exceção e o arquivo de explicação saem sozinhos. Este caminho está escrito, mas não foi testado, porque depende da inscrição.
+- O app não leva caminhos nem nome de quem o montou (`scripts/tauri.mjs`). Só para Mac com chip Apple, macOS 13 ou mais novo.
+
 **Windows.** Gerar em GitHub Actions com máquina Windows. A documentação do Tauri trata a compilação cruzada a partir do Mac como último recurso. Instalador NSIS com WebView2 *offline*, que acrescenta cerca de 127 MB, para que nem a instalação precise de internet. Oferecer também a versão sem esse componente, para quem já o tem. Sem certificado de assinatura, o SmartScreen pode exibir aviso.
 
 **Código.** Licença MIT, com `LICENCAS.md` reunindo os textos de todas as dependências. Confirmar cada licença na versão usada.

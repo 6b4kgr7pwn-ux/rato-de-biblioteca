@@ -5,7 +5,8 @@
   "license": "MIT",
   "scripts": {
     "test": "node --test",
-    "tauri": "tauri",
+    "tauri": "node scripts/tauri.mjs",
+    "dmg": "node scripts/dmg.mjs",
     "licencas": "node scripts/licencas.mjs"
   },
   "devDependencies": {

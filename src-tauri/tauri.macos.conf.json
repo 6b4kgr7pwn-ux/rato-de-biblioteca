@@ -10,7 +10,7 @@
     },
     "macOS": {
       "frameworks": ["pdfium/libpdfium.dylib"],
-      "hardenedRuntime": false
+      "hardenedRuntime": true
     }
   }
 }
