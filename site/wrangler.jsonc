@@ -1,0 +1,7 @@
+// Site público do Rato de Biblioteca (só arquivos prontos, sem servidor).
+{
+  "name": "rato-de-biblioteca-site",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./public" },
+  "routes": [{ "pattern": "ratodebiblioteca.bernardoaccioli.com.br", "custom_domain": true }]
+}

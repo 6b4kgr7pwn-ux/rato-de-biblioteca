@@ -1,0 +1,18 @@
+@font-face{font-family:'Pixelify Sans';src:url(fontes/pixelify-sans-latin-wght-normal.woff2) format('woff2');font-weight:400 700;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+2122}
+@font-face{font-family:'Pixelify Sans';src:url(fontes/pixelify-sans-latin-ext-wght-normal.woff2) format('woff2');font-weight:400 700;font-display:swap;unicode-range:U+0100-02BA,U+1E00-1E9F}
+body{margin:0}
+a{color:#000080}a:hover{color:#800000}
+.out{background:#c0c0c0;box-shadow:inset -1px -1px #0a0a0a,inset 1px 1px #fff,inset -2px -2px #808080,inset 2px 2px #dfdfdf}
+.sunk{background:#fff;box-shadow:inset -1px -1px #fff,inset 1px 1px #808080,inset -2px -2px #dfdfdf,inset 2px 2px #0a0a0a}
+.cap{width:20px;height:18px;display:flex;align-items:center;justify-content:center;background:#c0c0c0;box-shadow:inset -1px -1px #0a0a0a,inset 1px 1px #fff,inset -2px -2px #808080,inset 2px 2px #dfdfdf}
+button{font:15px Tahoma,"MS Sans Serif",Arial,sans-serif;color:#000;border:0;border-radius:0;cursor:pointer;min-height:44px;padding:0 18px}
+button:focus-visible{outline:1px dotted #000;outline-offset:-5px}
+.nav{background:transparent;color:#fff;text-align:left;padding:0 14px}
+.nav[aria-current="page"]{background:#c0c0c0;color:#000;font-weight:700}
+.px{clip-path:polygon(0 8px,4px 8px,4px 4px,8px 4px,8px 0,calc(100% - 8px) 0,calc(100% - 8px) 4px,calc(100% - 4px) 4px,calc(100% - 4px) 8px,100% 8px,100% calc(100% - 8px),calc(100% - 4px) calc(100% - 8px),calc(100% - 4px) calc(100% - 4px),calc(100% - 8px) calc(100% - 4px),calc(100% - 8px) 100%,8px 100%,8px calc(100% - 4px),4px calc(100% - 4px),4px calc(100% - 8px),0 calc(100% - 8px))}
+.rato{background:transparent;padding:0;display:flex}
+.item{background:transparent;text-align:left;padding:0 12px}
+.item:hover,.item:focus-visible{background:#000080;color:#fff}
+.status{padding:4px 10px;box-shadow:inset -1px -1px #fff,inset 1px 1px #808080;font-size:13px}
+[data-se]{display:contents}
+[data-se][hidden]{display:none}
