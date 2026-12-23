@@ -76,6 +76,7 @@ window.roteiro = (() => {
       so(foto); $('modoComp').querySelector('[value=extrema]').click(); $('uniforme').click(); poe('dpi', '150');
       await ate('previsão', () => /vai para uns/.test(diz(foto)), 30000); confere(/^3 páginas, \d+ DPI/.test(diz(foto)) && /B$/.test($('mbDepois').textContent), 'previsão: ' + diz(foto));
       await roda('compIr', 'compactar'); confere(/^Pronto: de .+ menor\. Páginas escaneadas em 150 DPI/.test(diz(foto)), 'compactar: ' + diz(foto)); confere(/^Terminei\. 1 cópia criada/.test($('compTexto').textContent), $('compTexto').textContent);
+      $('compNomear').click(); await pagina('a cópia leve'); confere(!$('renomear').hidden && $('filas').querySelector('.sel span').textContent === 'Página fotografada (compactado).pdf', '“Dar nome à cópia” abre a cópia leve em Renomear'); $('t-compactar').click(); await ate('volta', () => linha(foto));
       so(foto); await roda('expMd', 'exportar'); confere(/^Nenhuma página tem texto/.test(diz(foto)) && /Fazer OCR/.test(linha(foto).textContent), 'sem texto, oferece o OCR: ' + diz(foto));
       so(copia); await roda('expMd', 'exportar'); confere(/^Texto gravado em “Página fotografada \(OCR\)\.md”/.test(diz(copia)), 'exportar: ' + diz(copia));
       return 'feito';

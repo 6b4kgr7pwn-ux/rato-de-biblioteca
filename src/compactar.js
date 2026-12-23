@@ -157,11 +157,11 @@ $('compFilas').addEventListener('click', async e => {
 /* ---------- Agora, depois e o queijo ---------- */
 function queijo(l) {
   const antes = l.reduce((s, a) => s + a.bytes, 0), calculados = l.filter(a => espera(a)?.depois !== undefined);
-  // Quem ainda não foi calculado entra na proporção dos outros.
+  // Quem ainda não foi calculado entra na proporção dos outros, desde que já se conheça a maior parte.
   const conhecido = calculados.reduce((s, a) => s + a.bytes, 0), previsto = calculados.reduce((s, a) => s + (op().cor === 'original' && !op().uniforme && !op().achatar ? Math.min(espera(a).depois, a.bytes) : espera(a).depois), 0);
-  const pronto = balanco && !l.length, f = pronto ? balanco.depois / balanco.antes : conhecido ? previsto / conhecido : null;
+  const pronto = balanco && !l.length, falta = l.some(a => !espera(a) && !longe(a)), f = pronto ? balanco.depois / balanco.antes : conhecido && (!falta || conhecido * 2 >= antes) ? previsto / conhecido : null;
   $('rotuloDepois').textContent = pronto ? 'Depois' : 'Depois, estimado';
-  $('mbAntes').textContent = pronto ? mb(balanco.antes) : l.length ? mb(antes) : '—'; $('mbDepois').textContent = pronto ? mb(balanco.depois) : !l.length ? '—' : f === null ? '…' : mb(antes * f);
+  $('mbAntes').textContent = pronto ? mb(balanco.antes) : l.length ? mb(antes) : '—'; $('mbDepois').textContent = pronto ? mb(balanco.depois) : !l.length ? '—' : f === null ? (falta ? '…' : '—') : mb(antes * f);
   const larg = Math.min(1, Math.max(.06, f ?? 1)), corpo = MASCOTES[aj.mascote].desenho ? 62 : 0;
   $('peca').style.width = `calc((100% - ${corpo + 12}px) * ${larg})`; $('roedor').style.left = `calc((100% - ${corpo + 12}px) * ${larg} + 8px)`;
 }

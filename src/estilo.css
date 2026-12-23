@@ -30,6 +30,7 @@ textarea{height:auto;padding:6px 8px;resize:none}
 ::placeholder{color:#747a85;opacity:1}
 /* Seletor reto, com a seta desenhada aqui: o do macOS vem com cantos redondos. */
 select{appearance:none;-webkit-appearance:none;padding-right:36px;background:linear-gradient(45deg,transparent 50%,var(--tinta) 0) right 14px center/5px 5px no-repeat,linear-gradient(-45deg,transparent 50%,var(--tinta) 0) right 9px center/5px 5px no-repeat,linear-gradient(var(--sombra),var(--sombra)) right 28px center/1px calc(100% - 4px) no-repeat,linear-gradient(var(--plast),var(--plast)) right 2px center/26px calc(100% - 4px) no-repeat,#fff}
+select:disabled,input:disabled{color:#6b707a;opacity:.65}
 input[type=checkbox]{width:18px;height:18px;accent-color:var(--azul);flex:none}
 .menor{font-size:13px;color:var(--cinza)}
 .linha{display:flex;gap:10px;align-items:center}
