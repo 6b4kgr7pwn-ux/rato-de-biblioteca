@@ -179,7 +179,8 @@ Tudo em `~/Rato de Biblioteca/` (no Windows, `C:\Users\<usuário>\Rato de Biblio
 | Mac | `~/Library/Preferences/br.ratodebiblioteca.plist`, que o macOS grava quando a janela de escolher arquivos é aberta (tamanho dela e última pasta) | O app apaga ao fechar e ao abrir |
 | Mac | `br.ratodebiblioteca`, na pasta de cálculos do sistema (`getconf DARWIN_USER_CACHE_DIR`), criada pela tela e pelo leitor da Apple | O app apaga ao fim de cada tarefa, ao fechar e ao abrir |
 | Windows | Os arquivos da janela (WebView2), que nasceriam escondidos em `%LOCALAPPDATA%\br.ratodebiblioteca` | Trazidos para `Temporários\janela-<número>`; o app apaga ao fechar e, se não der tempo, na abertura seguinte |
-| Windows | Chave do registro com o lugar da instalação | O desinstalador apaga (`desinstalar.nsh`) |
+| Windows | Chave do registro com o lugar da instalação | O desinstalador apaga (`instalador/windows.nsh`) |
+| Windows 10 | Cópia do ícone do app, feita pela busca do menu Iniciar em `%LOCALAPPDATA%\Packages` | O desinstalador apaga, só a do Rato |
 
 Com a opção `incognito` da janela, nada apareceu em `~/Library/WebKit`, `~/Library/Caches`, `HTTPStorages` nem em `Saved Application State`. A aba Info vigia esses lugares e os relatórios de queda do sistema, e mostra o caminho exato se algo existir.
 
@@ -227,6 +228,7 @@ Feito na etapa 7: `scripts/instaladores-windows.mjs` monta os dois, e o GitHub A
 - Os textos (`instalador/portugues.nsh`) e as imagens são nossos. O desinstalador só apaga os ajustes e o histórico se a pessoa marcar a caixa, e nunca apaga um arquivo que ela tenha posto na mesma pasta.
 - *Mesmos nomes do Mac:* `tests/nomes-iguais.json` guarda 264 fichas e o nome de cada uma. As conferências dos dois sistemas refazem todos dentro da janela do app e comparam letra por letra, além dos 20 arquivos renomeados no disco. Mudou uma regra de propósito? Rodar `node scripts/nomes-iguais.mjs`.
 - *Sem internet:* `scripts/sem-internet-windows.ps1`, no Windows Server 2022 (da família do Windows 10), remove o WebView2, corta a rede, instala e usa o app inteiro.
+- *Primeira abertura:* na máquina de teste, o Windows levou de 6 a 12 segundos para preparar a tela na primeira vez, e menos de 1 nas seguintes. Por isso a janela já nasce na cor do app, e não branca.
 - A janela encolhe até 840 x 500, para caber em notebook de 1366 x 768 com o Windows em 125%.
 
 O passo a passo para o público, dos dois sistemas, está em `COMO-INSTALAR.md`.
