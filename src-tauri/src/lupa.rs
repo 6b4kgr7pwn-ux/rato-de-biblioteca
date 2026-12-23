@@ -1,4 +1,5 @@
-//! A lupa: um segundo leitor, para páginas difíceis (foto de documento, papel manchado, letra apagada).
+//! A lupa: um segundo leitor, para páginas difíceis (foto de documento, papel manchado, letra apagada). Também lê tudo
+//! sozinha, se a pessoa preferir.
 //! Dois modelos pequenos, que rodam só neste computador: um acha as linhas da página, o outro lê cada uma.
 //! Conhece as letras latinas com todos os acentos. Não lê grego nem o "ſ" longo dos impressos antigos.
 
@@ -60,11 +61,9 @@ impl Lupa {
         }
     }
 
-    /// Só ajuda quando todos os idiomas pedidos usam letras que ela conhece.
-    pub fn serve(idiomas: &[String]) -> bool {
-        idiomas
-            .iter()
-            .all(|i| !matches!(i.as_str(), "grc" | "ell" | "frm"))
+    /// O idioma usa só letras que ela conhece?
+    pub fn conhece(idioma: &str) -> bool {
+        !matches!(idioma, "grc" | "ell" | "frm")
     }
 
     /// Palavras da página, que já deve estar em pé.
@@ -400,10 +399,8 @@ mod testes {
 
     #[test]
     fn so_entra_com_letras_que_conhece() {
-        let l = |v: &[&str]| v.iter().map(|i| i.to_string()).collect::<Vec<_>>();
-        assert!(Lupa::serve(&l(&["por", "fra", "lat", "deu"])));
-        assert!(!Lupa::serve(&l(&["por", "grc"])));
-        assert!(!Lupa::serve(&l(&["frm", "fra"])));
+        assert!(["por", "fra", "lat", "deu"].into_iter().all(Lupa::conhece));
+        assert!(!["grc", "ell", "frm"].into_iter().any(Lupa::conhece));
         let todas: String = LETRAS.lines().collect();
         for c in "áàâãéêíóôõúüçñäößèìòùëïîûœæÁÇÉÕ§ºª«»“”€".chars()
         {

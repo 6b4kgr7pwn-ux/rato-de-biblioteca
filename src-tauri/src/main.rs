@@ -8,6 +8,7 @@ mod camada;
 mod compactar;
 mod copia;
 mod cru;
+mod equipe;
 mod erro;
 mod exportar;
 mod fusao;

@@ -252,6 +252,18 @@ pub fn fundir_leitores(mut passadas: Vec<Vec<Palavra>>, guardar: bool) -> Vec<Pa
     fundir(passadas)
 }
 
+/// Tudo o que um leitor só leu, sem descartar nada, posto na ordem de leitura pela posição na página.
+pub fn so_um(mut palavras: Vec<Palavra>) -> Vec<Palavra> {
+    for p in &mut palavras {
+        p.certeza += GUARDADA;
+    }
+    let mut todas = fundir(vec![vec![], palavras]);
+    for p in &mut todas {
+        p.certeza -= GUARDADA;
+    }
+    todas
+}
+
 /// Junta as passadas. A primeira dá a ordem de leitura.
 pub fn fundir(passadas: Vec<Vec<Palavra>>) -> Vec<Palavra> {
     let mut todas: Vec<Achada> = passadas
@@ -412,6 +424,31 @@ fn ordem_na_pagina(c: &[[f32; 4]]) -> Vec<usize> {
     fila
 }
 
+/// Os leitores às vezes entregam palavras encostadas, e há programa que só vê espaço quando existe um vão entre elas.
+/// Aqui toda palavra se afasta um pouco da seguinte, se for preciso.
+pub fn separar(palavras: &mut [Palavra]) {
+    for linha in palavras.split_inclusive_mut(|p| p.fim_da_linha) {
+        for i in 1..linha.len() {
+            let (antes, depois) = linha.split_at_mut(i);
+            let (a, b) = (&mut antes[i - 1], &mut depois[0]);
+            let (d, e, alto) = (direcao(a), direcao(b), a.alto.min(b.alto));
+            let ha = (b.de[0] - a.ate[0]) * d[0] + (b.de[1] - a.ate[1]) * d[1];
+            // Muito uma por cima da outra não é falta de vão: é outra coisa, e fica como está.
+            if d[0] * e[0] + d[1] * e[1] < 0.98 || !(-alto..0.28 * alto).contains(&ha) {
+                continue;
+            }
+            // Palavra de uma letra encolhe, mas não some.
+            let recua = |p: &Palavra| {
+                let largura = (p.ate[0] - p.de[0]).hypot(p.ate[1] - p.de[1]);
+                ((0.28 * alto - ha) / 2.0).min(largura / 3.0)
+            };
+            let (ra, rb) = (recua(a), recua(b));
+            a.ate = [a.ate[0] - d[0] * ra, a.ate[1] - d[1] * ra];
+            b.de = [b.de[0] + e[0] * rb, b.de[1] + e[1] * rb];
+        }
+    }
+}
+
 /// Cada passada tem a sua linha de base. Aqui todas as palavras da linha passam a se apoiar na mesma.
 fn alinhar(l: &mut [Palavra]) {
     let (a, b) = (l[0].de, l[l.len() - 1].ate);
@@ -445,6 +482,37 @@ pub fn mesma_altura(l: &mut [Palavra]) {
 #[cfg(test)]
 mod testes {
     use super::*;
+
+    #[test]
+    fn palavras_encostadas_ganham_um_vao() {
+        let p = |texto: &str, a: f32, b: f32, deitada: bool| Palavra {
+            texto: texto.into(),
+            fim_da_linha: texto == "queijo",
+            de: if deitada { [50.0, a] } else { [a, 50.0] },
+            ate: if deitada { [50.0, b] } else { [b, 50.0] },
+            alto: 25.0,
+            certeza: 90.0,
+        };
+        for deitada in [false, true] {
+            let mut v = vec![
+                p("Não", 0.0, 60.0, deitada),
+                p("é", 60.0, 81.0, deitada),
+                p("queijo", 100.0, 200.0, deitada),
+                p("rato", 0.0, 50.0, deitada),
+            ];
+            separar(&mut v);
+            let eixo = deitada as usize;
+            let lados: Vec<_> = v.iter().map(|p| (p.de[eixo], p.ate[eixo])).collect();
+            // Só as duas encostadas se afastam. O vão largo e a outra linha ficam como estavam.
+            let certo = [(0.0, 56.5), (63.5, 81.0), (100.0, 200.0), (0.0, 50.0)];
+            for (l, c) in lados.iter().zip(certo) {
+                assert!(
+                    (l.0 - c.0).abs() < 0.01 && (l.1 - c.1).abs() < 0.01,
+                    "{lados:?}"
+                );
+            }
+        }
+    }
 
     fn p(texto: &str, x: f32, y: f32, certeza: f32) -> Palavra {
         Palavra {

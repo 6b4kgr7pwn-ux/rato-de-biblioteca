@@ -74,12 +74,35 @@ $('ocrFilas').addEventListener('click', async e => {
 
 /* ---------- Idiomas e opções ---------- */
 $('idiomas').innerHTML = Object.entries(IDIOMAS).map(([k, n]) => `<label class="op"><input type="checkbox" value="${k}"><span>${n}</span></label>`).join('');
+/* Quem lê. No automático, os leitores se ajudam; sozinho, cada um tem o seu forte. A lista vem do Rust, porque os da Apple só existem no Mac. */
+let quem = [{ id: 'auto', nome: 'Auto', idiomas: Object.keys(IDIOMAS) }];
+const SOBRE = {
+  tesseract: 'O único que lê grego e francês antigo. Erra mais em foto de documento.',
+  paddle: 'Vai bem em foto de documento e papel gasto. Bem mais lento em livro grande.',
+  'vision-fast': 'É o que mais erra, até em página limpa. Serve para comparar.',
+  'vision-accurate': 'Vai bem em foto de documento e papel gasto. Mais lento em livro grande.'
+};
+export function leitores(lista) {
+  if (lista?.length) quem = lista;
+  if (!quem.some(q => q.id === aj.leitor)) aj.leitor = 'auto'; // ajuste vindo de outro computador
+  $('leitor').innerHTML = quem.map(q => `<option value="${q.id}">${esc(q.nome)}</option>`).join('');
+}
+const leitor = () => quem.find(q => q.id === aj.leitor);
+/** Idiomas marcados que o leitor escolhido não conhece. */
+const estranhos = () => aj.idiomas.filter(i => !leitor().idiomas.includes(i));
+const naoLe = () => aj.idiomas.length > 0 && estranhos().length === aj.idiomas.length;
+function notaLeitor() {
+  const fora = estranhos(), outros = quem.length > 3 ? 'os outros ajudam' : 'o PaddleOCR ajuda', so = aj.idiomas.some(i => ['frm', 'grc', 'ell'].includes(i));
+  $('notaLeitor').textContent = fora.length ? `Este leitor não conhece ${listar(fora.map(i => IDIOMAS[i].toLowerCase()))}. ${naoLe() ? 'Escolha outro.' : 'Esses trechos vão sair errados.'}`
+    : aj.leitor !== 'auto' ? SOBRE[aj.leitor] : so ? 'Com grego ou francês antigo, só o Tesseract lê.' : `O Tesseract lê tudo, e ${outros} nas páginas difíceis.`;
+  $('notaLeitor').classList.toggle('ruim', fora.length > 0);
+}
 const caixas = () => [...$('idiomas').querySelectorAll('input')];
-export function mostraOpcoes() { for (const c of caixas()) c.checked = aj.idiomas.includes(c.value); $('pular').checked = aj.pular; $('endireitar').checked = aj.endireitar; }
+export function mostraOpcoes() { for (const c of caixas()) c.checked = aj.idiomas.includes(c.value); $('pular').checked = aj.pular; $('endireitar').checked = aj.endireitar; $('leitor').value = aj.leitor; notaLeitor(); }
 $('modoOcr').addEventListener('change', e => {
   // O modelo de francês antigo vai até cerca de 1600. Depois disso, ele só acerta junto com o de francês.
   if (e.target.value === 'frm' && e.target.checked) $('idiomas').querySelector('[value=fra]').checked = true;
-  aj.idiomas = caixas().filter(c => c.checked).map(c => c.value); aj.pular = $('pular').checked; aj.endireitar = $('endireitar').checked;
+  aj.idiomas = caixas().filter(c => c.checked).map(c => c.value); aj.pular = $('pular').checked; aj.endireitar = $('endireitar').checked; aj.leitor = $('leitor').value; notaLeitor();
   document.dispatchEvent(new Event('ajustes')); rodape();
 });
 
@@ -89,14 +112,14 @@ function rodape() {
   const todos = linhas(), l = todos.filter(marcado), podem = todos.filter(podeMarcar), falta = todos.some(a => !a.exame && !a.ruim && !longe(a));
   $('ocrTodos').checked = !!podem.length && podem.every(marcado); $('ocrTodos').indeterminate = l.length > 0 && l.length < podem.length; $('ocrTodos').disabled = !!fila || !podem.length;
   $('ocrQuantos').textContent = plural(todos.length, 'arquivo', 'arquivos');
-  for (const c of $('modoOcr').querySelectorAll('input')) c.disabled = !!fila;
+  for (const c of $('modoOcr').querySelectorAll('input, select')) c.disabled = !!fila;
   $('ocrParar').hidden = $('ocrBarra').hidden = !fila; $('ocrIr').hidden = !!fila;
   if (fila) return andamento();
   const copias = todos.filter(a => a.copia && arqs.includes(a.copia) && !a.copia.hist.length);
-  $('ocrIr').textContent = l.length ? `Fazer OCR em ${plural(l.length, 'arquivo', 'arquivos')}` : 'Fazer OCR'; $('ocrIr').disabled = !l.length || !aj.idiomas.length || !!uso.aba;
+  $('ocrIr').textContent = l.length ? `Fazer OCR em ${plural(l.length, 'arquivo', 'arquivos')}` : 'Fazer OCR'; $('ocrIr').disabled = !l.length || !aj.idiomas.length || naoLe() || !!uso.aba;
   $('ocrIr').classList.toggle('agir', !!l.length || !copias.length);
   $('ocrNomear').hidden = !copias.length || !!l.length; $('ocrNomear').textContent = copias.length > 1 ? 'Dar nome às cópias' : 'Dar nome à cópia';
-  $('ocrTexto').textContent = uso.aba ? 'Espere a compactação terminar para fazer OCR.' : !aj.idiomas.length ? 'Marque ao menos um idioma.' : resumo ? resumo : l.length ? 'O original fica intacto. A cópia aparece na mesma pasta, com “(OCR)” no nome.' : falta ? 'Olhando o que cada arquivo tem…' : 'Marque os arquivos em que quer fazer OCR.';
+  $('ocrTexto').textContent = uso.aba ? 'Espere a compactação terminar para fazer OCR.' : !aj.idiomas.length ? 'Marque ao menos um idioma.' : naoLe() ? 'O leitor escolhido não conhece esses idiomas. Troque para Auto.' : resumo ? resumo : l.length ? 'O original fica intacto. A cópia aparece na mesma pasta, com “(OCR)” no nome.' : falta ? 'Olhando o que cada arquivo tem…' : 'Marque os arquivos em que quer fazer OCR.';
 }
 $('ocrNomear').onclick = () => { const a = linhas().find(x => x.copia && arqs.includes(x.copia) && !x.copia.hist.length); if (a) irPara('renomear', a.copia); };
 
@@ -133,7 +156,7 @@ $('ocrIr').onclick = async () => {
   const l = linhas().filter(marcado); if (!l.length || fila || uso.aba) return;
   const peso = a => a.exame?.paginas || 1;
   fila = { espera: [...l], agora: null, vez: 0, quantos: l.length, antes: 0, prontas: 0, daqui: 0, total: l.reduce((s, a) => s + peso(a), 0), comeco: Date.now() };
-  const opcoes = { idiomas: [...aj.idiomas], pular: aj.pular, endireitar: aj.endireitar }; let feitas = 0, falhas = 0;
+  const opcoes = { idiomas: [...aj.idiomas], pular: aj.pular, endireitar: aj.endireitar, leitor: aj.leitor }; let feitas = 0, falhas = 0;
   resumo = ''; mudaUso('ocr'); desenha(); fala(voz().lendo || '', true);
   while (fila.espera.length && !fila.parando) {
     const a = fila.agora = fila.espera.shift(); fila.vez++; fila.prontas = fila.daqui = 0;

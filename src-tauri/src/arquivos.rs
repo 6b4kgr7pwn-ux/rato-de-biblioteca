@@ -1,6 +1,7 @@
 //! A lista de PDFs escolhidos. A tela só conhece o número de cada um: nunca pede um arquivo pelo caminho, e por isso
 //! não alcança nada que a pessoa não tenha escolhido, arrastado ou passado na abertura do app.
 
+use crate::equipe::{escolhas, Escolha};
 use crate::erro::{erro, Resultado};
 use crate::paginas::{self, Detalhes, Palavra};
 use crate::renomear::{Entrada, Historico};
@@ -74,6 +75,7 @@ pub struct Recebidos {
 pub struct Inicio {
     ajustes: Option<serde_json::Value>,
     tem_historico: bool,
+    leitores: Vec<Escolha>,
     recebidos: Recebidos,
 }
 
@@ -353,6 +355,7 @@ pub fn inicio(estado: State<Estado>) -> Inicio {
     Inicio {
         ajustes,
         tem_historico: !tranca(&estado.historico).recentes(1).is_empty(),
+        leitores: escolhas(),
         recebidos: estado.comecar(pedidos),
     }
 }

@@ -4,7 +4,7 @@ export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCode
 export const plural = (n, um, varios) => `${n.toLocaleString('pt-BR')} ${n === 1 ? um : varios}`;
 
 /** Preferências da pessoa. Ficam em ajustes.json, na pasta do app. */
-export const aj = { mascote: 'rato', modelo: 'medio', limiteNome: ABNT.PADRAO.limiteNome, maxAutores: ABNT.PADRAO.maxAutores, compostos: ABNT.PADRAO.compostos.join('\n'), idiomas: ['por'], pular: true, endireitar: true, compactar: { nivel: 'recomendada', teto: 5, uniforme: false, achatar: false, dpi: 200, cor: 'original' }, perfis: [] };
+export const aj = { mascote: 'rato', modelo: 'medio', limiteNome: ABNT.PADRAO.limiteNome, maxAutores: ABNT.PADRAO.maxAutores, compostos: ABNT.PADRAO.compostos.join('\n'), idiomas: ['por'], pular: true, endireitar: true, leitor: 'auto', compactar: { nivel: 'recomendada', teto: 5, uniforme: false, achatar: false, dpi: 200, cor: 'original' }, perfis: [] };
 
 /** Só uma tarefa por vez no app inteiro. Aqui fica qual aba está trabalhando, para as outras esperarem. */
 export const uso = { aba: null };

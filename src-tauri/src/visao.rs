@@ -1,4 +1,5 @@
-//! O leitor de texto do próprio macOS, terceiro a olhar a página difícil. Roda neste computador, sem rede.
+//! O leitor de texto do próprio macOS, terceiro a olhar a página difícil, ou o único, se a pessoa preferir. Roda neste
+//! computador, sem rede.
 //! Só existe no Mac. Se não estiver disponível ou falhar, os outros dois leitores bastam, e a tarefa segue.
 
 #[cfg(target_os = "macos")]
@@ -27,49 +28,51 @@ mod sistema {
 
     /// Ele se declara seguro de quase tudo. Com menos peso, só ganha dos outros quando eles hesitam.
     const PESO: f32 = 80.0;
+    /// No modo rápido, ele nunca passa de 0,5, nem quando acerta.
+    const PESO_RAPIDO: f32 = 150.0;
 
     /// Um para a tarefa inteira. Atende uma página por vez, para a memória não crescer.
     pub struct Visao {
         idiomas: Vec<&'static str>,
+        rapido: bool,
         vez: Mutex<()>,
     }
 
     impl Visao {
+        pub fn existe() -> bool {
+            AnyClass::get(c"VNRecognizeTextRequest").is_some()
+        }
+
+        pub fn conhece(idioma: &str) -> bool {
+            nome_dele(idioma).is_some()
+        }
+
         /// Nada, se o sistema for antigo ou se nenhum dos idiomas pedidos for conhecido dele, como o latim.
-        pub fn nova(idiomas: &[String]) -> Option<Self> {
-            let idiomas: Vec<_> = idiomas
-                .iter()
-                .filter_map(|i| {
-                    Some(match i.as_str() {
-                        "por" => "pt-BR",
-                        "eng" => "en-US",
-                        "fra" => "fr-FR",
-                        "spa" => "es-ES",
-                        "ita" => "it-IT",
-                        "deu" => "de-DE",
-                        _ => return None,
-                    })
-                })
-                .collect();
-            AnyClass::get(c"VNRecognizeTextRequest")?;
-            (!idiomas.is_empty()).then_some(Visao {
+        pub fn nova(idiomas: &[String], rapido: bool) -> Option<Self> {
+            let idiomas: Vec<_> = idiomas.iter().filter_map(|i| nome_dele(i)).collect();
+            (Self::existe() && !idiomas.is_empty()).then_some(Visao {
                 idiomas,
+                rapido,
                 vez: Mutex::new(()),
             })
         }
 
-        /// Palavras da página, que já deve estar em pé. Vazio, se o sistema não conseguir ler ou se a tarefa parar.
-        pub fn ler(&self, f: &Figura, parar: &AtomicBool) -> Vec<Palavra> {
+        /// Palavras da página, que já deve estar em pé. Nada, se o sistema não conseguir ler ou se a tarefa parar.
+        pub fn ler(&self, f: &Figura, parar: &AtomicBool) -> Option<Vec<Palavra>> {
             let _vez = tranca(&self.vez);
             if parar.load(Ordering::Relaxed) {
-                return vec![];
+                return None;
             }
-            autoreleasepool(|_| self.pedir(f, parar).unwrap_or_default())
+            autoreleasepool(|_| self.pedir(f, parar))
         }
 
         fn pedir(&self, f: &Figura, parar: &AtomicBool) -> Option<Vec<Palavra>> {
             let pedido = VNRecognizeTextRequest::new();
-            pedido.setRecognitionLevel(VNRequestTextRecognitionLevel::Accurate);
+            pedido.setRecognitionLevel(if self.rapido {
+                VNRequestTextRecognitionLevel::Fast
+            } else {
+                VNRequestTextRecognitionLevel::Accurate
+            });
             pedido.setUsesLanguageCorrection(true);
             let idiomas: Vec<_> = self.idiomas.iter().map(|i| NSString::from_str(i)).collect();
             pedido.setRecognitionLanguages(&NSArray::from_retained_slice(&idiomas));
@@ -96,10 +99,11 @@ mod sistema {
                 Retained::into_super(Retained::into_super(pedido.clone()));
             quem.performRequests_error(&NSArray::from_retained_slice(&[como_pedido]))
                 .ok()?;
+            let peso = if self.rapido { PESO_RAPIDO } else { PESO };
             let mut todas = vec![];
             for linha in pedido.results()? {
                 if let Some(t) = linha.topCandidates(1).firstObject() {
-                    palavras(&t, f.w as f32, f.h as f32, &mut todas);
+                    palavras(&t, peso, f.w as f32, f.h as f32, &mut todas);
                 }
             }
             Some(todas)
@@ -110,6 +114,18 @@ mod sistema {
         fn drop(&mut self) {
             limpar();
         }
+    }
+
+    fn nome_dele(idioma: &str) -> Option<&'static str> {
+        Some(match idioma {
+            "por" => "pt-BR",
+            "eng" => "en-US",
+            "fra" => "fr-FR",
+            "spa" => "es-ES",
+            "ita" => "it-IT",
+            "deu" => "de-DE",
+            _ => return None,
+        })
     }
 
     fn imagem(f: &Figura) -> Option<objc2_core_foundation::CFRetained<CGImage>> {
@@ -136,37 +152,61 @@ mod sistema {
     }
 
     /// Separa a linha em palavras, cada uma com o seu lugar. O sistema mede de baixo para cima, de 0 a 1.
-    fn palavras(t: &VNRecognizedText, w: f32, h: f32, todas: &mut Vec<Palavra>) {
+    fn palavras(t: &VNRecognizedText, peso: f32, w: f32, h: f32, todas: &mut Vec<Palavra>) {
         let texto = t.string().to_string();
-        let certeza = t.confidence() * PESO;
-        let quantas = todas.len();
+        let certeza = t.confidence() * peso;
+        // Pontos da figura: pé esquerdo, pé direito e alto esquerdo de um trecho.
+        let caixa = |inicio: usize, largo: usize| {
+            // SEGURANÇA: o trecho está dentro do texto, contado como o sistema conta.
+            let c = unsafe { t.boundingBoxForRange_error(NSRange::new(inicio, largo)) }.ok()?;
+            let (e, d, topo) = unsafe { (c.bottomLeft(), c.bottomRight(), c.topLeft()) };
+            let ponto = |x: f64, y: f64| [x as f32 * w, (1.0 - y as f32) * h];
+            Some((ponto(e.x, e.y), ponto(d.x, d.y), ponto(topo.x, topo.y)))
+        };
+        // No modo rápido, a caixa de cada palavra tem a altura das próprias letras. A da linha serve para todas.
+        let Some((pe, fim, topo)) = caixa(0, texto.encode_utf16().count()) else {
+            return;
+        };
+        let (dx, dy) = (fim[0] - pe[0], fim[1] - pe[1]);
+        let largura = dx.hypot(dy).max(1.0);
+        let (dx, dy) = (dx / largura, dy / largura);
+        let alto = (topo[0] - pe[0]).hypot(topo[1] - pe[1]);
+        // A caixa vai do alto das maiúsculas até o pé do "p". A linha de base fica um pouco acima do fundo.
+        let base = |a: f32| {
+            [
+                pe[0] + a * dx + 0.22 * alto * dy,
+                pe[1] + a * dy - 0.22 * alto * dx,
+            ]
+        };
+        let ao_longo = |p: [f32; 2]| (p[0] - pe[0]) * dx + (p[1] - pe[1]) * dy;
+        let mut achadas: Vec<(&str, f32, f32)> = vec![];
+        let total = texto.encode_utf16().count() as f32;
         let mut inicio = 0;
         for pedaco in texto.split(' ') {
             let largo = pedaco.encode_utf16().count();
-            let onde = NSRange::new(inicio, largo);
-            inicio += largo + 1;
-            if largo == 0 {
-                continue;
+            if largo > 0 {
+                // Se o sistema não disser onde está, vale a proporção: a palavra não se perde.
+                let (a, b) = caixa(inicio, largo).map_or_else(
+                    || {
+                        let parte = |n: usize| n as f32 / total * largura;
+                        (parte(inicio), parte(inicio + largo))
+                    },
+                    |(e, d, _)| (ao_longo(e), ao_longo(d)),
+                );
+                achadas.push((pedaco, a, b));
             }
-            // SEGURANÇA: o trecho está dentro do texto, contado como o sistema conta.
-            let Ok(c) = (unsafe { t.boundingBoxForRange_error(onde) }) else {
-                continue;
-            };
-            let (e, d, topo) = unsafe { (c.bottomLeft(), c.bottomRight(), c.topLeft()) };
-            // A caixa vai do alto das maiúsculas até o pé do "p". A linha de base fica um pouco acima do fundo.
-            let caixa = (topo.y - e.y) as f32 * h;
-            let base = |y: f64| (1.0 - y as f32) * h - 0.22 * caixa;
+            inicio += largo + 1;
+        }
+        let ultima = achadas.len();
+        for (i, (pedaco, a, b)) in achadas.into_iter().enumerate() {
             todas.push(Palavra {
                 texto: para_procurar(pedaco),
-                fim_da_linha: false,
-                de: [e.x as f32 * w, base(e.y)],
-                ate: [d.x as f32 * w, base(d.y)],
-                alto: 0.7 * caixa,
+                fim_da_linha: i + 1 == ultima,
+                de: base(a),
+                ate: base(b),
+                alto: 0.7 * alto,
                 certeza,
             });
-        }
-        if let Some(p) = todas[quantas..].last_mut() {
-            p.fim_da_linha = true;
         }
     }
 
@@ -210,7 +250,7 @@ mod sistema {
         #[test]
         fn so_com_idioma_que_ele_conhece() {
             let v = |i: &[&str]| {
-                Visao::nova(&i.iter().map(|s| s.to_string()).collect::<Vec<_>>())
+                Visao::nova(&i.iter().map(|s| s.to_string()).collect::<Vec<_>>(), false)
                     .map(|v| v.idiomas.clone())
             };
             assert_eq!(v(&["por", "lat", "fra"]).unwrap(), ["pt-BR", "fr-FR"]);
@@ -242,11 +282,19 @@ mod sistema {
     pub enum Visao {}
 
     impl Visao {
-        pub fn nova(_: &[String]) -> Option<Self> {
+        pub fn existe() -> bool {
+            false
+        }
+
+        pub fn conhece(_: &str) -> bool {
+            false
+        }
+
+        pub fn nova(_: &[String], _: bool) -> Option<Self> {
             None
         }
 
-        pub fn ler(&self, _: &Figura, _: &AtomicBool) -> Vec<Palavra> {
+        pub fn ler(&self, _: &Figura, _: &AtomicBool) -> Option<Vec<Palavra>> {
             match *self {}
         }
     }

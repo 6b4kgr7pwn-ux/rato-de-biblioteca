@@ -6,10 +6,9 @@ use crate::acrescimo::{Acrescimo, Fichas, Mudanca};
 use crate::arquivos::{tranca, Arquivo, Estado};
 use crate::camada::{Documento, Olhada, Situacao, Tela};
 use crate::copia::{conferir_espaco, entregar, linhas, marcas, recusar_assinado, Provisorio};
+use crate::equipe::{Equipe, Quem};
 use crate::erro::{erro, Erro, Resultado};
 use crate::leitor::{self, Leitor};
-use crate::lupa::Lupa;
-use crate::visao::Visao;
 use serde::{Deserialize, Serialize};
 use std::fs::{self, File};
 use std::io::{self, BufWriter, Read, Seek};
@@ -25,6 +24,9 @@ pub struct Opcoes {
     /// Pular páginas que já têm texto.
     pub pular: bool,
     pub endireitar: bool,
+    /// Quem lê. Sem escolha, todos juntos.
+    #[serde(default)]
+    pub leitor: Quem,
 }
 
 /// O que se sabe de um PDF antes do OCR.
@@ -286,9 +288,7 @@ fn fazer(
     conferir_espaco(preciso, [temporarios, pasta])?;
     // Erro de idioma aparece antes de qualquer trabalho.
     let primeiro = Mutex::new(Some(Leitor::novo(&op.idiomas)?));
-    // Só ocupa memória se aparecer uma página difícil.
-    let lupa = Lupa::serve(&op.idiomas).then(|| Lupa::nova(linhas(i32::MAX)));
-    let visao = lupa.as_ref().and_then(|_| Visao::nova(&op.idiomas));
+    let equipe = Equipe::nova(op.leitor, &op.idiomas, linhas(i32::MAX))?;
 
     let leitura = Mutex::new(Leitura {
         original,
@@ -339,14 +339,7 @@ fn fazer(
                     };
                     let f = &tela.figura;
                     let cores = || tranca(&leitura).aberto()?.0.cores(n, f.w, f.h);
-                    let lido = l.ler(
-                        f,
-                        op.endireitar && !tela.anotada,
-                        parar,
-                        &cores,
-                        lupa.as_ref(),
-                        visao.as_ref(),
-                    )?;
+                    let lido = l.ler(f, op.endireitar && !tela.anotada, parar, &cores, &equipe)?;
                     tela.figura.cinza = vec![]; // daqui em diante só importam as medidas
                     tranca(&escrita).receber(n, tela, lido)?;
                 }
@@ -453,6 +446,7 @@ mod testes {
             idiomas: vec!["por".into()],
             pular: true,
             endireitar: true,
+            leitor: Quem::Auto,
         }
     }
 
@@ -557,6 +551,33 @@ mod testes {
         }
     }
 
+    /// Cada leitor, sozinho, lê a carteira deitada, põe a página em pé e deixa as palavras no lugar.
+    #[test]
+    fn um_leitor_so_da_conta_da_pagina_de_lado() {
+        let p = Pasta::nova("sozinho");
+        let modelo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../tests/carteira-inventada.pdf");
+        fs::copy(modelo, p.0.join("Carteira.pdf")).unwrap();
+        let mut quais = vec![Quem::Tesseract, Quem::Paddle];
+        if cfg!(target_os = "macos") {
+            quais.extend([Quem::VisionFast, Quem::VisionAccurate]);
+        }
+        for leitor in quais {
+            let op = Opcoes { leitor, ..opcoes() };
+            let f = faz(&p, "Carteira.pdf", &op).unwrap();
+            assert_eq!((f.lidas, f.endireitadas), (1, 1), "{leitor:?}");
+            let t = crate::paginas::texto(&f.caminho.unwrap(), None, 0).unwrap();
+            let lido = t.iter().map(|w| w.t.as_str()).collect::<Vec<_>>().join(" ");
+            assert!(lido.contains("ROEDOR"), "{leitor:?}: {lido}");
+        }
+        let grego = Opcoes {
+            idiomas: vec!["grc".into()],
+            leitor: Quem::Paddle,
+            ..opcoes()
+        };
+        let e = faz(&p, "Carteira.pdf", &grego).unwrap_err();
+        assert_eq!(e.codigo, "idioma");
+    }
+
     /// O leitor do macOS mede de outro jeito. As palavras dele têm de cair no mesmo lugar que as do Tesseract.
     #[cfg(target_os = "macos")]
     #[test]
@@ -576,11 +597,11 @@ mod testes {
         let nunca = || erro("teste", "Não devia precisar das cores.");
         let certas = Leitor::novo(&opcoes().idiomas)
             .unwrap()
-            .ler(f, false, &parar, &nunca, None, None)
+            .ler(f, false, &parar, &nunca, &Equipe::default())
             .unwrap()
             .palavras;
-        let visao = Visao::nova(&opcoes().idiomas).unwrap();
-        let dele = visao.ler(f, &parar);
+        let visao = crate::visao::Visao::nova(&opcoes().idiomas, false).unwrap();
+        let dele = visao.ler(f, &parar).unwrap();
         assert!(dele.len() > 5 && dele[dele.len() - 1].fim_da_linha);
         let no_lugar = |p: &crate::leitor::Palavra| {
             certas.iter().any(|c| {
@@ -595,7 +616,7 @@ mod testes {
         let n = dele.iter().filter(|p| no_lugar(p)).count();
         assert!(n * 10 >= dele.len() * 8, "{n} de {}: {dele:?}", dele.len());
         parar.store(true, Ordering::Relaxed);
-        assert!(visao.ler(f, &parar).is_empty());
+        assert!(visao.ler(f, &parar).is_none());
     }
 
     #[test]
@@ -652,6 +673,7 @@ mod testes {
 
     /// Para conferências à mão, com arquivos de verdade:
     /// Com RATO_PARAR=1500, cancela depois de um segundo e meio e diz quanto demorou para parar.
+    /// Com RATO_LEITOR=paddle, só ele lê.
     /// RATO_OCR=arquivo.pdf RATO_IDIOMAS=por+fra cargo test na_mao -- --ignored --nocapture
     #[test]
     #[ignore]
@@ -661,6 +683,7 @@ mod testes {
             idiomas: v("RATO_IDIOMAS").split('+').map(str::to_owned).collect(),
             pular: v("RATO_TUDO").is_empty(),
             endireitar: v("RATO_TORTO").is_empty(),
+            leitor: serde_json::from_value(v("RATO_LEITOR").into()).unwrap_or_default(),
         };
         let temporarios = std::env::temp_dir().join("rato-na-mao");
         for a in v("RATO_OCR").split(';') {

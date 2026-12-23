@@ -122,6 +122,22 @@ Custa cerca de um décimo a mais de tempo num documento de uma página, e de um 
 
 As carteiras, os livros manchados e os documentos bons não mudaram. Página boa sem linha duvidosa não demora mais; num livro com rabisco em um terço das páginas, 24 páginas passaram de 6 para 13 segundos. Letra à mão continua sendo lida só em parte.
 
+**A chave de leitores.** Pedido do dono, em 23/12/2026. Um seletor pequeno na aba OCR, embaixo de "Páginas": Auto (o padrão), Tesseract OCR com a versão, PaddleOCR (PP-OCRv5) e, só no Mac, Vision Text Recognition - Fast e - Accurate. A lista e a versão vêm do Rust (`equipe.rs`), a escolha fica nos ajustes, e uma escolha que não existe naquele computador volta para Auto. Com um leitor só, nenhuma palavra vem dos outros: o Tesseract apenas mede a inclinação e ajuda a achar a posição em que a página fica em pé. Nada do que ele leu é descartado por dúvida. Se o leitor não conhece um dos idiomas marcados, a tela diz; se não conhece nenhum, o OCR não começa.
+
+Medido em 23/12/2026, só com páginas inventadas, no M4, com português e francês marcados. "Certas / erradas", em palavras:
+
+| Leitor | Carteira (344 palavras) | Livro gasto | Livro limpo | 10 páginas limpas |
+|---|---|---|---|---|
+| Auto | 322 / 24 | 3.948 / 9 | 5.347 / 4 | 1,9 s |
+| Tesseract | 235 / 31 | 2.631 / 247 | 5.347 / 4 | 1,8 s |
+| PaddleOCR | 318 / 24 | 3.944 / 13 | 5.351 / 0 | 17,3 s |
+| Vision - Fast | 63 / 32 | 1.683 / 1.241 | 4.861 / 451 | 3,7 s |
+| Vision - Accurate | 314 / 32 | 3.859 / 76 | 5.351 / 0 | 11,1 s |
+
+O Auto acerta tanto quanto o melhor de cada coluna, ou quase, e só chama os lentos onde precisa. O modo Fast perde em tudo e nem é o mais rápido; está na lista porque o dono pediu a comparação. O macOS lê uma página por vez, mesmo que se peçam várias.
+
+**Vão entre as palavras.** Os leitores às vezes entregam palavras encostadas, e há programa que só vê espaço quando existe um vão. O app agora afasta as que se tocam (`fusao::separar`). Lendo só pelos vãos, o livro limpo no Auto passou de 75 para 4 palavras erradas.
+
 **O leitor do Windows, medido e deixado de fora.** `Windows.Media.Ocr` depende dos idiomas instalados em cada computador; medido só com o inglês instalado, acertou 33 das 86 palavras da carteira inventada e, em latim, 404 com 95 erradas. O leitor novo do Windows só funciona em computador Copilot+.
 
 Processar página a página, sem carregar o documento inteiro. Usar no máximo o número de núcleos menos dois. Meta de memória: abaixo de 1 GB num livro de 500 páginas. Mostrar página atual, total e botão de cancelar. O cancelamento deve responder em até dois segundos.

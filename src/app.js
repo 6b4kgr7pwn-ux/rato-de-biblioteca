@@ -67,6 +67,7 @@ function aplicaAjustes(g) {
   if (g.modelo in ABNT.MODELOS) aj.modelo = g.modelo;
   if (typeof g.compostos === 'string') aj.compostos = g.compostos;
   if (Array.isArray(g.idiomas)) aj.idiomas = Object.keys(ocr.IDIOMAS).filter(k => g.idiomas.includes(k));
+  if (typeof g.leitor === 'string') aj.leitor = g.leitor;
   aj.compactar = compactar.saneia(g.compactar);
   if (Array.isArray(g.perfis)) aj.perfis = g.perfis.filter(p => typeof p?.nome === 'string' && p.nome.trim()).slice(0, 100).map(p => ({ nome: p.nome.trim().slice(0, 60), ...compactar.saneia(p) }));
   for (const k of ['pular', 'endireitar']) if (typeof g[k] === 'boolean') aj[k] = g[k];
@@ -93,6 +94,6 @@ $('verAntigas2').onclick = async () => { await renomear.antigas(); info(); };
 ouve('arrasto', dentro => { $('solte').hidden = !dentro; });
 ouve('arquivos', r => { if (!['renomear', 'ocr', 'compactar'].includes(aba)) abrir('renomear'); receber(r); });
 const comeco = await chama('inicio').catch(e => { avisa('O app não abriu direito', e.texto); });
-aplicaAjustes(comeco?.ajustes);
+aplicaAjustes(comeco?.ajustes); ocr.leitores(comeco?.leitores);
 mascote(); mostraAjustes(); ocr.mostraOpcoes(); compactar.mostraOpcoes(); abrir('renomear');
 if (comeco) { $('verAntigas').hidden = !comeco.tem_historico; receber(comeco.recebidos); }

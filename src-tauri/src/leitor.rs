@@ -1,9 +1,8 @@
 //! O leitor de texto: Tesseract, rodando só neste computador. Recebe a imagem de uma página e devolve palavras com posição.
 
+use crate::equipe::Equipe;
 use crate::erro::{erro, Resultado};
-use crate::fusao::{fundir, fundir_leitores, mesma_altura, versalete, SEGURA};
-use crate::lupa::Lupa;
-use crate::visao::Visao;
+use crate::fusao::{fundir, fundir_leitores, mesma_altura, separar, so_um, versalete, SEGURA};
 use std::ffi::{c_char, c_float, c_int, c_uchar, c_void, CStr, CString};
 use std::path::{Path, PathBuf};
 use std::ptr::null_mut;
@@ -13,6 +12,7 @@ type Ptr = *mut c_void;
 
 // Assinaturas de tesseract/capi.h 5.5.6 e leptonica/allheaders.h 1.87.0, as versões fixadas em scripts/tesseract.mjs.
 extern "C" {
+    fn TessVersion() -> *const c_char;
     fn TessBaseAPICreate() -> Ptr;
     fn TessBaseAPIDelete(a: Ptr);
     fn TessBaseAPIInit2(
@@ -83,6 +83,13 @@ pub const IDIOMAS: [&str; 10] = [
     "por", "fra", "eng", "spa", "ita", "lat", "deu", "frm", "grc", "ell",
 ];
 
+/// A versão do Tesseract que veio no app.
+pub fn versao() -> String {
+    // SEGURANÇA: texto fixo, que vive enquanto o app estiver aberto.
+    let v = unsafe { CStr::from_ptr(TessVersion()) };
+    v.to_string_lossy().into_owned()
+}
+
 /// Página em tons de cinza, um byte por ponto, sem sobra no fim da linha.
 #[derive(Clone)]
 pub struct Figura {
@@ -138,8 +145,32 @@ impl Leitura {
         de_lado > em_pe
     }
 
+    /// Quartos de volta no sentido do relógio que faltam para a maior parte do texto correr da esquerda para a direita.
+    fn sentido(&self) -> u8 {
+        let mut s = [0.0f32; 4];
+        for p in &self.palavras {
+            let (x, y) = (p.ate[0] - p.de[0], p.ate[1] - p.de[1]);
+            let q = match (x.abs() >= y.abs(), x >= 0.0, y >= 0.0) {
+                (true, true, _) => 0,
+                (true, false, _) => 2,
+                (false, _, true) => 3,
+                (false, _, false) => 1,
+            };
+            s[q] += x.hypot(y);
+        }
+        (0..4u8).fold(0, |m, q| if s[q as usize] > s[m as usize] { q } else { m })
+    }
+
     fn letras(&self) -> usize {
         self.palavras.iter().map(|p| p.texto.chars().count()).sum()
+    }
+
+    /// Devolve as palavras à posição em que a página veio.
+    fn desvirar(&mut self, f: &Figura) {
+        for p in &mut self.palavras {
+            p.de = desvira(p.de, self.quartos, f.w as f32, f.h as f32);
+            p.ate = desvira(p.ate, self.quartos, f.w as f32, f.h as f32);
+        }
     }
 
     /// Parte grande da página foi lida sem segurança.
@@ -368,8 +399,24 @@ impl Leitor {
         endireitar: bool,
         parar: &AtomicBool,
         cores: &dyn Fn() -> Resultado<Cores>,
-        lupa: Option<&Lupa>,
-        visao: Option<&Visao>,
+        equipe: &Equipe,
+    ) -> Resultado<Leitura> {
+        let mut l = if equipe.sozinho {
+            self.ler_com(f, endireitar, parar, equipe)?
+        } else {
+            self.ler_juntos(f, endireitar, parar, cores, equipe)?
+        };
+        separar(&mut l.palavras);
+        Ok(l)
+    }
+
+    fn ler_juntos(
+        &mut self,
+        f: &Figura,
+        endireitar: bool,
+        parar: &AtomicBool,
+        cores: &dyn Fn() -> Resultado<Cores>,
+        equipe: &Equipe,
     ) -> Resultado<Leitura> {
         let mut l = self.tentar(f, endireitar, parar)?;
         let quase_nada = l.palavras.len() < 4;
@@ -377,8 +424,8 @@ impl Leitor {
         if !(quase_nada || l.confianca < 65 || l.de_lado() || l.dificil()) {
             // Página com pouco texto: vale um relance para ver se não ficou letra para trás.
             if l.letras() > POUCO_TEXTO || !l.falta_texto(self.relance(&menor, parar)?) {
-                if lupa.is_some() && l.linha_duvidosa() {
-                    self.insistir(f, &mut l, true, parar, cores, lupa, visao)?;
+                if equipe.lupa.is_some() && l.linha_duvidosa() {
+                    self.insistir(f, &mut l, true, parar, cores, equipe)?;
                 }
                 return Ok(l);
             }
@@ -392,13 +439,76 @@ impl Leitor {
             l.quartos = quartos;
         }
         if quase_nada || l.dificil() || l.falta_texto(seguras) {
-            self.insistir(f, &mut l, false, parar, cores, lupa, visao)?;
+            self.insistir(f, &mut l, false, parar, cores, equipe)?;
         }
-        for p in &mut l.palavras {
-            p.de = desvira(p.de, quartos, f.w as f32, f.h as f32);
-            p.ate = desvira(p.ate, quartos, f.w as f32, f.h as f32);
-        }
+        l.desvirar(f);
         Ok(l)
+    }
+
+    /// Lê com um leitor só, o que a pessoa escolheu. O Tesseract mede a inclinação e, quando a leitura sai mal, procura a
+    /// posição em que a página fica em pé. Nenhuma palavra vem dele.
+    fn ler_com(
+        &mut self,
+        f: &Figura,
+        endireitar: bool,
+        parar: &AtomicBool,
+        equipe: &Equipe,
+    ) -> Resultado<Leitura> {
+        let mut l = self.uma_leitura(f, endireitar, parar, equipe)?;
+        let mut quartos = l.sentido();
+        if quartos == 0 && (l.palavras.len() < 4 || l.confianca < 65 || l.dificil()) {
+            quartos = self.posicao(&f.metade(), parar)?.0;
+        }
+        if quartos != 0 {
+            let virada = self.uma_leitura(&f.virada(quartos), endireitar, parar, equipe)?;
+            // Na dúvida, a página fica como está.
+            if virada.sentido() == 0 && virada.seguras() >= l.seguras() {
+                l = virada;
+                l.quartos = quartos;
+            }
+        }
+        l.palavras = so_um(std::mem::take(&mut l.palavras));
+        l.desvirar(f);
+        Ok(l)
+    }
+
+    fn uma_leitura(
+        &mut self,
+        f: &Figura,
+        endireitar: bool,
+        parar: &AtomicBool,
+        equipe: &Equipe,
+    ) -> Resultado<Leitura> {
+        let mut angulo = 0.0;
+        if endireitar {
+            self.mostrar(f);
+            angulo = self.inclinacao();
+            // SEGURANÇA: só esvazia a memória do leitor.
+            unsafe { TessBaseAPIClear(self.0) };
+        }
+        let reta = (angulo != 0.0).then(|| f.girada(angulo));
+        let f = reta.as_ref().unwrap_or(f);
+        let palavras = match (&equipe.lupa, &equipe.visao) {
+            (Some(lupa), _) => lupa.ler(f, parar)?,
+            (_, Some(visao)) => match visao.ler(f, parar) {
+                Some(p) => p,
+                None if parar.load(Ordering::Relaxed) => return erro("cancelado", "Cancelado."),
+                None => {
+                    return erro(
+                        "leitor",
+                        "O leitor do Mac não conseguiu ler. Escolha Auto e tente de novo.",
+                    )
+                }
+            },
+            _ => vec![],
+        };
+        let soma: f32 = palavras.iter().map(|p| p.certeza).sum();
+        Ok(Leitura {
+            confianca: (soma / palavras.len().max(1) as f32) as i32,
+            palavras,
+            angulo,
+            quartos: 0,
+        })
     }
 
     /// Quantos quartos de volta faltam para a página ficar em pé, e quantas letras seguras se leem assim.
@@ -430,7 +540,6 @@ impl Leitor {
     /// Lê de novo com a lupa e, no Mac, também com o leitor do sistema, ao mesmo tempo. Sem a lupa, faz mais três leituras, com outra cor e outro modo de separar letra e fundo.
     /// Em cada lugar da página fica a palavra lida com mais segurança. Se a página já era `boa`, o que foi bem lido
     /// não muda.
-    #[allow(clippy::too_many_arguments)]
     fn insistir(
         &mut self,
         f: &Figura,
@@ -438,8 +547,7 @@ impl Leitor {
         boa: bool,
         parar: &AtomicBool,
         cores: &dyn Fn() -> Resultado<Cores>,
-        lupa: Option<&Lupa>,
-        visao: Option<&Visao>,
+        equipe: &Equipe,
     ) -> Resultado<()> {
         let pronta = |cinza: Vec<u8>| {
             let f = Figura { cinza, ..*f }.virada(l.quartos);
@@ -460,10 +568,12 @@ impl Leitor {
             }
         }
         let mut passadas = vec![std::mem::take(&mut l.palavras)];
-        if let Some(lupa) = lupa {
+        if let Some(lupa) = &equipe.lupa {
             let (da_lupa, do_sistema) = std::thread::scope(|s| {
-                let v = visao.map(|v| s.spawn(|| v.ler(&vista, parar)));
-                (lupa.ler(&vista, parar), v.and_then(|v| v.join().ok()))
+                let v = equipe.visao.as_ref();
+                let v = v.map(|v| s.spawn(|| v.ler(&vista, parar)));
+                let l = lupa.ler(&vista, parar);
+                (l, v.and_then(|v| v.join().ok()).flatten())
             });
             passadas.push(da_lupa?);
             passadas.push(do_sistema.unwrap_or_default());
@@ -668,6 +778,34 @@ impl Drop for Leitor {
 #[cfg(test)]
 mod testes {
     use super::*;
+
+    #[test]
+    fn sentido_do_texto() {
+        let l = |x: f32, y: f32| Leitura {
+            palavras: vec![Palavra {
+                texto: "queijo".into(),
+                fim_da_linha: true,
+                de: [100.0, 100.0],
+                ate: [100.0 + x, 100.0 + y],
+                alto: 20.0,
+                certeza: 90.0,
+            }],
+            ..Leitura::default()
+        };
+        // Em cada caso, virar esses quartos põe a palavra em pé: o começo dela fica à esquerda do fim.
+        for (x, y) in [(80.0, 5.0), (3.0, -80.0), (-80.0, 4.0), (-2.0, 80.0)] {
+            let l = l(x, y);
+            let q = l.sentido();
+            let p = &l.palavras[0];
+            let (mut de, mut ate) = (p.de, p.ate);
+            for _ in 0..q {
+                // Um quarto de volta no sentido do relógio, numa página de 200 por 200.
+                (de, ate) = ([200.0 - de[1], de[0]], [200.0 - ate[1], ate[0]]);
+            }
+            assert!(ate[0] - de[0] > 70.0, "{x} {y} {q}");
+        }
+        assert_eq!(Leitura::default().sentido(), 0);
+    }
 
     #[test]
     fn letras_que_a_busca_acha() {

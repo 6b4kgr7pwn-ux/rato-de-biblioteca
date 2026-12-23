@@ -63,6 +63,13 @@ window.roteiro = (() => {
       for (const li of $('ocrFilas').children) { const c = li.querySelector('input'); if (c && c.checked !== (li === linha(carteira))) c.click(); }
       await ate('botão', () => !$('ocrIr').disabled); $('ocrIr').click(); await ate('andamento', () => !$('ocrBarra').hidden); await ate('OCR da carteira', () => $('ocrBarra').hidden, 60000);
       confere(/^Pronto: 1 página virou texto/.test(diz(carteira)), 'página difícil: ' + diz(carteira));
+      // A chave de leitores: o que não serve para o idioma avisa e não começa, e um leitor sozinho dá conta da mesma página.
+      const muda = (c, v) => { if (c.type === 'checkbox') c.checked = v; else c.value = v; c.dispatchEvent(new Event('change', { bubbles: true })); }, idioma = v => $('idiomas').querySelector(`[value=${v}]`);
+      const nomes = [...$('leitor').options].map(o => o.textContent); confere($('leitor').value === 'auto' && /^Tesseract OCR \d+\.\d+/.test(nomes[1]) && /PP-OCRv5/.test(nomes[2]) && nomes.length === (/Mac/.test(navigator.userAgent) ? 5 : 3), 'leitores: ' + nomes.join(', '));
+      const caixa = linha(carteira).querySelector('input'); if (!caixa.checked) caixa.click(); muda($('leitor'), 'paddle'); muda(idioma('grc'), true); muda(idioma('por'), false);
+      confere($('ocrIr').disabled && /não conhece grego antigo/.test($('notaLeitor').textContent), 'leitor que não serve não começa: ' + $('notaLeitor').textContent);
+      muda(idioma('por'), true); muda(idioma('grc'), false); await ate('botão com um leitor só', () => !$('ocrIr').disabled); $('ocrIr').click(); await ate('andamento', () => !$('ocrBarra').hidden); await ate('OCR com um leitor só', () => $('ocrBarra').hidden, 60000);
+      confere(/^Pronto: 1 página virou texto/.test(diz(carteira)), 'só com o PaddleOCR: ' + diz(carteira)); muda($('leitor'), 'auto');
       $('t-renomear').click(); await escolhe('Carteira fotografada (OCR).pdf'); await pagina('a carteira'); await ate('palavras da carteira', () => /ULPIANO/.test($('texto').textContent)); const t = $('texto').textContent;
       confere(/IDENTIFICAÇÃO/.test(t) && /NATURALIDADE/.test(t) && /NITERÓI\/RJ/.test(t), 'a carteira de lado foi lida: ' + t.slice(0, 80));
       return 'feito';
