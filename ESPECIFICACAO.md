@@ -111,7 +111,7 @@ A lupa custa cerca de 1,3 segundo por página difícil no M4. Limite conhecido: 
 | Carteira inventada, nas quatro posições (344 palavras) | 316 e 26 | 321 e 22 |
 | Nove páginas de livro manchadas | 6.022 e 36 | 6.043 e 35 |
 
-Custa cerca de um décimo a mais de tempo num documento de uma página, e de um terço a metade a mais num livro todo manchado, porque lê uma página por vez. Com mais peso, acertaria um pouco mais na carteira, mas pioraria os livros. Como o leitor é do sistema, o resultado pode variar com a versão do macOS e com o modelo do computador, e o mesmo PDF pode sair um pouco diferente no Windows. Ao ler, o macOS cria uma pasta escondida com cálculos (`com.apple.metal`, cerca de 130 KB, sem nada do documento); o app a apaga ao fim da tarefa e na abertura. Funciona com a rede bloqueada.
+Custa cerca de um décimo a mais de tempo num documento de uma página, e de um terço a metade a mais num livro todo manchado, porque lê uma página por vez. Com mais peso, acertaria um pouco mais na carteira, mas pioraria os livros. Como o leitor é do sistema, o resultado pode variar com a versão do macOS e com o modelo do computador, e o mesmo PDF pode sair um pouco diferente no Windows. Ao ler, o macOS cria uma pasta escondida com cálculos (`com.apple.metal`, cerca de 130 KB, sem nada do documento); o app a apaga ao fim da tarefa, na abertura e ao fechar. Funciona com a rede bloqueada.
 
 **O leitor do Windows, medido e deixado de fora.** `Windows.Media.Ocr` depende dos idiomas instalados em cada computador; medido só com o inglês instalado, acertou 33 das 86 palavras da carteira inventada e, em latim, 404 com 95 erradas. O leitor novo do Windows só funciona em computador Copilot+.
 

@@ -73,6 +73,7 @@ fn main() {
             // Command + Q fecha sem perguntar: a tarefa para e apaga os provisórios antes de o app sair.
             if let RunEvent::Exit = evento {
                 app.state::<arquivos::Estado>().encerrar();
+                visao::limpar();
             }
         });
 }

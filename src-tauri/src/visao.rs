@@ -171,7 +171,7 @@ mod sistema {
     }
 
     /// Ao ler, o macOS guarda cálculos prontos numa pasta escondida com o nome do app. Nada ali vem do documento, mas
-    /// o app não deixa sobras: apaga ao fim de cada tarefa e na abertura.
+    /// o app não deixa sobras: apaga ao fim de cada tarefa, na abertura e ao fechar.
     pub fn limpar() {
         if let (Some(pasta), Some(nome)) = (
             pasta_do_sistema(),
