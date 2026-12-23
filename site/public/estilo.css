@@ -16,3 +16,37 @@ button:focus-visible{outline:1px dotted #000;outline-offset:-5px}
 .status{padding:4px 10px;box-shadow:inset -1px -1px #fff,inset 1px 1px #808080;font-size:13px}
 [data-se]{display:contents}
 [data-se][hidden]{display:none}
+
+.pecas{margin:0;display:flex;flex-direction:column}
+.peca{padding:8px 0;border-bottom:1px solid #c0c0c0}
+.peca dt{font-weight:700}.peca dd{margin:0}
+body{-webkit-text-size-adjust:100%;text-size-adjust:100%;background:#008080}
+button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.barra{z-index:1;padding-bottom:calc(4px + env(safe-area-inset-bottom))!important}
+/* celular */
+@media (max-width:600px){
+  .mesa{min-height:100dvh!important}
+  .centro{align-items:flex-start!important;padding:8px max(6px,env(safe-area-inset-right)) 8px max(6px,env(safe-area-inset-left))!important}
+  .abas{flex-basis:100%!important;display:grid!important;grid-template-columns:1fr 1fr;padding:4px!important}
+  .abas .nav{padding:0 10px}
+  .folha{padding:18px 14px!important;justify-content:flex-start!important;min-height:0!important;flex-basis:100%!important}
+  body:not([data-aba-atual="0"]) .capa{display:none!important}
+  .tarefa{font-size:13px!important}
+}
+/* Assistentes: janela mais larga e sem o mascote embaixo */
+body[data-aba-atual="3"] .janela{max-width:960px!important}
+body[data-aba-atual="3"] .capa{display:none!important}
+.pix-codigo{padding:8px;font:12px/1.4 'Courier New',monospace;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
+.so-celular{display:none}
+@media (max-width:600px){.so-celular{display:block}.so-computador{display:none!important}}
+body[data-aba-atual="6"] .capa{display:none!important}
+
+/* o queijo da aba Compactar do app: encolhe e o ratinho avança */
+.queijo{position:relative;height:70px;overflow:hidden;flex:none}
+.queijo svg{display:block;width:100%;height:100%;shape-rendering:crispEdges}
+.queijo-peca{position:absolute;left:0;top:14px;bottom:4px;width:calc(100% - 74px);transition:width .5s steps(8)}
+.queijo-peca .mordida{position:absolute;right:-1px;top:0;width:9px}
+.queijo-roedor{position:absolute;bottom:4px;width:62px;height:62px;left:calc(100% - 66px);transition:left .5s steps(8)}
+.queijo.roido .queijo-peca{width:calc((100% - 74px) * .16)}
+.queijo.roido .queijo-roedor{left:calc((100% - 74px) * .16 + 8px)}
+@media (prefers-reduced-motion:reduce){.queijo-peca,.queijo-roedor{transition:none}}
