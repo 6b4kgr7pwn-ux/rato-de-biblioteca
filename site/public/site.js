@@ -13,12 +13,19 @@ class Pagina {
     const ordem = ['rato', 'disco', 'traca', 'gallus'];
     const prox = ordem[(ordem.indexOf(quem) + 1) % ordem.length];
     const nomes = { rato: 'o ratinho', disco: 'a disquete', traca: 'a traça', gallus: 'o Maître' };
-    const balao = aba === 2 ? piadas : falas;
+    // na aba Downloads, o ratinho alterna quatro frases e cada assistente tem a sua
+    const baixando = {
+      rato: ['“Tem para Mac e para Windows”. Roda até naquele Positivo velho de biblioteca.', 'Não peço cadastro, CPF nem nome da mãe. Nem eu lembro o da minha: éramos 47 na ninhada.', 'Não tem letra miúda. Eu roí.', 'Instalar leva menos tempo que achar aquele artigo que você jura que salvou.'],
+      disco: ['A versão de Mac pesa 28 MB, ou vinte de mim. Já estou ligando para os primos.'],
+      traca: ['Pode baixar com calma. Eu estou no meio de um capítulo. Literalmente.'],
+      gallus: ['Sem fila, sem senha e sem “volte amanhã”. Très chic.']
+    };
+    const balao = aba === 7 ? baixando[quem] || baixando.rato : aba === 2 ? piadas : falas;
     const chama = (q) => () => this.setState({ quem: q, n: 0, aba: 0, aberto: false });
     const ir = (i) => () => this.setState({ aba: i, n: 0, aberto: false, copiado: '' });
     return {
-      menu: ['Início', 'Como funciona', 'Por que é de graça?', 'Assistentes', 'Leia-me', 'Por dentro', 'Apoie o projeto'].map((nome, i) => ({ nome, atual: aba === i ? 'page' : 'false', ir: ir(i) })),
-      inicio: aba === 0, como: aba === 1, graca: aba === 2, assist: aba === 3, notas: aba === 4, dentro: aba === 5, apoie: aba === 6, copiado,
+      menu: ['Início', 'Como funciona', 'Por que é de graça?', 'Assistentes', 'Leia-me', 'Por dentro', 'Apoie o projeto', 'Downloads'].map((nome, i) => ({ nome, atual: aba === i ? 'page' : 'false', ir: ir(i) })),
+      inicio: aba === 0, como: aba === 1, graca: aba === 2, assist: aba === 3, notas: aba === 4, dentro: aba === 5, apoie: aba === 6, baixar: aba === 7, copiado,
       copiar: () => {
         const falhou = () => this.setState({ copiado: 'Selecione o código abaixo e copie.' });
         try { navigator.clipboard.writeText('00020126580014br.gov.bcb.pix0136c3e5b378-3238-4b73-8d64-bc9d4a0cd2985204000053039865802BR5916Bernardo Accioli6014RIO DE JANEIRO62070503***63040284').then(() => this.setState({ copiado: 'Código copiado.' }), falhou); } catch { falhou(); }
@@ -30,7 +37,7 @@ class Pagina {
       alternar: chama(prox),
       fala: balao[n % balao.length], dica: () => this.setState({ n: (n + 1) % balao.length }),
       home: ir(0), leiame: ir(4),
-      arquivo: pronto ? 'SILVA, Maria. Obrigações - estudo introdutório. 2020.pdf' : 'scan_0047.pdf',
+      arquivo: pronto ? 'ASSIS, Machado de. Memórias póstumas de Brás Cubas - edição especial roída pelos vermes (e pelo ratinho). 1881.pdf' : 'scan_0047.pdf',
       detalhe: pronto ? '6 MB · texto pesquisável' : '38 MB · só imagem, sem busca de texto',
       acao: pronto ? 'Desfazer' : 'Roer este arquivo',
       roer: () => this.setState({ pronto: !pronto })
@@ -61,3 +68,7 @@ document.addEventListener('keydown', (ev) => {
 });
 const hora = () => { document.getElementById('hora').textContent = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); };
 desenhar(); hora(); setInterval(hora, 15000);
+// na aba Downloads a fala troca sozinha (quem pede menos movimento troca clicando no rato)
+setInterval(() => {
+  if (pagina.state.aba === 7 && !pagina.state.aberto && !matchMedia('(prefers-reduced-motion: reduce)').matches) vals.dica();
+}, 6000);

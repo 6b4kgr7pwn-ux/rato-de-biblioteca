@@ -66,3 +66,17 @@ body[data-aba-atual="6"] .capa{display:none!important}
   body[data-aba-atual="2"] .capa{flex:0 0 250px}
   body[data-aba-atual="2"] .capa>:not(:first-child){display:none}
 }
+
+/* Downloads: ratinho ao lado no computador e no alto no celular */
+button:disabled{color:#808080;text-shadow:1px 1px #fff;cursor:default}
+body[data-aba-atual="7"] .capa{display:flex!important}
+body[data-aba-atual="7"] .capa>:not(:first-child){display:none!important}
+@media (max-width:899px){body[data-aba-atual="7"] .capa{order:-1}}
+@media (min-width:900px){
+  body[data-aba-atual="7"] .janela{max-width:1120px!important}
+  body[data-aba-atual="7"] .folha{flex-direction:row!important;align-items:center}
+  body[data-aba-atual="7"] [data-se="baixar"]>div{flex:1;min-width:0}
+  body[data-aba-atual="7"] .capa{flex:0 0 250px}
+}
+/* a frase mais longa dos Downloads precisa caber dentro do balão */
+body[data-aba-atual="7"] .capa [data-t="fala"]{display:block;font-size:13px;line-height:1.2}
