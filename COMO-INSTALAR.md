@@ -4,7 +4,7 @@ O app é gratuito e funciona sem internet. Como ainda não tem o registro pago d
 
 ## Windows 10 ou 11, de 64 bits
 
-1. Baixe o instalador **completo**. O **leve** é menor, mas só serve para quem já tem o WebView2, como todo Windows 11. Se ele faltar, o próprio instalador avisa.
+1. Baixe o instalador **leve** (30 MB). Ele serve para quase todo mundo: só precisa do WebView2, uma peça da Microsoft que o Windows 11 já traz e que a maioria dos Windows 10 também tem. Se ela faltar, o instalador avisa e não muda nada. Nesse caso, ou em um computador sem internet, use o **completo** (330 MB), que leva a peça dentro.
 2. Se o navegador disser que o arquivo não é baixado com frequência, escolha **Manter**.
 3. Abra o arquivo. Se aparecer "O Windows protegeu o computador", clique em **Mais informações** e depois em **Executar assim mesmo**.
 4. Clique em **Próximo** até o fim. Não é preciso senha de administrador.

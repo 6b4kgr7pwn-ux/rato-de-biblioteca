@@ -6,9 +6,14 @@ on:
   push:
     tags: ['etapa-*']
   workflow_dispatch:
+    inputs:
+      rodada:
+        description: Número de uma rodada anterior, para repetir só a prova sem internet com os instaladores dela
+        required: false
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: windows-${{ github.ref }}
@@ -16,6 +21,7 @@ concurrency:
 
 jobs:
   windows:
+    if: ${{ !inputs.rodada }}
     runs-on: windows-latest
     timeout-minutes: 60
     steps:
@@ -91,7 +97,7 @@ jobs:
           name: instaladores-windows
           path: src-tauri/target/release/bundle/nsis/*.exe
           compression-level: 0
-          retention-days: 7
+          retention-days: 5
           if-no-files-found: error
 
       - name: Guardar as fotos da tela
@@ -106,6 +112,7 @@ jobs:
   # O aceite da etapa 7. Usa o Windows Server 2022, da família do Windows 10, sem o WebView2 e com a internet cortada.
   sem-internet:
     needs: windows
+    if: ${{ !cancelled() && (inputs.rodada || needs.windows.result == 'success') }}
     runs-on: windows-2022
     timeout-minutes: 30
     steps:
@@ -117,6 +124,8 @@ jobs:
         with:
           name: instaladores-windows
           path: instaladores
+          run-id: ${{ inputs.rodada || github.run_id }}
+          github-token: ${{ github.token }}
       - name: Instalar e usar sem internet
         shell: pwsh
         run: ./scripts/sem-internet-windows.ps1 -Instaladores instaladores

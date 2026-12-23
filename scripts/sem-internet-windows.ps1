@@ -26,7 +26,8 @@ Confere (-not (WebView2) -and -not (Test-Path "$webview\Application")) 'o comput
 
 # A saída para a rede fecha para todos os programas, menos o que liga esta máquina ao GitHub.
 Confere (TemRede) 'antes, havia internet'
-$agentes = Get-Process | Where-Object { $_.Path -and $_.ProcessName -match '^Runner\.|hosted-compute|provjobd' } | Select-Object -ExpandProperty Path -Unique
+$agentes = Get-Process | Where-Object { $_.Path -and $_.ProcessName -match '^Runner\.|hosted-compute|provjobd' } | ForEach-Object { $_.Path -replace '^\\\\\?\\', '' } | Where-Object { Test-Path $_ } | Sort-Object -Unique
+"Ligam esta máquina ao GitHub: $($agentes -join '; ')"
 Get-NetFirewallRule -Direction Outbound -Enabled True -Action Allow | Disable-NetFirewallRule
 foreach ($a in $agentes) { New-NetFirewallRule -DisplayName "teste $a" -Direction Outbound -Program $a -Action Allow | Out-Null }
 New-NetFirewallRule -DisplayName 'teste nomes' -Direction Outbound -Program "$env:SystemRoot\System32\svchost.exe" -Service Dnscache -Action Allow | Out-Null

@@ -221,6 +221,16 @@ Feito na etapa 6: `npm run dmg` monta o app e o `.dmg` (28,6 MB), e `node script
 
 **Windows.** Gerar em GitHub Actions com máquina Windows. A documentação do Tauri trata a compilação cruzada a partir do Mac como último recurso. Instalador NSIS com WebView2 *offline*, que acrescenta cerca de 127 MB, para que nem a instalação precise de internet. Oferecer também a versão sem esse componente, para quem já o tem. Sem certificado de assinatura, o SmartScreen pode exibir aviso.
 
+Feito na etapa 7: `scripts/instaladores-windows.mjs` monta os dois, e o GitHub Actions os prova em duas máquinas.
+
+- *Completo* (leva o WebView2): instala sem internet. Tem 329 MB, e não os cerca de 160 previstos, porque o WebView2 da Microsoft cresceu para 295 MB. *Leve* (30 MB): para quem já o tem, o que inclui todo Windows 11; se faltar, avisa e não instala nada. É o que o guia recomenda primeiro.
+- Os textos (`instalador/portugues.nsh`) e as imagens são nossos. O desinstalador só apaga os ajustes e o histórico se a pessoa marcar a caixa, e nunca apaga um arquivo que ela tenha posto na mesma pasta.
+- *Mesmos nomes do Mac:* `tests/nomes-iguais.json` guarda 264 fichas e o nome de cada uma. As conferências dos dois sistemas refazem todos dentro da janela do app e comparam letra por letra, além dos 20 arquivos renomeados no disco. Mudou uma regra de propósito? Rodar `node scripts/nomes-iguais.mjs`.
+- *Sem internet:* `scripts/sem-internet-windows.ps1`, no Windows Server 2022 (da família do Windows 10), remove o WebView2, corta a rede, instala e usa o app inteiro.
+- A janela encolhe até 840 x 500, para caber em notebook de 1366 x 768 com o Windows em 125%.
+
+O passo a passo para o público, dos dois sistemas, está em `COMO-INSTALAR.md`.
+
 **Código.** Licença MIT, com `LICENCAS.md` reunindo os textos de todas as dependências. Confirmar cada licença na versão usada.
 
 **Sobre o Rato de Biblioteca.** Pedido do dono em 23/12/2026, para os ajustes finais. Fica na aba Info, com este texto:
