@@ -50,3 +50,19 @@ body[data-aba-atual="6"] .capa{display:none!important}
 .queijo.roido .queijo-peca{width:calc((100% - 74px) * .16)}
 .queijo.roido .queijo-roedor{left:calc((100% - 74px) * .16 + 8px)}
 @media (prefers-reduced-motion:reduce){.queijo-peca,.queijo-roedor{transition:none}}
+
+/* Como funciona, Por dentro e Por que é de graça?: janela larga para caber na tela */
+@media (min-width:900px){
+  body:is([data-aba-atual="1"],[data-aba-atual="2"],[data-aba-atual="5"]) .janela{max-width:1120px!important}
+  body:is([data-aba-atual="1"],[data-aba-atual="5"]) .capa{display:none!important}
+  :is([data-se="como"],[data-se="dentro"])>div{display:block!important;columns:2;column-gap:36px}
+  :is([data-se="como"],[data-se="dentro"])>div>*{break-inside:avoid;margin:0 0 14px!important}
+  :is([data-se="como"],[data-se="dentro"])>div>h2{column-span:all}
+  [data-se="dentro"] .pecas{display:block;break-inside:auto}
+  [data-se="dentro"] .peca{break-inside:avoid}
+  /* aqui o ratinho fica ao lado do texto, para as piadas continuarem à vista */
+  body[data-aba-atual="2"] .folha{flex-direction:row!important;align-items:center}
+  body[data-aba-atual="2"] [data-se="graca"]>div{flex:1;min-width:0}
+  body[data-aba-atual="2"] .capa{flex:0 0 250px}
+  body[data-aba-atual="2"] .capa>:not(:first-child){display:none}
+}
