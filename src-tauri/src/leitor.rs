@@ -1,6 +1,7 @@
 //! O leitor de texto: Tesseract, rodando só neste computador. Recebe a imagem de uma página e devolve palavras com posição.
 
 use crate::erro::{erro, Resultado};
+use crate::fusao::{fundir, mesma_altura};
 use std::ffi::{c_char, c_float, c_int, c_uchar, c_void, CStr, CString};
 use std::path::{Path, PathBuf};
 use std::ptr::null_mut;
@@ -31,6 +32,7 @@ extern "C" {
     fn TessResultIteratorGetPageIterator(i: Ptr) -> Ptr;
     fn TessResultIteratorNext(i: Ptr, nivel: c_int) -> c_int;
     fn TessResultIteratorGetUTF8Text(i: Ptr, nivel: c_int) -> *mut c_char;
+    fn TessResultIteratorConfidence(i: Ptr, nivel: c_int) -> c_float;
     fn TessPageIteratorIsAtBeginningOf(i: Ptr, nivel: c_int) -> c_int;
     fn TessPageIteratorIsAtFinalElement(i: Ptr, nivel: c_int, item: c_int) -> c_int;
     fn TessPageIteratorBoundingBox(
@@ -60,6 +62,17 @@ extern "C" {
 }
 const LINHA: c_int = 2;
 const PALAVRA: c_int = 3;
+/// Página comum, com colunas e parágrafos.
+const AUTOMATICO: c_int = 3;
+/// Texto espalhado, em qualquer ponto da página.
+const ESPALHADO: c_int = 11;
+/// Um limiar só para a página toda, ou um para cada vizinhança, que resiste a fundo estampado e sombra.
+const OTSU: &CStr = c"0";
+const SAUVOLA: &CStr = c"2";
+/// Menos letras seguras do que isto numa página não dizem nada.
+const POUCAS: usize = 20;
+/// Letras de meia página de livro, mais ou menos.
+const POUCO_TEXTO: usize = 900;
 
 /// Dez idiomas, na ordem em que aparecem na tela.
 pub const IDIOMAS: [&str; 10] = [
@@ -83,6 +96,8 @@ pub struct Palavra {
     pub de: [f32; 2],
     pub ate: [f32; 2],
     pub alto: f32,
+    /// De 0 a 100, segundo o próprio leitor.
+    pub certeza: f32,
 }
 
 #[derive(Default, Debug)]
@@ -93,6 +108,45 @@ pub struct Leitura {
     pub angulo: f32,
     /// Quartos de volta no sentido do relógio para a página ficar em pé. Não aplicado às palavras.
     pub quartos: u8,
+}
+
+/// A mesma página, do mesmo tamanho, vista por outras cores.
+pub struct Cores {
+    pub vermelho: Vec<u8>,
+    /// O mais claro dos três canais em cada ponto.
+    pub claro: Vec<u8>,
+}
+
+impl Leitura {
+    /// Letras em palavras lidas com segurança.
+    fn seguras(&self) -> usize {
+        let boas = self.palavras.iter().filter(|p| p.certeza >= 70.0);
+        boas.map(|p| p.texto.chars().count()).sum()
+    }
+
+    /// A maior parte do texto corre de cima para baixo ou de baixo para cima. O leitor às vezes lê assim, sem avisar.
+    fn de_lado(&self) -> bool {
+        let (mut em_pe, mut de_lado) = (0.0, 0.0);
+        for p in &self.palavras {
+            let (x, y) = ((p.ate[0] - p.de[0]).abs(), (p.ate[1] - p.de[1]).abs());
+            *(if y > x { &mut de_lado } else { &mut em_pe }) += x.max(y);
+        }
+        de_lado > em_pe
+    }
+
+    fn letras(&self) -> usize {
+        self.palavras.iter().map(|p| p.texto.chars().count()).sum()
+    }
+
+    /// Parte grande da página foi lida sem segurança.
+    fn dificil(&self) -> bool {
+        self.palavras.len() >= 4 && self.seguras() * 4 < self.letras() * 3
+    }
+
+    /// O relance, que costuma ver menos, viu bem mais do que esta leitura.
+    fn falta_texto(&self, relance: usize) -> bool {
+        relance > POUCAS && relance * 3 > self.seguras() * 4
+    }
 }
 
 impl Figura {
@@ -180,7 +234,6 @@ fn desvira([x, y]: [f32; 2], quartos: u8, w: f32, h: f32) -> [f32; 2] {
     }
 }
 
-/// Onde estão os idiomas: dentro do pacote do app ou, no desenvolvimento, na pasta do projeto.
 /// Troca sinais que parecem letras, mas que a busca dos leitores de PDF não acha: o "mi" que é símbolo de medida, no
 /// meio de palavra grega, e as ligaduras "ﬁ" e "ﬂ".
 fn para_procurar(t: &str) -> String {
@@ -202,6 +255,7 @@ fn para_procurar(t: &str) -> String {
     s
 }
 
+/// Onde estão os idiomas: dentro do pacote do app ou, no desenvolvimento, na pasta do projeto.
 fn pasta_dos_idiomas() -> PathBuf {
     let app = std::env::current_exe()
         .ok()
@@ -263,37 +317,120 @@ impl Leitor {
                 return falta();
             }
             TessBaseAPISetVariable(l.0, c"debug_file".as_ptr(), nada.as_ptr());
-            TessBaseAPISetPageSegMode(l.0, 3); // automático
+            TessBaseAPISetPageSegMode(l.0, AUTOMATICO);
             Ok(l)
         }
     }
 
     /// Lê a página. Com `endireitar`, mede a inclinação e devolve as palavras já na página reta.
-    /// Se quase nada fizer sentido, experimenta a página virada de lado e de cabeça para baixo.
-    pub fn ler(&mut self, f: &Figura, endireitar: bool, parar: &AtomicBool) -> Resultado<Leitura> {
-        let normal = self.tentar(f, endireitar, parar)?;
-        if normal.confianca >= 65 || normal.palavras.len() < 4 {
-            return Ok(normal);
-        }
+    /// Se a primeira leitura não convencer, procura a posição em que a página fica em pé e, se preciso, insiste com
+    /// outros preparos da imagem. `cores` desenha a página de novo, e só é chamada nesse caso.
+    pub fn ler(
+        &mut self,
+        f: &Figura,
+        endireitar: bool,
+        parar: &AtomicBool,
+        cores: &dyn Fn() -> Resultado<Cores>,
+    ) -> Resultado<Leitura> {
+        let mut l = self.tentar(f, endireitar, parar)?;
+        let quase_nada = l.palavras.len() < 4;
         let menor = f.metade();
-        let mut melhor = (0, normal.confianca + 14);
-        for q in [1, 3, 2] {
-            let t = self.tentar(&menor.virada(q), false, parar)?;
-            if t.palavras.len() >= 8 && t.confianca >= 70 && t.confianca > melhor.1 {
-                melhor = (q, t.confianca);
+        if !(quase_nada || l.confianca < 65 || l.de_lado() || l.dificil()) {
+            // Página com pouco texto: vale um relance para ver se não ficou letra para trás.
+            if l.letras() > POUCO_TEXTO || !l.falta_texto(self.relance(&menor, parar)?) {
+                return Ok(l);
             }
         }
-        if melhor.0 == 0 {
-            return Ok(normal);
+        let (quartos, seguras) = self.posicao(&menor, parar)?;
+        if quase_nada && seguras < POUCAS {
+            return Ok(l); // página em branco ou só com figura
         }
-        let q = melhor.0;
-        let mut l = self.tentar(&f.virada(q), endireitar, parar)?;
+        if quartos != 0 {
+            l = self.tentar(&f.virada(quartos), endireitar, parar)?;
+            l.quartos = quartos;
+        }
+        if quase_nada || l.dificil() || l.falta_texto(seguras) {
+            self.insistir(f, &mut l, parar, cores)?;
+        }
         for p in &mut l.palavras {
-            p.de = desvira(p.de, q, f.w as f32, f.h as f32);
-            p.ate = desvira(p.ate, q, f.w as f32, f.h as f32);
+            p.de = desvira(p.de, quartos, f.w as f32, f.h as f32);
+            p.ate = desvira(p.ate, quartos, f.w as f32, f.h as f32);
         }
-        l.quartos = q;
         Ok(l)
+    }
+
+    /// Quantos quartos de volta faltam para a página ficar em pé, e quantas letras seguras se leem assim.
+    /// Procurando texto espalhado, o leitor só reconhece linhas em pé, e a posição certa se destaca das outras.
+    fn posicao(&mut self, menor: &Figura, parar: &AtomicBool) -> Resultado<(u8, usize)> {
+        let mut melhor = (0, 0);
+        for q in [0, 1, 3, 2] {
+            let n = self.relance(&menor.virada(q), parar)?;
+            // Na dúvida, a página fica como está.
+            if q == 0 || n > POUCAS.max(melhor.1 * if melhor.0 == 0 { 2 } else { 1 }) {
+                melhor = (q, n);
+            }
+        }
+        Ok(melhor)
+    }
+
+    /// Letras seguras que se veem numa leitura rápida, com a figura pela metade.
+    fn relance(&mut self, menor: &Figura, parar: &AtomicBool) -> Resultado<usize> {
+        Ok(self
+            .com_preparo(ESPALHADO, SAUVOLA, menor, parar)?
+            .seguras())
+    }
+
+    /// Mais três leituras, com outra cor e outro modo de separar letra e fundo. Fica o melhor de cada uma.
+    fn insistir(
+        &mut self,
+        f: &Figura,
+        l: &mut Leitura,
+        parar: &AtomicBool,
+        cores: &dyn Fn() -> Resultado<Cores>,
+    ) -> Resultado<()> {
+        let pronta = |cinza: Vec<u8>| {
+            let f = Figura { cinza, ..*f }.virada(l.quartos);
+            if l.angulo != 0.0 {
+                f.girada(l.angulo)
+            } else {
+                f
+            }
+        };
+        let mut passadas = vec![std::mem::take(&mut l.palavras)];
+        let Cores { vermelho, claro } = cores()?;
+        // Tinta colorida some no cinza, mas não no vermelho; fundo colorido clareia no canal mais claro.
+        let vias = [
+            (pronta(f.cinza.clone()), AUTOMATICO),
+            (pronta(vermelho), ESPALHADO),
+            (pronta(claro), ESPALHADO),
+        ];
+        for (figura, modo) in vias {
+            passadas.push(self.com_preparo(modo, SAUVOLA, &figura, parar)?.palavras);
+        }
+        l.palavras = fundir(passadas);
+        Ok(())
+    }
+
+    /// Uma leitura com outro modo e outro limiar. Depois tudo volta ao normal.
+    fn com_preparo(
+        &mut self,
+        modo: c_int,
+        limiar: &CStr,
+        f: &Figura,
+        parar: &AtomicBool,
+    ) -> Resultado<Leitura> {
+        let quem = self.0;
+        let ajustar = |modo, limiar: &CStr| {
+            // SEGURANÇA: só muda dois ajustes do leitor.
+            unsafe {
+                TessBaseAPISetPageSegMode(quem, modo);
+                TessBaseAPISetVariable(quem, c"thresholding_method".as_ptr(), limiar.as_ptr());
+            }
+        };
+        ajustar(modo, limiar);
+        let r = self.tentar(f, false, parar);
+        ajustar(AUTOMATICO, OTSU);
+        r
     }
 
     fn tentar(&mut self, f: &Figura, endireitar: bool, parar: &AtomicBool) -> Resultado<Leitura> {
@@ -427,23 +564,14 @@ impl Leitor {
                             de,
                             ate: [de[0] + dir[0] * tamanho, de[1] + dir[1] * tamanho],
                             alto: alto.max(4.0),
+                            certeza: TessResultIteratorConfidence(it, PALAVRA),
                         });
                     }
                 }
                 if TessPageIteratorIsAtFinalElement(pi, LINHA, PALAVRA) != 0 {
-                    // Na mesma linha, todas com a mesma altura: a maior que não seja um traço ou mancha.
                     let l = &mut saida[primeira..];
                     if !l.is_empty() {
-                        let mut a: Vec<f32> = l.iter().map(|p| p.alto).collect();
-                        a.sort_by(f32::total_cmp);
-                        let teto = a[a.len() / 2] * 1.5;
-                        let alto = a
-                            .iter()
-                            .rev()
-                            .find(|&&v| v <= teto)
-                            .copied()
-                            .unwrap_or(teto);
-                        l.iter_mut().for_each(|p| p.alto = alto);
+                        mesma_altura(l);
                         l[l.len() - 1].fim_da_linha = true;
                     }
                 }

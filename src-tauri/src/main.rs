@@ -7,6 +7,7 @@ mod arquivos;
 mod camada;
 mod cru;
 mod erro;
+mod fusao;
 mod janela;
 mod leitor;
 #[cfg(target_os = "macos")]

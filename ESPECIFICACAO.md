@@ -88,6 +88,8 @@ Se o nome não couber, o app corta nesta ordem e informa cada corte: subtítulo 
 
 Página com menos de 400 letras sobre uma imagem que ocupa metade da folha ou mais (carimbo de tribunal, por exemplo) conta como página sem texto, e o OCR não escreve por cima do que já existe. Página com links ou grifos não é endireitada, porque eles sairiam do lugar. Se não houver nada a ler, nenhuma cópia é criada. O texto antigo só é trocado quando a pessoa desmarca "Pular as que já têm texto" e se for camada de OCR; texto de verdade nunca sai.
 
+**Página difícil.** Foto de documento, fundo estampado, papel manchado. Quando a primeira leitura sai insegura, fica de lado ou deixa letra para trás, o app procura a posição em que a página fica em pé e lê mais três vezes, com outras cores e outro modo de separar letra e fundo. Em cada lugar fica a palavra lida com mais segurança, e o que tiver menos de 60 em 100 sai. Página boa não passa por isso e sai igual. Medido em dezembro de 2026: numa carteira de identidade antiga, de 38 para 70 palavras certas em 137; em página de livro manchada, de quase nada para mais de 80% das palavras lidas estarem certas.
+
 Processar página a página, sem carregar o documento inteiro. Usar no máximo o número de núcleos menos dois. Meta de memória: abaixo de 1 GB num livro de 500 páginas. Mostrar página atual, total e botão de cancelar. O cancelamento deve responder em até dois segundos.
 
 "Francês antigo" é o modelo `frm`, treinado para impressos de cerca de 1400 a 1600. Em edições do século XVIII, com "ſ" longo, combinar `frm+fra` e testar com páginas reais antes de prometer qualidade. No ensaio com página inventada, em dezembro de 2026, o "ſ" saiu muitas vezes como "f" em qualquer combinação: é o limite do modelo.

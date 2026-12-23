@@ -7,7 +7,7 @@
 use crate::acrescimo::{Colheita, Fichas, Mudanca, MARCA};
 use crate::cru::{Acesso, Caixa, Cru, Matriz, Ptr, GRUPO, IMAGEM, INVISIVEL, TEXTO};
 use crate::erro::{erro, Resultado};
-use crate::leitor::{Figura, Leitura, Palavra};
+use crate::leitor::{Cores, Figura, Leitura, Palavra};
 use crate::paginas::com_cru;
 use std::collections::HashSet;
 use std::ffi::{c_int, c_uchar, c_ulong, c_void, CString};
@@ -249,16 +249,21 @@ impl<'a> Pagina<'a> {
     }
 
     fn desenhar(&self, w: usize, h: usize) -> Resultado<Vec<u8>> {
+        self.desenhar_em(w, h, 1)
+    }
+
+    /// `canais`: 1 para tons de cinza, 4 para azul, verde, vermelho e um byte sem uso.
+    fn desenhar_em(&self, w: usize, h: usize, canais: usize) -> Resultado<Vec<u8>> {
         let c = self.0;
-        let mut cinza = vec![255u8; w * h];
-        // SEGURANÇA: a figura tem w x h bytes, um por ponto (formato 1), e vive até o fim do desenho.
+        let mut pontos = vec![255u8; w * h * canais];
+        // SEGURANÇA: a figura tem w x h x canais bytes (formatos 1 e 3 do PDFium) e vive até o fim do desenho.
         unsafe {
             let b = (c.FPDFBitmap_CreateEx)(
                 w as c_int,
                 h as c_int,
-                1,
-                cinza.as_mut_ptr() as Ptr,
-                w as c_int,
+                if canais == 1 { 1 } else { 3 },
+                pontos.as_mut_ptr() as Ptr,
+                (w * canais) as c_int,
             );
             if b.is_null() {
                 return erro("memoria", "Faltou memória para desenhar a página.");
@@ -267,7 +272,7 @@ impl<'a> Pagina<'a> {
             (c.FPDF_RenderPageBitmap)(b, self.1, 0, 0, w as c_int, h as c_int, 0, 0);
             (c.FPDFBitmap_Destroy)(b);
         }
-        Ok(cinza)
+        Ok(pontos)
     }
 
     /// Objetos que só guardam texto invisível: a camada de um OCR anterior.
@@ -487,6 +492,16 @@ impl Documento {
                 anotada: unsafe { (c.FPDFPage_GetAnnotCount)(p.1) } > 0,
                 ocupado,
             }))
+        })
+    }
+
+    /// A página de novo, em cores, para a leitura das difíceis.
+    pub fn cores(&self, n: i32, w: usize, h: usize) -> Resultado<Cores> {
+        let pontos = com_cru(|c| Pagina::abrir(c, self.doc, n)?.desenhar_em(w, h, 4))?;
+        let pontos = pontos.as_chunks::<4>().0;
+        Ok(Cores {
+            vermelho: pontos.iter().map(|p| p[2]).collect(),
+            claro: pontos.iter().map(|p| p[0].max(p[1]).max(p[2])).collect(),
         })
     }
 

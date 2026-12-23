@@ -283,20 +283,25 @@ struct Leitura<'a> {
 }
 
 impl Leitura<'_> {
-    fn olhar(&mut self, n: i32) -> Resultado<Olhada> {
+    fn aberto(&mut self) -> Resultado<&(Documento, Option<Documento>)> {
         self.usos += 1;
         if self.usos.is_multiple_of(LOTE) {
             self.aberto = None;
         }
-        let (doc, ensaio) = match &mut self.aberto {
+        Ok(match &mut self.aberto {
             Some(a) => a,
             vazio => {
                 let abrir = || Documento::abrir(self.original, self.senha);
                 let ensaio = if self.pular { None } else { Some(abrir()?) };
                 vazio.insert((abrir()?, ensaio))
             }
-        };
-        doc.olhar(n, self.pular, ensaio.as_ref())
+        })
+    }
+
+    fn olhar(&mut self, n: i32) -> Resultado<Olhada> {
+        let pular = self.pular;
+        let (doc, ensaio) = self.aberto()?;
+        doc.olhar(n, pular, ensaio.as_ref())
     }
 }
 
@@ -515,7 +520,9 @@ fn fazer(
                         Some(l) => l,
                         vazio => vazio.insert(Leitor::novo(&op.idiomas)?),
                     };
-                    let lido = l.ler(&tela.figura, op.endireitar && !tela.anotada, parar)?;
+                    let f = &tela.figura;
+                    let cores = || tranca(&leitura).aberto()?.0.cores(n, f.w, f.h);
+                    let lido = l.ler(f, op.endireitar && !tela.anotada, parar, &cores)?;
                     tela.figura.cinza = vec![]; // daqui em diante só importam as medidas
                     tranca(&escrita).receber(n, tela, lido)?;
                 }
@@ -685,6 +692,27 @@ mod testes {
         let t = crate::paginas::texto(&f.caminho.unwrap(), None, 0).unwrap();
         assert_eq!(t.len(), 5, "{t:?}");
         assert!(p.nomes().contains(&"Livro (OCR) (3).pdf".to_owned()));
+    }
+
+    /// Foto de documento, deitada, com fundo estampado e letras de várias cores. Tudo inventado.
+    #[test]
+    fn documento_fotografado_de_lado() {
+        let p = Pasta::nova("carteira");
+        let modelo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../tests/carteira-inventada.pdf");
+        fs::copy(modelo, p.0.join("Carteira.pdf")).unwrap();
+        let f = faz(&p, "Carteira.pdf", &opcoes()).unwrap();
+        assert_eq!((f.lidas, f.endireitadas), (1, 1));
+        let t = crate::paginas::texto(&f.caminho.unwrap(), None, 0).unwrap();
+        let lido: Vec<&str> = t.iter().map(|w| w.t.as_str()).collect();
+        for w in
+            "ESTADO TOCA GRANDE ULPIANO ANACLETO BERENICE QUEIJO 14/03/1962 NITERÓI/RJ".split(' ')
+        {
+            assert!(lido.contains(&w), "faltou {w}: {lido:?}");
+        }
+        // Em pé, o nome da pessoa vem antes do nome do pai, e as linhas são mais largas do que altas.
+        let onde = |x: &str| t.iter().find(|w| w.t == x).unwrap();
+        assert!(onde("ULPIANO").y < onde("ANACLETO").y);
+        assert!(onde("BERENICE").x < onde("QUEIJO").x);
     }
 
     #[test]
