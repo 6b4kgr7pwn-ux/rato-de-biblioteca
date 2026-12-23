@@ -47,6 +47,19 @@ window.roteiro = (() => {
       for (let i = 0; i < 20; i++) { const quantos = itens().filter(l => l.querySelector('small').textContent === 'Renomeado').length; await ate('desfazer ' + i, () => !$('desfazer').disabled); $('desfazer').click(); await ate('volta ' + i, () => itens().filter(l => l.querySelector('small').textContent === 'Renomeado').length === quantos - 1); }
       await ate('fim', () => $('desfazer').disabled); return JSON.stringify(itens().map(nome));
     },
+    // Antes desta parte, o programa de fora põe dois arquivos em Temporários e prende um deles. Antes da outra, ele o solta.
+    async infoPreso() {
+      await ate('os dois itens na aba Info', () => { $('t-info').click(); return /Temporários\s*Usados[^|]*2 itens/.test($('guardado').textContent); });
+      confere(/historico\.json/.test($('guardado').textContent) && /Rato de Biblioteca$/.test($('ondeFica').textContent), 'Info: ' + [...$('guardado').rows].map(l => l.innerText.replace(/\s+/g, ' ')).join(' | '));
+      const cabe = c => c.scrollHeight <= c.clientHeight; confere(cabe($('info')) && cabe(document.querySelector('.guarda')), `a aba Info cabe sem rolar (sobram ${Math.round($('info').getBoundingClientRect().bottom - $('info').lastElementChild.getBoundingClientRect().bottom)}, janela ${innerWidth} x ${innerHeight})`);
+      $('esvaziar').click(); await ate('aviso do que ficou', () => $('dialogo').open); const t = $('dCorpo').textContent;
+      confere(/preso.b\.pdf está (bloqueado ou protegido|aberto em outro programa)\./.test(t) && $('dTitulo').textContent === 'Um arquivo não saiu', 'diz qual ficou e por quê: ' + t); $('dBotoes').querySelector('.agir').click();
+      await ate('a tabela de novo', () => /1 item/.test($('guardado').textContent)); return 'feito';
+    },
+    async infoSolto() {
+      $('t-info').click(); await ate('botão de esvaziar', () => $('esvaziar') && !$('esvaziar').disabled); $('esvaziar').click();
+      await ate('esvaziar', () => /Vazio/.test($('guardado').textContent)); confere($('esvaziar').disabled && !$('dialogo').open, 'solto o arquivo, “Esvaziar agora” limpa tudo'); $('t-renomear').click(); return 'feito';
+    },
     async ocr() {
       const linha = n => [...$('ocrFilas').children].find(li => li.querySelector('b').textContent === n), diz = n => linha(n)?.querySelector('small').textContent ?? '', foto = 'Página fotografada.pdf';
       await escolhe(foto); await pagina(foto); await ate('aviso de imagem', () => !$('soImagem').hidden);
@@ -54,7 +67,7 @@ window.roteiro = (() => {
       confere(!$('ocr').hidden && linha(foto).querySelector('input').checked && $('ocrFilas').querySelectorAll('input:checked').length === 1, 'página só de imagem oferece o OCR, com o arquivo já marcado');
       await ate('exame dos outros', () => [...$('ocrFilas').children].every(li => !/Olhando/.test(li.textContent)), 30000);
       confere(/Já tem texto/.test(diz('scan_0041.pdf')) && /senha|sem texto|Já tem/.test(diz('com_senha.pdf')), 'diz o que cada PDF tem');
-      $('ocrIr').click(); await ate('andamento', () => !$('ocrBarra').hidden); await ate('OCR', () => $('ocrBarra').hidden, 60000);
+      $('ocrIr').click(); await ate('andamento', () => !$('ocrBarra').hidden); $('t-info').click(); await ate('Info durante a tarefa', () => $('esvaziar')); const livre = $('ocrBarra').hidden; confere($('esvaziar').disabled || livre, 'com uma tarefa em andamento, não deixa esvaziar' + (livre ? ' (não deu para ver: terminou antes)' : '')); $('t-ocr').click(); await ate('OCR', () => $('ocrBarra').hidden, 60000);
       confere(/^Pronto: 3 páginas viraram texto/.test(diz(foto)), 'OCR: ' + diz(foto)); confere(/^Terminei\. 1 cópia criada/.test($('ocrTexto').textContent), $('ocrTexto').textContent);
       $('ocrNomear').click(); await pagina('a cópia'); await ate('palavras', () => $('texto').children.length > 5);
       confere(!$('renomear').hidden && /Ulpiano Roedor/.test($('texto').textContent) && /Tratado das tocas/.test($('texto').textContent), 'a cópia abre em Renomear, e o texto dela é clicável: ' + $('texto').textContent.slice(0, 60));

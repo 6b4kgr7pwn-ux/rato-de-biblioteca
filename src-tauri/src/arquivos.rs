@@ -3,9 +3,11 @@
 
 use crate::equipe::{escolhas, Escolha};
 use crate::erro::{erro, Resultado};
+use crate::janela::sozinho;
 use crate::paginas::{self, Detalhes, Palavra};
 use crate::renomear::{Entrada, Historico};
-use crate::trabalho::{Conteudo, Trabalho};
+use crate::restos::{self, Resto};
+use crate::trabalho::{Conteudo, Ficou, Temporarios, Trabalho};
 use serde::Serialize;
 use std::collections::BTreeMap;
 use std::fs::{self, Metadata};
@@ -77,6 +79,14 @@ pub struct Inicio {
     tem_historico: bool,
     leitores: Vec<Escolha>,
     recebidos: Recebidos,
+}
+
+/// O que a aba Info mostra: a pasta do app e o que o sistema criou fora dela.
+#[derive(Serialize)]
+pub struct Tudo {
+    #[serde(flatten)]
+    conteudo: Conteudo,
+    sistema: Vec<Resto>,
 }
 
 #[derive(Serialize)]
@@ -164,7 +174,10 @@ fn varrer(pasta: &Path) -> (Vec<PathBuf>, Vec<PathBuf>) {
 impl Estado {
     pub fn novo(pessoal: &Path) -> Self {
         let trabalho = Trabalho::em(pessoal);
-        trabalho.limpar_temporarios();
+        // Com outra janela do app aberta, os temporários podem ser dela.
+        if sozinho() {
+            let _ = trabalho.esvaziar();
+        }
         crate::visao::limpar();
         Estado {
             lista: Mutex::default(),
@@ -238,8 +251,13 @@ impl Estado {
         }
     }
 
-    pub fn temporarios(&self) -> PathBuf {
+    pub fn temporarios(&self) -> Temporarios<'_> {
         self.trabalho.temporarios()
+    }
+
+    #[cfg(windows)]
+    pub fn janela(&self) -> PathBuf {
+        self.trabalho.janela()
     }
 
     fn livre(&self, caminho: &Path) -> Resultado<()> {
@@ -476,8 +494,23 @@ pub fn gravar_ajustes(estado: State<Estado>, ajustes: serde_json::Value) -> Resu
 }
 
 #[tauri::command(async)]
-pub fn guardado(estado: State<Estado>) -> Conteudo {
-    estado.trabalho.conteudo()
+pub fn guardado(app: AppHandle, estado: State<Estado>) -> Tudo {
+    Tudo {
+        conteudo: estado.trabalho.conteudo(),
+        sistema: restos::achar(&app.config().identifier),
+    }
+}
+
+/// Apaga os temporários a pedido da pessoa e devolve o que não saiu, com o motivo.
+#[tauri::command(async)]
+pub fn esvaziar(estado: State<Estado>) -> Resultado<Vec<Ficou>> {
+    if !sozinho() {
+        return erro(
+            "ocupado",
+            "Há outra janela do Rato de Biblioteca aberta, e os temporários podem ser dela. Feche as duas, abra uma só e tente de novo.",
+        );
+    }
+    estado.trabalho.esvaziar()
 }
 
 /// Mostra a pasta do app no Finder ou no Explorador. Não abre nenhuma outra.
@@ -494,6 +527,13 @@ pub fn abrir_pasta(estado: State<Estado>) -> Resultado<()> {
     Ok(())
 }
 
+/// Mostra a pasta do app já selecionada, dentro da pasta pessoal, pronta para ir à Lixeira.
+#[tauri::command(async)]
+pub fn mostrar_pasta(estado: State<Estado>) -> Resultado<()> {
+    fs::create_dir_all(estado.trabalho.pasta())?;
+    selecionar(estado.trabalho.pasta())
+}
+
 /// Mostra um arquivo da lista, já escolhido, no Finder ou no Explorador.
 #[tauri::command(async)]
 pub fn mostrar(estado: State<Estado>, id: u32) -> Resultado<()> {
@@ -501,10 +541,14 @@ pub fn mostrar(estado: State<Estado>, id: u32) -> Resultado<()> {
     if !c.exists() {
         return erro("sumiu", "O arquivo não está mais nessa pasta.");
     }
+    selecionar(&c)
+}
+
+fn selecionar(c: &Path) -> Resultado<()> {
     #[cfg(target_os = "macos")]
     std::process::Command::new("/usr/bin/open")
         .arg("-R")
-        .arg(&c)
+        .arg(c)
         .spawn()?;
     // O Explorador só entende as aspas depois da vírgula. Nome de arquivo no Windows não pode ter aspas.
     #[cfg(windows)]

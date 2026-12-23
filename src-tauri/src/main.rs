@@ -23,6 +23,7 @@ mod paginas;
 mod passeio;
 mod pdf;
 mod renomear;
+mod restos;
 #[cfg(test)]
 mod testes;
 mod trabalho;
@@ -35,6 +36,7 @@ fn main() {
         .setup(|app| {
             #[cfg(target_os = "macos")]
             app.set_menu(menu::criar(app.handle())?)?;
+            restos::limpar(&app.config().identifier);
             app.manage(arquivos::Estado::novo(&app.path().home_dir()?));
             janela::criar(app)?;
             Ok(())
@@ -64,7 +66,9 @@ fn main() {
             arquivos::historico,
             arquivos::gravar_ajustes,
             arquivos::guardado,
+            arquivos::esvaziar,
             arquivos::abrir_pasta,
+            arquivos::mostrar_pasta,
             arquivos::mostrar,
             ocr::examinar,
             ocr::fazer_ocr,
@@ -82,8 +86,11 @@ fn main() {
         .run(|app, evento| {
             // Command + Q fecha sem perguntar: a tarefa para e apaga os provisórios antes de o app sair.
             if let RunEvent::Exit = evento {
-                app.state::<arquivos::Estado>().encerrar();
-                visao::limpar();
+                let estado = app.state::<arquivos::Estado>();
+                estado.encerrar();
+                #[cfg(windows)]
+                janela::apagar_arquivos(&estado.janela());
+                restos::limpar(&app.config().identifier);
             }
         });
 }

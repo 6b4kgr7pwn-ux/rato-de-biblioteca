@@ -39,6 +39,13 @@ pub fn criar(app: &App) -> tauri::Result<()> {
     #[cfg(not(target_os = "macos"))]
     let janela = janela.decorations(false).shadow(true);
 
+    // No Windows, a janela precisa de uma pasta no disco. Sem isto, ela nasceria escondida em %LOCALAPPDATA%.
+    #[cfg(windows)]
+    let janela = {
+        use tauri::Manager;
+        janela.data_directory(app.state::<crate::arquivos::Estado>().janela())
+    };
+
     #[cfg(debug_assertions)]
     let janela = janela.initialization_script(include_str!("diagnostico.js"));
 
@@ -55,6 +62,39 @@ pub fn criar(app: &App) -> tauri::Result<()> {
         });
     }
     Ok(())
+}
+
+/// Ao fechar o app no Windows: a janela leva um instante para soltar os arquivos dela. O que não sair a tempo é
+/// apagado na próxima abertura.
+#[cfg(windows)]
+pub fn apagar_arquivos(pasta: &std::path::Path) {
+    for _ in 0..30 {
+        if std::fs::remove_dir_all(pasta).is_ok() || !pasta.exists() {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(100));
+    }
+}
+
+/// Se esta é a única janela do app aberta. O Mac já não abre o mesmo app duas vezes; o Windows abre.
+#[cfg(not(windows))]
+pub fn sozinho() -> bool {
+    true
+}
+
+#[cfg(windows)]
+pub fn sozinho() -> bool {
+    use windows_sys::Win32::Foundation::{GetLastError, ERROR_ALREADY_EXISTS};
+    use windows_sys::Win32::System::Threading::CreateMutexW;
+    static SO: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *SO.get_or_init(|| {
+        let nome: Vec<u16> = "Local\\br.ratodebiblioteca\0".encode_utf16().collect();
+        // SEGURANÇA: o nome termina em zero. O sinal fica preso ao programa e some quando ele fecha.
+        unsafe {
+            CreateMutexW(std::ptr::null(), 0, nome.as_ptr());
+            GetLastError() != ERROR_ALREADY_EXISTS
+        }
+    })
 }
 
 #[cfg(debug_assertions)]

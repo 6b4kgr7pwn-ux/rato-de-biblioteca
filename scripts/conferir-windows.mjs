@@ -2,12 +2,12 @@
 // faz o OCR de dois PDFs fotografados, procura erros no console, passa pelas abas e tira fotos.
 // Uso: node scripts/conferir-windows.mjs "C:\\caminho\\rato-de-biblioteca.exe" pasta-das-fotos
 import { spawn, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { setTimeout as espera } from 'node:timers/promises';
 import { EXEMPLOS, pdf } from './pdfs-ficticios.mjs';
-import { conferirNovos, conferirOcr, conferirVolta, fotografados, retrato } from './retrato.mjs';
+import { conferirNovos, conferirOcr, conferirVolta, fotografados, prende, retrato, sobrasDeQueda } from './retrato.mjs';
 
 const [exe, pasta] = process.argv.slice(2), PORTA = 9222;
 mkdirSync(pasta, { recursive: true });
@@ -15,6 +15,7 @@ mkdirSync(pasta, { recursive: true });
 const pdfs = resolve(mkdtempSync(join(tmpdir(), 'rato-')));
 for (const [n, p, d] of EXEMPLOS) writeFileSync(join(pdfs, n), pdf(p, d));
 const fotos = fotografados(join(resolve(mkdtempSync(join(tmpdir(), 'rato-'))), 'João'));
+const limpou = sobrasDeQueda(homedir()), temporarios = join(homedir(), 'Rato de Biblioteca', 'Temporários');
 const antes = retrato(pdfs), app = spawn(exe, [pdfs, ...fotos]);
 let saiu = null; app.on('exit', c => { saiu = c ?? 'sinal'; });
 const falhas = [], confere = (ok, t) => { console.log((ok ? 'ok     ' : 'FALHOU ') + t); if (!ok) falhas.push(t); };
@@ -81,7 +82,10 @@ await parte('entrada'); await foto('ficha');
 for (const [ok, t] of JSON.parse(await js(`JSON.stringify(roteiro.r)`))) confere(ok, t);
 const novos = await parte('renomeia'); await foto('renomeados');
 if (novos) { conferirNovos(antes, retrato(pdfs), JSON.parse(novos), confere); await parte('desfaz'); conferirVolta(antes, retrato(pdfs), confere); }
+confere(limpou(), 'ao abrir, limpou as sobras de uma queda');
+confere(readdirSync(temporarios).some(n => n.startsWith('janela-')) && !existsSync(join(process.env.LOCALAPPDATA, 'br.ratodebiblioteca')), 'os arquivos da janela ficam na pasta do app, e não escondidos: ' + readdirSync(temporarios).join(', '));
 await js(`roteiro.r.length = 0`);
+const solta = prende(homedir()); await parte('infoPreso'); await foto('info-cheia'); solta(); await espera(300); await parte('infoSolto');
 if (await parte('ocr')) { await foto('copia'); if (await parte('compactar')) { await foto('compactar-pronto'); conferirOcr(fotos, homedir(), confere); } await js(`document.getElementById('t-ocr').click()`); await espera(400); await foto('ocr-pronto'); }
 for (const [ok, t] of JSON.parse(await js(`JSON.stringify(roteiro.r)`))) confere(ok, t);
 for (const m of ['traca', 'gallus', 'disco', 'rato']) { await js(`document.querySelector('[data-m=${m}]').click()`); confere(await js(`document.querySelector('[data-m=${m}]').getAttribute('aria-pressed') === 'true' && !!document.querySelector('#boneco svg')`), 'assistente ' + m); }

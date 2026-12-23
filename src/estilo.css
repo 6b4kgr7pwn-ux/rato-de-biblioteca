@@ -189,11 +189,15 @@ label.op{display:flex;gap:10px;align-items:center;min-height:32px;cursor:pointer
 .antigas li{display:flex;gap:12px;align-items:center;padding:8px 10px;border-bottom:1px solid #e6e3d8;font-size:13px}
 .antigas p{flex:1;overflow-wrap:anywhere}
 
-.info h2{font-size:20px;margin:20px 0 8px}.info h2:first-child{margin-top:0}
-.info p,.info ol{max-width:80ch;margin:0}.info ol{padding-left:20px}.info li{margin-bottom:3px}
+.info{display:flex;flex-direction:column}.info>*{flex:none}
+.info h2{font-size:20px;margin:12px 0 6px}.info h2:first-child{margin-top:0}
+.info p,.info ol{max-width:112ch;margin:0}.info ol{padding-left:20px}.info li{margin-bottom:3px}
 code{font:500 13px/1.4 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
-.guardado{width:100%;border-collapse:collapse;margin-top:8px;font-size:14px}
-.guardado td{padding:7px 10px;border-bottom:1px solid #e6e3d8}.guardado td:last-child{text-align:right;white-space:nowrap}
+/* Só a tabela rola, e só se crescer além do normal. */
+.info .guarda{flex:0 1 auto;min-height:110px;overflow:auto;margin-top:8px}
+.guardado{width:100%;border-collapse:collapse;font-size:14px}
+.guardado td{padding:4px 10px;border-bottom:1px solid #e6e3d8}.guardado td:last-child{text-align:right;white-space:nowrap}.guardado td:first-child{max-width:380px}.guardado button{margin-left:8px}
+.ficou{margin:0 0 10px;padding-left:20px}.ficou li{margin-bottom:4px}
 fieldset{border:1px solid var(--sombra);box-shadow:1px 1px 0 var(--claro),inset 1px 1px 0 var(--claro);padding:8px 14px 12px;margin:0 0 14px}
 legend{font-weight:600;padding:0 6px}
 .duas{display:grid;grid-template-columns:1fr 1fr;gap:16px}

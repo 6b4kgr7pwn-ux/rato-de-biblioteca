@@ -34,7 +34,8 @@
       "webviewInstallMode": { "type": "offlineInstaller" },
       "nsis": {
         "installMode": "currentUser",
-        "languages": ["PortugueseBR"]
+        "languages": ["PortugueseBR"],
+        "installerHooks": "desinstalar.nsh"
       }
     }
   }

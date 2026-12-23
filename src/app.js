@@ -1,5 +1,5 @@
 /* Começo de tudo: abas, assistente, ajustes, Info e os controles da janela. */
-import { $, aj, avisa, esc, fala, pergunta, plural } from './comum.js';
+import { $, aj, avisa, esc, fala, mb, pergunta, plural, uso } from './comum.js';
 import { chama, janela, ouve } from './ponte.js';
 import { MASCOTES, pinta } from './mascotes.js';
 import { receber } from './lista.js';
@@ -77,17 +77,34 @@ function aplicaAjustes(g) {
 /* ---------- Info ---------- */
 const OQUE = { 'ajustes.json': 'Suas preferências e perfis de protocolo', 'historico.json': 'Nomes antigos, para poder desfazer' };
 const PASSOS = {
-  mac: ['Feche o app.', 'Abra a pasta pelo botão acima e suba um nível.', 'Arraste “Rato de Biblioteca” para a Lixeira.', 'Para remover o app também, arraste-o da pasta Aplicativos para a Lixeira.'],
-  win: ['Abra a pasta pelo botão acima, suba um nível e feche o app.', 'Apague “Rato de Biblioteca”.', 'Apague também a pasta br.ratodebiblioteca, em %LOCALAPPDATA%, que o Windows cria para a janela do app.', 'Para remover o app também, use Configurações, Aplicativos.']
+  mac: ['<button type="button" class="miudo" id="mostrarPasta">Mostrar no Finder</button> e feche o app, com Command + Q.', 'Arraste a pasta “Rato de Biblioteca”, que aparece selecionada, para a Lixeira.', 'Na pasta Aplicativos, arraste o app para a Lixeira. Depois, esvazie a Lixeira.', 'O que o macOS cria, o app apaga ao fechar. Para conferir, no Finder, use Ir, Ir para a Pasta, e cole <code>~/Library/Preferences/ID.plist</code>. Se ainda estiver lá, vai para a Lixeira.'],
+  win: ['<button type="button" class="miudo" id="mostrarPasta">Mostrar no Explorador</button> e feche o app.', 'Apague a pasta “Rato de Biblioteca”, que aparece selecionada. Se o Windows disser que ela está em uso, espere alguns segundos.', 'Em Configurações, Aplicativos, procure Rato de Biblioteca e clique em Desinstalar. Depois, esvazie a Lixeira.']
 };
+const tam = b => !b ? 'Vazio' : b < 1000 ? plural(b, 'byte', 'bytes') : mb(b);
 async function info() {
-  const g = await chama('guardado'), tam = b => b < 1000 ? plural(b, 'byte', 'bytes') : (b / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' KB';
+  const g = await chama('guardado'), mac = document.documentElement.dataset.sistema === 'mac', [quantos, bytes] = g.temporarios;
+  const linha = (nome, oque, valor) => `<tr><td><code>${esc(nome)}</code></td><td>${oque}</td><td>${valor}</td></tr>`;
   $('ondeFica').textContent = g.pasta;
-  $('guardado').innerHTML = (g.itens.map(i => `<tr><td><code>${esc(i.nome)}</code></td><td>${OQUE[i.nome] || 'Cópia de um arquivo que o app não conseguiu ler'}</td><td>${tam(i.bytes)}</td></tr>`).join('') || '<tr><td colspan="3">Nada ainda. A pasta nasce quando você renomeia um arquivo ou muda um ajuste.</td></tr>')
-    + (g.itens.length ? `<tr><td><code>Temporários</code></td><td>Usados durante uma tarefa e apagados no fim</td><td>${g.temporarios ? plural(g.temporarios, 'item', 'itens') : 'Vazio'}</td></tr>` : '');
-  $('passos').innerHTML = PASSOS[document.documentElement.dataset.sistema].map(p => `<li>${p}</li>`).join('');
+  $('guardado').innerHTML = (g.itens.map(i => linha(i.nome, OQUE[i.nome] || 'Cópia de um arquivo que o app não conseguiu ler', tam(i.bytes))).join('') || '<tr><td colspan="3">Nenhum ajuste nem histórico ainda. Eles nascem quando você renomeia um arquivo ou muda um ajuste.</td></tr>')
+    + linha('Temporários', 'Usados durante uma tarefa e apagados no fim', `${quantos ? `${plural(quantos, 'item', 'itens')}, ${tam(bytes)}` : 'Vazio'} <button type="button" class="miudo" id="esvaziar" ${quantos && !uso.aba ? '' : 'disabled'}>Esvaziar agora</button>`)
+    + (g.janela === null ? '' : linha('Temporários\\janela', 'Criados pelo Windows para esta janela. Somem quando o app fecha', tam(g.janela)))
+    + g.sistema.map(s => linha(s.caminho, s.queda ? 'Relatório do sistema, de quando o app travou. Pode apagar' : `Criado pelo ${mac ? 'macOS' : 'Windows'}. ${s.some ? 'O app apaga ao fechar' : 'Pode apagar com o app fechado'}`, tam(s.bytes))).join('');
+  $('passos').innerHTML = PASSOS[mac ? 'mac' : 'win'].map(p => `<li>${p.replace('ID', 'br.ratodebiblioteca')}</li>`).join('');
 }
-$('abrirPasta').onclick = () => chama('abrir_pasta').then(info).catch(e => avisa('Não consegui abrir', e.texto));
+document.addEventListener('uso', () => { if (aba === 'info') info(); });
+const naoAbriu = e => avisa('Não consegui abrir', e.texto);
+$('abrirPasta').onclick = () => chama('abrir_pasta').then(info).catch(naoAbriu);
+$('passos').onclick = e => { if (e.target.id === 'mostrarPasta') chama('mostrar_pasta').catch(naoAbriu); };
+$('guardado').onclick = async e => {
+  if (e.target.id !== 'esvaziar') return;
+  e.target.disabled = true;
+  try {
+    const ficou = await chama('esvaziar'), MOSTRA = 8;
+    if (ficou.length) await pergunta(ficou.length === 1 ? 'Um arquivo não saiu' : `${ficou.length} arquivos não saíram`, `<ul class="ficou">${ficou.slice(0, MOSTRA).map(f => `<li><code>${esc(f.nome)}</code> ${esc(f.porque)}.</li>`).join('')}</ul>${ficou.length > MOSTRA ? `<p>E mais ${ficou.length - MOSTRA}.</p>` : ''}<p>O resto foi apagado. O app tenta de novo na próxima vez que abrir.</p>`, [['Entendi', 'ok', true]]);
+    else fala('Pronto, tudo limpo.', true);
+  } catch (x) { await avisa('Não esvaziei', x.texto); }
+  info();
+};
 $('verAntigas2').onclick = async () => { await renomear.antigas(); info(); };
 
 /* ---------- Abertura ---------- */

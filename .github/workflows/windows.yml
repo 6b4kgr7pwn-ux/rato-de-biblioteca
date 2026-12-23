@@ -80,6 +80,11 @@ jobs:
           node scripts/conferir-windows.mjs $exe fotos-windows
           exit $LASTEXITCODE
 
+      # A última prova: seguir o passo a passo da aba Info e procurar no disco.
+      - name: Desinstalar e procurar sobras
+        shell: pwsh
+        run: ./scripts/sobras-windows.ps1
+
       - name: Guardar o instalador
         uses: actions/upload-artifact@v7
         with:

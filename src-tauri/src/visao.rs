@@ -229,7 +229,8 @@ mod sistema {
         let _ = std::fs::remove_dir(nossa);
     }
 
-    fn pasta_do_sistema() -> Option<PathBuf> {
+    /// Onde o macOS guarda os cálculos prontos de cada programa.
+    pub fn pasta_do_sistema() -> Option<PathBuf> {
         let mut c = [0u8; libc::PATH_MAX as usize];
         // SEGURANÇA: o sistema escreve no máximo o tamanho informado, com zero no fim.
         let n = unsafe {
@@ -302,4 +303,6 @@ mod sistema {
     pub fn limpar() {}
 }
 
+#[cfg(target_os = "macos")]
+pub use sistema::pasta_do_sistema;
 pub use sistema::{limpar, Visao};
