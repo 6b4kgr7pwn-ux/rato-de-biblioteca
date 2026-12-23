@@ -18,7 +18,7 @@ const fotos = fotografados(join(resolve(mkdtempSync(join(tmpdir(), 'rato-'))), '
 const antes = retrato(pdfs), app = spawn(exe, [pdfs, ...fotos]);
 let saiu = null; app.on('exit', c => { saiu = c ?? 'sinal'; });
 const falhas = [], confere = (ok, t) => { console.log((ok ? 'ok     ' : 'FALHOU ') + t); if (!ok) falhas.push(t); };
-const prazo = setTimeout(() => { console.error('FALHOU: passou de 180 segundos'); app.kill(); process.exit(1); }, 180_000);
+const prazo = setTimeout(() => { console.error('FALHOU: passou de 300 segundos'); app.kill(); process.exit(1); }, 300_000);
 
 const provas = nome => console.log(spawnSync('pwsh', ['-NoProfile', '-File', 'scripts/provas-windows.ps1', '-Pasta', pasta, '-Nome', nome], { encoding: 'utf8' }).stdout);
 
@@ -26,11 +26,15 @@ const provas = nome => console.log(spawnSync('pwsh', ['-NoProfile', '-File', 'sc
    tem outra janela, invisível e sem nome, que serve só para receber avisos do sistema. */
 const estado = () => spawnSync('pwsh', ['-NoProfile', '-Command', `$j = Add-Type -PassThru -Name J -Namespace W -MemberDefinition '[DllImport("user32.dll")] public static extern bool IsZoomed(IntPtr h); [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h); [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindowW(string c, string t);'; $h = $j::FindWindowW([NullString]::Value, 'Rato de Biblioteca'); if ($h -eq 0) { 'não achada' } elseif ($j::IsIconic($h)) { 'minimizada' } elseif ($j::IsZoomed($h)) { 'maximizada' } else { 'normal' }`], { encoding: 'utf8' }).stdout.trim();
 
-let alvo, visto = '';
-for (let i = 0; i < 60 && !alvo && saiu === null; i++) {
-  await espera(500);
-  alvo = await fetch(`http://127.0.0.1:${PORTA}/json`).then(r => r.json()).then(l => { visto = JSON.stringify(l); return l.find(p => p.type === 'page' && p.url.includes('tauri.localhost')); }).catch(e => { visto = `${e} ${e.cause ?? ''}`; });
-}
+let visto = '';
+const achar = async acabou => {
+  for (let i = 0; i < 60 && !acabou(); i++) {
+    await espera(500);
+    const a = await fetch(`http://127.0.0.1:${PORTA}/json`).then(r => r.json()).then(l => { visto = JSON.stringify(l); return l.find(p => p.type === 'page' && p.url.includes('tauri.localhost')); }).catch(e => { visto = `${e} ${e.cause ?? ''}`; });
+    if (a) return a;
+  }
+};
+const alvo = await achar(() => saiu !== null);
 if (!alvo) { console.error(`FALHOU: a conferência não achou a janela (saída ${saiu}). Última resposta: ${visto}`); provas('falha'); app.kill(); process.exit(1); }
 
 const ws = new WebSocket(alvo.webSocketDebuggerUrl), pend = new Map(), erros = []; let n = 0;
@@ -48,7 +52,15 @@ const js = async e => { const r = await cdp('Runtime.evaluate', { expression: e,
 const foto = async nome => { const r = await cdp('Page.captureScreenshot', { format: 'png' }); writeFileSync(`${pasta}/${nome}.png`, Buffer.from(r.result.data, 'base64')); };
 
 for (const d of ['Runtime', 'Log', 'Network', 'Page']) await cdp(d + '.enable');
-await cdp('Page.reload'); await espera(2500);
+/* A tela tem de aparecer sozinha. Só depois a página é recarregada, para os erros do começo também serem vistos. */
+const PRONTA = `document.readyState === 'complete' && !!document.querySelector('#boneco svg')`;
+const aparece = async (o, ms = 20_000) => {
+  const de = Date.now(); let v;
+  while (!(v = await js(PRONTA)) && Date.now() - de < ms) await espera(100);
+  confere(v, `${o} (${Date.now() - de} ms)` + (v ? '' : ': ' + await js(`location.href + ' ' + document.readyState + ' ' + document.documentElement.outerHTML.slice(0, 300)`)));
+};
+await aparece('a tela apareceu sozinha');
+await cdp('Page.reload'); await espera(1000); await aparece('a tela voltou depois de recarregada'); await espera(1500);
 
 confere(await js(`document.documentElement.dataset.sistema`) === 'win', 'reconheceu o Windows');
 confere(await js(`document.fonts.ready.then(() => [...new Set([...document.fonts].filter(f => f.status === 'loaded').map(f => f.family.replace(/"/g, '')))].sort().join())`) === 'Archivo,Pixelify Sans', 'as duas fontes vêm de dentro do app');
@@ -81,6 +93,24 @@ confere(erros.length === 0, 'console sem erros' + erros.map(e => '\n         ' +
 cdp('Runtime.evaluate', { expression: `document.getElementById('fechar').click()` });
 for (let i = 0; i < 20 && saiu === null; i++) await espera(250);
 confere(saiu === 0, `fechar encerra o app (saída ${saiu})`);
+
+/* Abre e fecha dez vezes, sem tocar em nada nos primeiros segundos, para pegar tela em branco que só aparece às vezes. */
+const VEZES = 10; let boas = 0; const ruins = [];
+for (let i = 1; i <= VEZES && saiu !== null; i++) {
+  let fim = null; const outro = spawn(exe, [pdfs]); outro.on('exit', c => { fim = c ?? 'sinal'; });
+  await espera(3000); const a = await achar(() => fim !== null); let v = false, como = 'sem janela';
+  if (a) {
+    const w = new WebSocket(a.webSocketDebuggerUrl); await new Promise(ok => { w.onopen = w.onerror = ok; });
+    const pede = e => new Promise(ok => { w.onmessage = m => ok(JSON.parse(m.data).result?.result?.value); w.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { expression: e, returnByValue: true } })); });
+    for (let k = 0; k < 50 && !(v = await pede(PRONTA)); k++) await espera(200);
+    if (!v) como = await pede(`location.href + ' ' + document.readyState + ' ' + document.documentElement.outerHTML.slice(0, 200)`);
+    w.send(JSON.stringify({ id: 2, method: 'Runtime.evaluate', params: { expression: v ? `document.getElementById('fechar').click()` : '1' } }));
+  }
+  for (let k = 0; k < 20 && fim === null && v; k++) await espera(250);
+  if (fim === null) { outro.kill(); await espera(1500); }
+  if (v) boas++; else ruins.push(`${i}ª: ${como}`);
+}
+confere(boas === VEZES, `abriu com a tela certa ${boas} de ${VEZES} vezes` + ruins.map(r => '\n         ' + r).join(''));
 
 clearTimeout(prazo); if (saiu === null) app.kill();
 console.log(falhas.length ? `\n${falhas.length} problema(s) no Windows` : '\nTudo certo no Windows');
