@@ -103,7 +103,7 @@ Medido em dezembro de 2026, em palavras certas e erradas, com o app no Mac e só
 
 A lupa custa cerca de 1,3 segundo por página difícil no M4. Limite conhecido: quando o verso da folha aparece forte por trás, ela às vezes lê as letras espelhadas.
 
-**Leitores do próprio sistema, medidos e deixados de fora.** O do Mac (Vision) leu bem, mas, somado à lupa, mudou pouco: entre 2 palavras a menos e 7 a mais em 137 na carteira, e no ajuste em que mais ajudou ali piorou as páginas de livro. Também não conhece latim. O do Windows (`Windows.Media.Ocr`) depende dos idiomas instalados em cada computador; medido só com o inglês instalado, acertou 33 das 86 palavras da carteira inventada e, em latim, 404 com 95 erradas. O leitor novo do Windows só funciona em computador Copilot+. Com a lupa dentro do app, Mac e Windows leem do mesmo jeito.
+**Leitores do próprio sistema, medidos e deixados de fora.** O do Mac (Vision) leu bem, mas, somado à lupa, mudou pouco: entre 2 palavras a menos e 7 a mais em 137 na carteira, e no ajuste em que mais ajudou ali piorou as páginas de livro. Também não conhece latim. O do Windows (`Windows.Media.Ocr`) depende dos idiomas instalados em cada computador; medido só com o inglês instalado, acertou 33 das 86 palavras da carteira inventada e, em latim, 404 com 95 erradas. O leitor novo do Windows só funciona em computador Copilot+. Com a lupa dentro do app, Mac e Windows leem do mesmo jeito. Decisão confirmada pelo dono em 23/12/2026.
 
 Processar página a página, sem carregar o documento inteiro. Usar no máximo o número de núcleos menos dois. Meta de memória: abaixo de 1 GB num livro de 500 páginas. Mostrar página atual, total e botão de cancelar. O cancelamento deve responder em até dois segundos.
 
