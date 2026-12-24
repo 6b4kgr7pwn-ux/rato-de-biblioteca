@@ -1,0 +1,56 @@
+# Monta a versão Mac (chip Apple), confere o instalador e o guarda. Só à mão, na página Actions do GitHub.
+name: Versão Mac
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          cache-on-failure: true
+      - name: Instalar as ferramentas do projeto
+        run: npm ci --no-fund --no-audit
+      - name: Buscar o PDFium
+        run: node scripts/pdfium.mjs
+      - uses: actions/cache@v6
+        with:
+          path: src-tauri/tesseract
+          key: tesseract-${{ runner.os }}-${{ hashFiles('scripts/tesseract.mjs') }}
+      - name: Compilar o Tesseract
+        run: node scripts/tesseract.mjs
+      - uses: actions/cache@v6
+        with:
+          path: src-tauri/lupa
+          key: lupa-${{ hashFiles('scripts/lupa.mjs') }}
+      - name: Buscar o leitor de páginas difíceis
+        run: node scripts/lupa.mjs
+      - name: Testes do motor de nomes e das regras da base
+        run: npm test
+      - name: Licenças
+        run: npm run licencas
+      - name: Testes em Rust
+        run: cargo test --locked --manifest-path src-tauri/Cargo.toml
+      - name: Montar o instalador
+        run: npm run dmg
+      - name: Conferir o instalador
+        run: node scripts/conferir-dmg.mjs
+      - name: Guardar o instalador
+        uses: actions/upload-artifact@v7
+        with:
+          name: instalador-mac
+          path: src-tauri/target/release/bundle/dmg/*.dmg
+          compression-level: 0
+          retention-days: 5
+          if-no-files-found: error

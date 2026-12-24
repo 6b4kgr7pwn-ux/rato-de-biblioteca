@@ -29,7 +29,9 @@ try {
   const fora = programas.flatMap(p => diz('otool', '-L', p).texto.split('\n').slice(1).map(l => l.trim().split(' ')[0])).filter(l => l && !/^(\/System\/|\/usr\/lib\/|@rpath\/libpdfium\.dylib$)/.test(l));
   confere(!fora.length, 'só depende do macOS e do que vai dentro dele ' + fora.join(' '));
   // O PDFium traz o caminho da máquina pública que o compilou (/Users/runner), e isso não identifica ninguém.
-  const eu = new RegExp(`/Users/(?!runner/)|/private/var/folders|/opt/homebrew|${userInfo().username}`, 'gi');
+  // Na máquina do GitHub a conta se chama "runner", que também não identifica ninguém.
+  const conta = userInfo().username === 'runner' ? '' : '|' + userInfo().username;
+  const eu = new RegExp(`/Users/(?!runner/)|/private/var/folders|/opt/homebrew${conta}`, 'gi');
   const rastros = diz('find', app, '-type', 'f').texto.trim().split('\n').flatMap(f => (readFileSync(f, 'latin1').match(eu) || []).map(m => f.split('/').pop() + ': ' + m));
   confere(!rastros.length, 'não leva o nome nem os caminhos de quem montou ' + [...new Set(rastros)].slice(0, 5).join(' | '));
 

@@ -5,8 +5,11 @@ on:
   workflow_dispatch:
     inputs:
       rodada:
-        description: Número da rodada aprovada da Versão Windows
+        description: Número da rodada aprovada da Versão Windows ou da Versão Mac
         required: true
+      pacote:
+        description: instaladores-windows ou instalador-mac
+        default: instaladores-windows
 
 permissions:
   contents: write
@@ -19,7 +22,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
-          name: instaladores-windows
+          name: ${{ inputs.pacote }}
           path: instaladores
           run-id: ${{ inputs.rodada }}
           github-token: ${{ github.token }}
@@ -30,6 +33,6 @@ jobs:
         run: |
           gh run view "$RODADA" --json conclusion -q .conclusion | grep -qx success
           versao=$(sed -n 's/^version = "\(.*\)"/\1/p' src-tauri/Cargo.toml)
-          gh release view "v$versao" >/dev/null 2>&1 || gh release create "v$versao" --title "Rato de Biblioteca $versao" --notes "Instaladores para Windows 10 e 11 (64 bits)." --target "$(gh run view "$RODADA" --json headSha -q .headSha)"
-          gh release upload "v$versao" instaladores/*.exe --clobber
+          gh release view "v$versao" >/dev/null 2>&1 || gh release create "v$versao" --title "Rato de Biblioteca $versao" --notes "Instaladores para Windows e Mac." --target "$(gh run view "$RODADA" --json headSha -q .headSha)"
+          gh release upload "v$versao" instaladores/* --clobber
           ls -l instaladores
