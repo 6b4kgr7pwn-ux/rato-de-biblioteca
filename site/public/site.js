@@ -16,7 +16,7 @@ class Pagina {
     // na aba Downloads, o ratinho alterna quatro frases e cada assistente tem a sua
     const baixando = {
       rato: ['“Tem para Mac e para Windows”. Roda até naquele Positivo velho de biblioteca.', 'Não peço cadastro, CPF nem nome da mãe. Nem eu lembro o da minha: éramos 47 na ninhada.', 'Não tem letra miúda. Eu roí.', 'Instalar leva menos tempo que achar aquele artigo que você jura que salvou.'],
-      disco: ['A versão de Mac pesa 28 MB, ou vinte de mim. Já estou ligando para os primos.'],
+      disco: ['A versão de Mac pesa 29 MB, ou vinte de mim. Já estou ligando para os primos.'],
       traca: ['Pode baixar com calma. Eu estou no meio de um capítulo. Literalmente.'],
       gallus: ['Sem fila, sem senha e sem “volte amanhã”. Très chic.']
     };
