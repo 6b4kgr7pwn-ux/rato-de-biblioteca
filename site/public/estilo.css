@@ -82,3 +82,4 @@ body[data-aba-atual="7"] .capa>:not(:first-child){display:none!important}
 body[data-aba-atual="7"] .capa [data-t="fala"]{display:block;font-size:13px;line-height:1.2}
 /* "Cuidados" sempre abre a segunda coluna: o queijo muda de altura e não pode empurrar o "Compactar" */
 @media (min-width:900px){[data-se="como"] .coluna2{break-before:column;-webkit-column-break-before:always}}
+[data-se="baixar"] a.baixa{align-self:flex-start;text-decoration:none;color:#000;padding:10px 20px}
