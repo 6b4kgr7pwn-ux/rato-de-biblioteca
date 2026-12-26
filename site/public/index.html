@@ -31,13 +31,6 @@
 <div data-se="baixar">
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px">
 <h2 style="grid-column:1/-1;margin:0;font-size:24px;color:#000080">Downloads</h2>
-<div data-se="baixou">
-<div class="sunk" style="grid-column:1/-1;padding:14px;display:flex;flex-direction:column;gap:10px">
-<p style="margin:0"><b>O download começou.</b> O arquivo vai para a sua pasta Downloads. Se não começou, <a data-link="denovo" href="#">clique aqui</a>.</p>
-<p style="margin:0">O Rato vai continuar de graça. Se ele poupar o seu tempo, um Pix de qualquer valor ajuda a manter o projeto.</p>
-<div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px"><button type="button" class="out" data-a="copiar">Copiar código Pix</button><button type="button" class="out" data-ir="6">Ver o QR code</button><span role="status" style="font-size:13px"><span data-t="copiado"></span></span></div>
-</div>
-</div>
 <div class="out" style="padding:14px;display:flex;flex-direction:column;gap:10px">
 <h3 style="margin:0;font:600 19px 'Pixelify Sans',Tahoma,sans-serif">Para Mac</h3>
 <p style="margin:0"><b>Requisitos:</b> chip Apple (M1 ou mais novo) e macOS 13 ou mais novo.</p>
@@ -149,6 +142,16 @@
 <span style="flex:1"></span>
 <span class="status" style="min-height:44px;box-sizing:border-box;display:flex;align-items:center"><time id="hora"></time></span>
 </footer>
+</div>
+<div data-se="aviso">
+<div class="aviso out" role="dialog" aria-labelledby="aviso-t">
+<div style="display:flex;align-items:center;gap:6px;padding:3px 3px 3px 6px;background:linear-gradient(90deg,#000080,#1084d0);color:#fff;font-weight:700;font-size:14px"><span id="aviso-t" style="flex:1">Download iniciado</span><button type="button" class="cap" data-a="fecharAviso" aria-label="Fechar" style="min-height:0;padding:0;font:700 12px Tahoma,Arial,sans-serif">x</button></div>
+<div style="padding:16px;display:flex;flex-direction:column;gap:10px;font-size:15px">
+<p style="margin:0">O arquivo está indo para a sua pasta Downloads. Se não começou, <a data-link="denovo" href="#">clique aqui</a>.</p>
+<p style="margin:0">O Rato é de graça e vai continuar assim. Se ele poupar o seu tempo, um Pix de qualquer valor ajuda a manter o projeto.</p>
+<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;align-items:center"><span role="status" style="font-size:13px;flex:1"><span data-t="copiado"></span></span><button type="button" class="out" data-a="copiar">Copiar código Pix</button><button type="button" class="out" data-ir="6">Ver o QR code</button><button type="button" class="out" data-a="fecharAviso" data-ok style="min-width:80px">OK</button></div>
+</div>
+</div>
 </div>
 </body>
 </html>
