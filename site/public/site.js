@@ -1,8 +1,8 @@
 class Pagina {
-  state = { aba: 0, pronto: false, n: 0, quem: 'rato', aberto: false, copiado: '' };
+  state = { aba: 0, pronto: false, n: 0, quem: 'rato', aberto: false, copiado: '', baixou: '' };
   setState(n) { Object.assign(this.state, n); desenhar(); }
   renderVals() {
-    const { aba, pronto, n, quem, aberto, copiado } = this.state;
+    const { aba, pronto, n, quem, aberto, copiado, baixou } = this.state;
     const F = {
       rato: [['Oi! Me dê um PDF bagunçado que eu arrumo.', 'Dois-pontos o OneDrive recusa. Eu troco por hífen.', 'Rato educado não deixa migalha.'], ['De graça! Cobrar como, se rato não tem bolso?', 'Mensalidade? Só se for em queijo! Cadê meu roquefort?']],
       disco: [['Um vírgula quarenta e quatro megabytes de pura disposição.', 'No meu tempo, PDF grande vinha em doze disquetes.', 'Salve. E depois salve de novo.'], ['De graça? Eu já vinha de brinde em revista.', 'Não aceito cheque. Imagem é grande demais para a minha memória!']],
@@ -20,12 +20,20 @@ class Pagina {
       traca: ['Pode baixar com calma. Eu estou no meio de um capítulo. Literalmente.'],
       gallus: ['Sem fila, sem senha e sem “volte amanhã”. Très chic.']
     };
-    const balao = aba === 7 ? baixando[quem] || baixando.rato : aba === 2 ? piadas : falas;
+    // depois do clique em baixar, cada assistente agradece com uma frase só
+    const baixado = {
+      rato: ['Baixou? Agora é só abrir. Se sobrar um queijinho, aceito Pix.'],
+      disco: ['Pronto. No meu tempo, isso levava a tarde inteira e doze de mim.'],
+      traca: ['Baixou? Eu agradeço em megabytes. Você, se quiser, em Pix.'],
+      gallus: ['Merci, Maître. É pro bono, mas gorjeta não ofende.']
+    };
+    const balao = aba === 7 ? (baixou ? baixado[quem] || baixado.rato : baixando[quem] || baixando.rato) : aba === 2 ? piadas : falas;
     const chama = (q) => () => this.setState({ quem: q, n: 0, aba: 0, aberto: false });
     const ir = (i) => () => this.setState({ aba: i, n: 0, aberto: false, copiado: '' });
     return {
       menu: ['Início', 'Como funciona', 'Por que é de graça?', 'Assistentes', 'Leia-me', 'Por dentro', 'Apoie o projeto', 'Downloads'].map((nome, i) => ({ nome, atual: aba === i ? 'page' : 'false', ir: ir(i) })),
       inicio: aba === 0, como: aba === 1, graca: aba === 2, assist: aba === 3, notas: aba === 4, dentro: aba === 5, apoie: aba === 6, baixar: aba === 7, copiado,
+      baixou: aba === 7 && !!baixou, denovo: baixou,
       copiar: () => {
         const falhou = () => this.setState({ copiado: 'Selecione o código abaixo e copie.' });
         try { navigator.clipboard.writeText('00020126580014br.gov.bcb.pix0136c3e5b378-3238-4b73-8d64-bc9d4a0cd2985204000053039865802BR5916Bernardo Accioli6014RIO DE JANEIRO62070503***63040284').then(() => this.setState({ copiado: 'Código copiado.' }), falhou); } catch { falhou(); }
@@ -55,8 +63,12 @@ function desenhar() {
   for (const e of document.querySelectorAll('[data-t]')) e.textContent = vals[e.dataset.t];
   for (const e of document.querySelectorAll('[data-aba]')) e.setAttribute('aria-current', vals.menu[e.dataset.aba].atual);
   document.querySelector('[data-a="abrir"]').setAttribute('aria-expanded', vals.aberto);
+  if (vals.denovo) document.querySelector('[data-link="denovo"]').href = vals.denovo;
 }
 document.addEventListener('click', (ev) => {
+  // o download segue normalmente; um instante depois, a aba mostra o aviso e o convite ao Pix
+  const baixa = ev.target.closest('a.baixa');
+  if (baixa) { setTimeout(() => pagina.setState({ baixou: baixa.href, n: 0 }), 800); return; }
   const b = ev.target.closest('[data-a], [data-ir]');
   if (!b) return;
   (b.dataset.a ? vals[b.dataset.a] : vals.menu[b.dataset.ir].ir)();
