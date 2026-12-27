@@ -1,3 +1,4 @@
+/* Os desenhos dos personagens não estão sob a licença MIT do código: veja PERSONAGENS-E-MARCA.md. */
 /* Os assistentes, desenhados aqui em pixels: cada letra é uma cor da tabela COR. Também servem ao ícone do app. */
 export const COR = { K: '#1b1c28', G: '#8f95a3', L: '#c9cdd6', P: '#f0a3b1', W: '#fff', E: '#1b1c28', S: '#5a2c12', B: '#b5302b', D: '#86201d', C: '#fff6d8',
   Y: '#ffc83d', O: '#d98f0a', N: '#13138a', M: '#2a2fc0', T: '#0a7c7a', A: '#b4c0da', H: '#8593b8', V: '#2f6b46', R: '#c8452f', F: '#f4efe6', Z: '#1f2a44', Q: '#e0a526', w: '#fff' };
