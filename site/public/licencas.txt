@@ -1,4 +1,4 @@
-# Licenças das peças usadas no Rato de Biblioteca
+﻿# Licenças das peças usadas no Rato de Biblioteca
 
 O Rato utiliza componentes de código aberto, cada um sob a própria licença. O código-fonte de cada biblioteca da tabela está no endereço indicado.
 
