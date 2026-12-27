@@ -36,7 +36,7 @@ class Pagina {
       aviso, denovo: baixou, fecharAviso: () => this.setState({ aviso: false }),
       copiar: () => {
         const falhou = () => this.setState({ copiado: 'Selecione o código abaixo e copie.' });
-        try { navigator.clipboard.writeText('00020126580014br.gov.bcb.pix0136c3e5b378-3238-4b73-8d64-bc9d4a0cd2985204000053039865802BR5916Bernardo Accioli6014RIO DE JANEIRO62070503***63040284').then(() => this.setState({ copiado: 'Código copiado.' }), falhou); } catch { falhou(); }
+        try { navigator.clipboard.writeText('00020126870014br.gov.bcb.pix0136c3e5b378-3238-4b73-8d64-bc9d4a0cd2980225Doacao Rato de Biblioteca5204000053039865802BR5916Bernardo Accioli6014RIO DE JANEIRO62200516RATODEBIBLIOTECA63049117').then(() => this.setState({ copiado: 'Código copiado.' }), falhou); } catch { falhou(); }
       },
       aberto, abrir: () => this.setState({ aberto: !aberto }),
       rato: quem === 'rato', disco: quem === 'disco', traca: quem === 'traca', gallus: quem === 'gallus', comAssistente: quem !== 'nenhum',
