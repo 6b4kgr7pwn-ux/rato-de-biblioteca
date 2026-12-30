@@ -9,7 +9,7 @@ class Pagina {
       rato: [['Salut ! Donne-moi un PDF en vrac, je le range.', 'OneDrive refuse les deux-points. Je les remplace par un tiret.', 'Un rat bien élevé ne laisse pas de miettes.'], ['Gratuit ! Comment faire payer quand on n’a pas de poches ?', 'Un abonnement ? En fromage, à la rigueur ! Où est mon roquefort ?']],
       disco: [['Un virgule quarante-quatre mégaoctets de pure bonne volonté.', 'De mon temps, un gros PDF tenait sur douze disquettes.', 'Enregistrez. Puis enregistrez encore.'], ['Gratuit ? Moi, j’étais offerte avec les magazines.', 'Pas de chèque. Une image, c’est trop lourd pour ma mémoire !']],
       traca: [['Miam. Encore quelques mégaoctets en moins.', 'Je ne mange que le superflu. Le texte reste.', 'Un bon livre, on ne le grignote pas. On le dévore !'], ['Gratuit ! L’argent, très peu pour moi : les billets, c’est dur à mâcher.', 'Payer ? J’ai déjà dîné de trois préfaces et d’un erratum.']],
-      gallus: [['Exatamente, Maître. Un nom pour chaque fichier.', 'O termo exato : « interrogeable ».', 'Vérifiez l’année. Ensuite seulement, bem plaidé.'], ['Gratuit ? Aqui, point d’honoraires.', 'Pro bono, Maître. O termo exato.']]
+      gallus: [['Exactement, Maître. Un nom pour chaque fichier.', 'Le mot juste : « interrogeable ».', 'Vérifiez l’année. Ensuite seulement, bien plaidé.'], ['Gratuit ? Ici, point d’honoraires.', 'Pro bono, Maître. Le mot juste.']]
     } : {
       rato: [['Oi! Me dê um PDF bagunçado que eu arrumo.', 'Dois-pontos o OneDrive recusa. Eu troco por hífen.', 'Rato educado não deixa migalha.'], ['De graça! Cobrar como, se rato não tem bolso?', 'Mensalidade? Só se for em queijo! Cadê meu roquefort?']],
       disco: [['Um vírgula quarenta e quatro megabytes de pura disposição.', 'No meu tempo, PDF grande vinha em doze disquetes.', 'Salve. E depois salve de novo.'], ['De graça? Eu já vinha de brinde em revista.', 'Não aceito cheque. Imagem é grande demais para a minha memória!']],
@@ -19,13 +19,13 @@ class Pagina {
     const [falas, piadas] = F[quem] || F.rato;
     const ordem = ['rato', 'disco', 'traca', 'gallus'];
     const prox = ordem[(ordem.indexOf(quem) + 1) % ordem.length];
-    const nomes = FR ? { rato: 'Ratinho', disco: 'Disquete', traca: 'Traça', gallus: 'le Maître' } : { rato: 'o ratinho', disco: 'a disquete', traca: 'a traça', gallus: 'o Maître' };
+    const nomes = FR ? { rato: 'le petit Rat', disco: 'la Disquette', traca: 'la Mite', gallus: 'le Maître' } : { rato: 'o ratinho', disco: 'a disquete', traca: 'a traça', gallus: 'o Maître' };
     // na aba Downloads, o ratinho alterna quatro frases e cada assistente tem a sua
     const baixando = FR ? {
       rato: ['« Pour Mac et pour Windows. » Ça tourne même sur le vieux PC de la bibliothèque municipale.', 'Ni inscription, ni numéro de sécu, ni nom de jeune fille de ma mère. Je ne m’en souviens même pas : nous étions 47 dans la portée.', 'Pas de petits caractères. Je les ai rongés.', 'L’installation prend moins de temps que de retrouver l’article que vous jurez avoir enregistré.'],
       disco: ['La version Mac pèse 29 Mo, soit vingt comme moi. J’appelle déjà les cousines.'],
       traca: ['Téléchargez tranquillement. Je suis au milieu d’un chapitre. Littéralement.'],
-      gallus: ['Ni file d’attente, ni ticket, ni « revenez demain ». Muito chique.']
+      gallus: ['Ni file d’attente, ni ticket, ni « revenez demain ». Très chic.']
     } : {
       rato: ['“Tem para Mac e para Windows”. Roda até naquele Positivo velho de biblioteca.', 'Não peço cadastro, CPF nem nome da mãe. Nem eu lembro o da minha: éramos 47 na ninhada.', 'Não tem letra miúda. Eu roí.', 'Instalar leva menos tempo que achar aquele artigo que você jura que salvou.'],
       disco: ['A versão de Mac pesa 29 MB, ou vinte de mim. Já estou ligando para os primos.'],
@@ -37,7 +37,7 @@ class Pagina {
       rato: ['Téléchargé ? Il n’y a plus qu’à l’ouvrir. S’il reste un bout de fromage, j’accepte le Pix.'],
       disco: ['Voilà. De mon temps, il fallait tout l’après-midi et douze comme moi.'],
       traca: ['Téléchargé ? Je vous remercie en mégaoctets. Vous, si le cœur vous en dit, en Pix.'],
-      gallus: ['Obrigado, Maître. C’est pro bono, mais un pourboire n’a jamais offensé personne.']
+      gallus: ['Merci, Maître. C’est pro bono, mais un pourboire n’a jamais offensé personne.']
     } : {
       rato: ['Baixou? Agora é só abrir. Se sobrar um queijinho, aceito Pix.'],
       disco: ['Pronto. No meu tempo, isso levava a tarde inteira e doze de mim.'],
