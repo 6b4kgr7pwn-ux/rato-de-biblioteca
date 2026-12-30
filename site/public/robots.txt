@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://ratodebiblioteca.com.br/sitemap.xml

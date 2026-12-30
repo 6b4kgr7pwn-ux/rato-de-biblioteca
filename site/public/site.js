@@ -1,9 +1,16 @@
+// a mesma página serve em português e em francês: o idioma vem do <html lang>
+const FR = document.documentElement.lang === 'fr';
 class Pagina {
   state = { aba: 0, pronto: false, n: 0, quem: 'rato', aberto: false, copiado: '', baixou: '', aviso: false };
   setState(n) { Object.assign(this.state, n); desenhar(); }
   renderVals() {
     const { aba, pronto, n, quem, aberto, copiado, baixou, aviso } = this.state;
-    const F = {
+    const F = FR ? {
+      rato: [['Salut ! Donne-moi un PDF en vrac, je le range.', 'OneDrive refuse les deux-points. Je les remplace par un tiret.', 'Un rat bien élevé ne laisse pas de miettes.'], ['Gratuit ! Comment faire payer quand on n’a pas de poches ?', 'Un abonnement ? En fromage, à la rigueur ! Où est mon roquefort ?']],
+      disco: [['Un virgule quarante-quatre mégaoctets de pure bonne volonté.', 'De mon temps, un gros PDF tenait sur douze disquettes.', 'Enregistrez. Puis enregistrez encore.'], ['Gratuit ? Moi, j’étais offerte avec les magazines.', 'Pas de chèque. Une image, c’est trop lourd pour ma mémoire !']],
+      traca: [['Miam. Encore quelques mégaoctets en moins.', 'Je ne mange que le superflu. Le texte reste.', 'Un bon livre, on ne le grignote pas. On le dévore !'], ['Gratuit ! L’argent, très peu pour moi : les billets, c’est dur à mâcher.', 'Payer ? J’ai déjà dîné de trois préfaces et d’un erratum.']],
+      gallus: [['Exatamente, Maître. Un nom pour chaque fichier.', 'O termo exato : « interrogeable ».', 'Vérifiez l’année. Ensuite seulement, bem plaidé.'], ['Gratuit ? Aqui, point d’honoraires.', 'Pro bono, Maître. O termo exato.']]
+    } : {
       rato: [['Oi! Me dê um PDF bagunçado que eu arrumo.', 'Dois-pontos o OneDrive recusa. Eu troco por hífen.', 'Rato educado não deixa migalha.'], ['De graça! Cobrar como, se rato não tem bolso?', 'Mensalidade? Só se for em queijo! Cadê meu roquefort?']],
       disco: [['Um vírgula quarenta e quatro megabytes de pura disposição.', 'No meu tempo, PDF grande vinha em doze disquetes.', 'Salve. E depois salve de novo.'], ['De graça? Eu já vinha de brinde em revista.', 'Não aceito cheque. Imagem é grande demais para a minha memória!']],
       traca: [['Nham. Lá se vão uns megabytes.', 'Só como o que sobra. O texto fica.', 'Livro bom a gente não morde. A gente devora!'], ['De graça! Dinheiro eu dispenso: cédula é dura de mastigar.', 'Cobrar? Já jantei três prefácios e uma errata.']],
@@ -12,16 +19,26 @@ class Pagina {
     const [falas, piadas] = F[quem] || F.rato;
     const ordem = ['rato', 'disco', 'traca', 'gallus'];
     const prox = ordem[(ordem.indexOf(quem) + 1) % ordem.length];
-    const nomes = { rato: 'o ratinho', disco: 'a disquete', traca: 'a traça', gallus: 'o Maître' };
+    const nomes = FR ? { rato: 'Ratinho', disco: 'Disquete', traca: 'Traça', gallus: 'le Maître' } : { rato: 'o ratinho', disco: 'a disquete', traca: 'a traça', gallus: 'o Maître' };
     // na aba Downloads, o ratinho alterna quatro frases e cada assistente tem a sua
-    const baixando = {
+    const baixando = FR ? {
+      rato: ['« Pour Mac et pour Windows. » Ça tourne même sur le vieux PC de la bibliothèque municipale.', 'Ni inscription, ni numéro de sécu, ni nom de jeune fille de ma mère. Je ne m’en souviens même pas : nous étions 47 dans la portée.', 'Pas de petits caractères. Je les ai rongés.', 'L’installation prend moins de temps que de retrouver l’article que vous jurez avoir enregistré.'],
+      disco: ['La version Mac pèse 29 Mo, soit vingt comme moi. J’appelle déjà les cousines.'],
+      traca: ['Téléchargez tranquillement. Je suis au milieu d’un chapitre. Littéralement.'],
+      gallus: ['Ni file d’attente, ni ticket, ni « revenez demain ». Muito chique.']
+    } : {
       rato: ['“Tem para Mac e para Windows”. Roda até naquele Positivo velho de biblioteca.', 'Não peço cadastro, CPF nem nome da mãe. Nem eu lembro o da minha: éramos 47 na ninhada.', 'Não tem letra miúda. Eu roí.', 'Instalar leva menos tempo que achar aquele artigo que você jura que salvou.'],
       disco: ['A versão de Mac pesa 29 MB, ou vinte de mim. Já estou ligando para os primos.'],
       traca: ['Pode baixar com calma. Eu estou no meio de um capítulo. Literalmente.'],
       gallus: ['Sem fila, sem senha e sem “volte amanhã”. Très chic.']
     };
     // depois do clique em baixar, cada assistente agradece com uma frase só
-    const baixado = {
+    const baixado = FR ? {
+      rato: ['Téléchargé ? Il n’y a plus qu’à l’ouvrir. S’il reste un bout de fromage, j’accepte le Pix.'],
+      disco: ['Voilà. De mon temps, il fallait tout l’après-midi et douze comme moi.'],
+      traca: ['Téléchargé ? Je vous remercie en mégaoctets. Vous, si le cœur vous en dit, en Pix.'],
+      gallus: ['Obrigado, Maître. C’est pro bono, mais un pourboire n’a jamais offensé personne.']
+    } : {
       rato: ['Baixou? Agora é só abrir. Se sobrar um queijinho, aceito Pix.'],
       disco: ['Pronto. No meu tempo, isso levava a tarde inteira e doze de mim.'],
       traca: ['Baixou? Eu agradeço em megabytes. Você, se quiser, em Pix.'],
@@ -35,19 +52,19 @@ class Pagina {
       inicio: aba === 0, como: aba === 1, graca: aba === 2, assist: aba === 3, notas: aba === 4, dentro: aba === 5, apoie: aba === 6, baixar: aba === 7, copiado,
       aviso, denovo: baixou, fecharAviso: () => this.setState({ aviso: false }),
       copiar: () => {
-        const falhou = () => this.setState({ copiado: 'Selecione o código abaixo e copie.' });
-        try { navigator.clipboard.writeText('00020126870014br.gov.bcb.pix0136c3e5b378-3238-4b73-8d64-bc9d4a0cd2980225Doacao Rato de Biblioteca5204000053039865802BR5916Bernardo Accioli6014RIO DE JANEIRO62200516RATODEBIBLIOTECA63049117').then(() => this.setState({ copiado: 'Código copiado.' }), falhou); } catch { falhou(); }
+        const falhou = () => this.setState({ copiado: FR ? 'Sélectionnez le code ci-dessous et copiez-le.' : 'Selecione o código abaixo e copie.' });
+        try { navigator.clipboard.writeText('00020126870014br.gov.bcb.pix0136c3e5b378-3238-4b73-8d64-bc9d4a0cd2980225Doacao Rato de Biblioteca5204000053039865802BR5916Bernardo Accioli6014RIO DE JANEIRO62200516RATODEBIBLIOTECA63049117').then(() => this.setState({ copiado: FR ? 'Code copié.' : 'Código copiado.' }), falhou); } catch { falhou(); }
       },
       aberto, abrir: () => this.setState({ aberto: !aberto }),
       rato: quem === 'rato', disco: quem === 'disco', traca: quem === 'traca', gallus: quem === 'gallus', comAssistente: quem !== 'nenhum',
       chamaRato: chama('rato'), chamaDisco: chama('disco'), chamaTraca: chama('traca'), chamaGallus: chama('gallus'), chamaNada: chama('nenhum'),
-      chamar: 'Chamar ' + nomes[prox],
+      chamar: (FR ? 'Appeler ' : 'Chamar ') + nomes[prox],
       alternar: chama(prox),
       fala: balao[n % balao.length], dica: () => this.setState({ n: (n + 1) % balao.length }),
       home: ir(0), leiame: ir(4),
-      arquivo: pronto ? 'ASSIS, Machado de. Memórias póstumas de Brás Cubas - edição especial roída pelos vermes (e pelo ratinho). 1881.pdf' : 'scan_0047.pdf',
-      detalhe: pronto ? '6 MB · texto pesquisável' : '38 MB · só imagem, sem busca de texto',
-      acao: pronto ? 'Desfazer' : 'Roer este arquivo',
+      arquivo: FR ? (pronto ? 'ASSIS, Machado de. Mémoires posthumes de Brás Cubas - édition spéciale rongée par les vers (et par le petit rat). 1881.pdf' : 'scan_0047.pdf') : pronto ? 'ASSIS, Machado de. Memórias póstumas de Brás Cubas - edição especial roída pelos vermes (e pelo ratinho). 1881.pdf' : 'scan_0047.pdf',
+      detalhe: FR ? (pronto ? '6 Mo · texte interrogeable' : '38 Mo · image seule, sans recherche possible dans le texte') : pronto ? '6 MB · texto pesquisável' : '38 MB · só imagem, sem busca de texto',
+      acao: FR ? (pronto ? 'Annuler' : 'Ronger ce fichier') : pronto ? 'Desfazer' : 'Roer este arquivo',
       roer: () => this.setState({ pronto: !pronto })
     };
   }
@@ -87,7 +104,7 @@ document.addEventListener('click', (ev) => {
 document.addEventListener('keydown', (ev) => {
   if (ev.key === 'Escape' && (pagina.state.aberto || pagina.state.aviso)) pagina.setState({ aberto: false, aviso: false });
 });
-const hora = () => { document.getElementById('hora').textContent = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); };
+const hora = () => { document.getElementById('hora').textContent = new Date().toLocaleTimeString(FR ? 'fr-FR' : 'pt-BR', { hour: '2-digit', minute: '2-digit' }); };
 desenhar(); hora(); setInterval(hora, 15000);
 // na aba Downloads a fala troca sozinha (quem pede menos movimento troca clicando no rato)
 setInterval(() => {

@@ -86,3 +86,7 @@ body[data-aba-atual="7"] .capa [data-t="fala"]{display:block;font-size:13px;line
 
 /* janela pequena depois do download: no canto, sem escurecer a página, uma vez por visitante */
 .aviso{position:fixed;right:12px;bottom:calc(64px + env(safe-area-inset-bottom));z-index:6;width:min(380px,calc(100vw - 24px));padding:3px;box-sizing:border-box;box-shadow:inset -1px -1px #0a0a0a,inset 1px 1px #fff,inset -2px -2px #808080,inset 2px 2px #dfdfdf,4px 4px 0 rgba(0,0,0,.35)}
+
+/* troca de idioma, na barra de status da janela */
+.idioma{font-weight:700;color:#000;text-decoration:none;display:flex;align-items:center;min-height:28px;box-sizing:border-box}
+.idioma:hover,.idioma:focus-visible{background:#000080;color:#fff}
